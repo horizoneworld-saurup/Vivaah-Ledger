@@ -2397,11 +2397,12 @@
             <th style="padding:9px 10px;text-align:center;">WA Sent</th>
             <th style="padding:9px 10px;text-align:center;">RSVP Status</th>
             <th style="padding:9px 10px;text-align:center;">Confirmed #</th>
+            <th style="padding:9px 10px;text-align:center;">Per-fn RSVP</th>
             <th style="padding:9px 10px;text-align:center;border-radius:0 8px 0 0;">Quick Update</th>
           </tr>
         </thead>
         <tbody id="rsvpTableBody">
-          <tr><td colspan="7" style="text-align:center;padding:24px;color:#888;">Loading...</td></tr>
+          <tr><td colspan="8" style="text-align:center;padding:24px;color:#888;">Loading...</td></tr>
         </tbody>
       </table>
     </div>
@@ -2411,6 +2412,51 @@
       <span style="font-size:12px;color:#555;">Bulk:</span>
       <button onclick="bulkMarkWaSent()" style="padding:5px 14px;border-radius:8px;border:1px solid #1565C0;background:#E3F2FD;color:#1565C0;font-size:12px;cursor:pointer;font-weight:600;">📲 Mark All Visible as WA Sent</button>
       <button onclick="exportRsvpPdf()" style="padding:5px 14px;border-radius:8px;border:1px solid #C62828;background:#FFEBEE;color:#C62828;font-size:12px;cursor:pointer;font-weight:600;">📄 Export PDF</button>
+    </div>
+
+    <!-- ── Adults-Only Function Settings ── -->
+    <div style="margin:0 18px 20px;border-top:2px solid #C8E6C9;padding-top:16px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:14px;font-weight:800;color:#1B5E20;">👨‍👩‍👧 Adults-Only Function Settings</div>
+          <div style="font-size:11px;color:#777;margin-top:1px;">Tick functions where children are not attending — guests won't see the "Children" count field for these</div>
+        </div>
+      </div>
+      <div id="noKidsConfigRow" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <!-- Rendered by renderNoKidsConfig() -->
+        <div style="font-size:12px;color:#aaa;">Loading…</div>
+      </div>
+    </div>
+
+    <!-- ── Per-Function RSVP Dashboard ── -->
+    <div style="margin:0 18px 24px;border-top:2px solid #C8E6C9;padding-top:18px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <div>
+          <div style="font-size:15px;font-weight:800;color:#1B5E20;">📋 Per-Function RSVP Dashboard</div>
+          <div style="font-size:11px;color:#777;margin-top:2px;">Guest-submitted headcount per function via personal link</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button onclick="pullFuncRsvpsFromKV(true);renderFuncRsvpDashboard();showToast('Refreshed ✅');" style="padding:5px 14px;border-radius:8px;border:1px solid #2E7D32;background:#E8F5E9;color:#2E7D32;font-size:12px;cursor:pointer;font-weight:600;">🔄 Refresh</button>
+          <button onclick="generateFuncRsvpBulk()" style="padding:5px 14px;border-radius:8px;border:1px solid #6A1B9A;background:#F3E5F5;color:#6A1B9A;font-size:12px;cursor:pointer;font-weight:600;">📋 Copy All Links</button>
+        </div>
+      </div>
+      <div id="funcRsvpDashboard" style="min-height:60px;">
+        <div style="padding:16px;color:#555;font-size:13px;text-align:center;">Loading…</div>
+      </div>
+    </div>
+
+    <!-- ── Thank-You Note Generator ── -->
+    <div style="margin:0 18px 28px;border-top:2px solid #C8E6C9;padding-top:18px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <div>
+          <div style="font-size:15px;font-weight:800;color:#1B5E20;">💌 Thank-You Note Generator</div>
+          <div style="font-size:11px;color:#777;margin-top:2px;">Personalised WhatsApp messages for each guest · mentions functions they attended · unique quotes</div>
+        </div>
+        <button onclick="generateThankYouNotes()" style="padding:7px 16px;border-radius:8px;border:1px solid #1B5E20;background:#E8F5E9;color:#1B5E20;font-size:12px;cursor:pointer;font-weight:700;">✨ Generate Notes</button>
+      </div>
+      <div id="thankYouNotesList" style="min-height:40px;">
+        <div style="padding:12px;color:#aaa;font-size:13px;text-align:center;">Click "Generate Notes" after all celebrations to create personalised thank-you messages.</div>
+      </div>
     </div>
 
   </div><!-- end rsvpSecBody -->
@@ -3601,6 +3647,821 @@ function handleRsvpUrlParam() {
 }
 window.addEventListener('load', handleRsvpUrlParam);
 
+// ── Per-Function RSVP Portal ──────────────────────────────────────────────
+// Guest sees all their invited functions with checkboxes + headcount per event
+// Triggered by ?frsvp=<guestId> URL param or sendFuncRsvpLink()
+
+function showFuncRsvpPortal(guestId) {
+  var WORKER = 'https://vivaah-auth.rms-d21.workers.dev';
+  var ALL_EVENTS = ['Ganesh-Grahshanti','Mosalu','Mehendi','Sangeet','Haldi','Marriage','Reception','Kankotri'];
+  var EMOJIS = {'Kankotri':'📮','Ganesh-Grahshanti':'🪔','Mosalu':'🪔','Mehendi':'🌿','Haldi':'💛','Sangeet':'🎶','Marriage':'💍','Reception':'🎊'};
+  var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
+  var familyName = (typeof branding!=='undefined'&&branding&&branding.familyName) ? branding.familyName : 'Shah Family';
+  var g = (guests||[]).find(function(x){return x.id===guestId;});
+  var guestName = g ? (g.name||'Guest') : 'Guest';
+  var maxGuests = g ? (Number(g.maxGuests||0)||0) : 0;
+  var tl = (typeof eventTimeline!=='undefined') ? eventTimeline : {};
+
+  // Build list of events this guest is invited to
+  var invitedEvents = ALL_EVENTS.filter(function(ev){
+    if (!g) return false;
+    var e = g.events && g.events[ev];
+    if (!e) return false;
+    return (Number(e.adults||0)+Number(e.kids||0)+Number(e.ladies||0)+Number(e.writer||0)) > 0;
+  });
+  // If guest has no event breakdown, show all events
+  if (invitedEvents.length === 0 && g) {
+    invitedEvents = ['Ganesh-Grahshanti','Mosalu','Mehendi','Sangeet','Haldi','Marriage','Reception'];
+  }
+
+  // Fetch existing func-RSVP from KV to pre-fill
+  fetch(WORKER+'/get-func-rsvp?guestId='+encodeURIComponent(guestId))
+    .then(function(r){return r.json();})
+    .catch(function(){return {};})
+    .then(function(existing){
+      var saved = (existing && existing.data) ? existing.data : {};
+      _buildFuncRsvpPortal(guestId, guestName, coupleName, familyName, invitedEvents, maxGuests, tl, EMOJIS, saved, WORKER);
+    });
+}
+
+function _buildFuncRsvpPortal(guestId, guestName, coupleName, familyName, invitedEvents, maxGuests, tl, EMOJIS, saved, WORKER) {
+  // Remove any existing portal
+  var old = document.getElementById('funcRsvpPortal');
+  if (old) old.remove();
+
+  // Build event rows HTML
+  var eventRowsHtml = invitedEvents.map(function(ev){
+    var t = tl[ev]||{};
+    var dateStr = '';
+    if (t.date) {
+      var d = new Date(t.date);
+      dateStr = d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+      if (t.startTime) {
+        var tp=t.startTime.split(':'),th=parseInt(tp[0]||0),tm=tp[1]||'00';
+        dateStr += ' · '+(th%12||12)+':'+tm+' '+(th>=12?'PM':'AM');
+      }
+    }
+    if (t.venue) dateStr += (dateStr?' · ':'')+t.venue;
+    var savedEv = saved.functions && saved.functions[ev] ? saved.functions[ev] : {};
+    var isChecked = savedEv.attending === true;
+    var savedAdults = savedEv.adults || 0;
+    var savedKids = savedEv.kids || 0;
+    var isAdultsOnly = !!(noKidsFunctions && noKidsFunctions[ev]);
+    // Per-function guest cap set by host
+    var urlCaps = window._frsvpUrlCaps || {};
+    var evCap = urlCaps[ev] || 0; // 0 means no cap
+    var capNote = evCap > 0 ? '<span style="font-size:10px;background:rgba(255,160,0,0.8);color:#fff;padding:2px 7px;border-radius:8px;font-weight:700;">Max '+evCap+'</span>' : '';
+    return '<div class="frsvp-ev-row" id="frev-'+ev.replace(/[^a-z]/gi,'_')+'" style="border:1.5px solid '+(isChecked?'#F8D49D':'rgba(255,255,255,0.15)')+';border-radius:12px;padding:12px 14px;margin-bottom:8px;background:'+(isChecked?'rgba(248,212,157,0.12)':'rgba(255,255,255,0.06)')+';transition:all 0.2s;">'
+      +'<div style="display:flex;align-items:center;gap:10px;">'
+      +'<input type="checkbox" id="frchk-'+ev.replace(/[^a-z]/gi,'_')+'" onchange="frsvpToggleEv(this,\''+ev+'\')" style="width:18px;height:18px;cursor:pointer;accent-color:#F8D49D;" '+(isChecked?'checked':'')+' />'
+      +'<div style="font-size:18px;">'+(EMOJIS[ev]||'📅')+'</div>'
+      +'<div style="flex:1;">'
+      +'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">'
+      +'<span style="font-size:14px;font-weight:700;color:#fff;">'+ev+'</span>'
+      +(isAdultsOnly?'<span style="font-size:10px;background:rgba(198,40,40,0.8);color:#fff;padding:2px 7px;border-radius:8px;font-weight:700;">👨‍👩 Adults only</span>':'')
+      +capNote
+      +'</div>'
+      +(dateStr?'<div style="font-size:11px;color:rgba(255,255,255,0.6);margin-top:1px;">'+dateStr+'</div>':'')
+      +'</div>'
+      +'</div>'
+      +'<div id="frcount-'+ev.replace(/[^a-z]/gi,'_')+'" style="display:'+(isChecked?'flex':'none')+';gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1);">'
+      +'<div style="flex:1;">'
+      +'<label style="font-size:10px;color:rgba(255,255,255,0.6);display:block;margin-bottom:3px;">Adults'+(evCap>0?' (max '+evCap+' total)':'')+'</label>'
+      +'<input type="number" id="fradult-'+ev.replace(/[^a-z]/gi,'_')+'" min="0" max="'+(evCap>0?evCap:99)+'" value="'+savedAdults+'" placeholder="0" '+(evCap>0?'oninput="frsvpEnforceCap(this,\''+ev+'\')"':'')+' style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1.5px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.1);color:#fff;font-size:15px;font-weight:700;text-align:center;outline:none;">'
+      +'</div>'
+      // Kids field: hidden for adults-only events, shown normally for others
+      +(isAdultsOnly
+        ? '<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;">'
+          +'<div style="background:rgba(198,40,40,0.15);border:1px solid rgba(198,40,40,0.4);border-radius:8px;padding:10px;text-align:center;">'
+          +'<div style="font-size:11px;color:rgba(255,150,150,0.9);font-weight:700;">🚫 No kids</div>'
+          +'<div style="font-size:10px;color:rgba(255,255,255,0.4);margin-top:2px;">Adults only event</div>'
+          +'</div>'
+          +'<input type="hidden" id="frkid-'+ev.replace(/[^a-z]/gi,'_')+'" value="0">'
+          +'</div>'
+        : '<div style="flex:1;">'
+          +'<label style="font-size:10px;color:rgba(255,255,255,0.6);display:block;margin-bottom:3px;">Children</label>'
+          +'<input type="number" id="frkid-'+ev.replace(/[^a-z]/gi,'_')+'" min="0" max="99" value="'+savedKids+'" placeholder="0" '+(evCap>0?'oninput="frsvpEnforceCap(this,\''+ev+'\')"':'')+' style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1.5px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.1);color:#fff;font-size:15px;font-weight:700;text-align:center;outline:none;">'
+          +'</div>')
+      +'</div>'
+      +'</div>';
+  }).join('');
+
+  var portal = document.createElement('div');
+  portal.id = 'funcRsvpPortal';
+  portal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:linear-gradient(160deg,#6D1B3A 0%,#4A0E24 40%,#1B2A4A 100%);display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:30px 20px 60px;';
+  portal.innerHTML =
+    '<div style="max-width:480px;width:100%;">'
+    +'<div style="text-align:center;margin-bottom:24px;">'
+    +'<div style="font-size:40px;margin-bottom:6px;">🌸</div>'
+    +'<div style="font-size:22px;font-weight:800;color:#F8D49D;">'+coupleName+'</div>'
+    +'<div style="font-size:12px;color:rgba(255,255,255,0.5);margin-top:3px;">Wedding Celebrations</div>'
+    +'</div>'
+    +'<div style="font-size:16px;color:#fff;font-weight:600;margin-bottom:4px;">Dear <span style="color:#F8D49D;">'+guestName+'</span>,</div>'
+    +'<div style="font-size:13px;color:rgba(255,255,255,0.7);margin-bottom:18px;">Please tick the functions you will attend and let us know how many are coming. You can update your response any time.</div>'
+    // Event list
+    +'<div id="frsvpEvList">'
+    +eventRowsHtml
+    +'</div>'
+    // Extra info
+    +'<div style="margin-top:16px;background:rgba(255,255,255,0.08);border-radius:12px;padding:14px;">'
+    +'<div style="font-size:11px;color:rgba(255,255,255,0.5);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">Optional — helps us plan better</div>'
+    // Food pref
+    +'<div style="margin-bottom:10px;">'
+    +'<label style="font-size:12px;color:rgba(255,255,255,0.75);display:block;margin-bottom:5px;">🍽️ Food preference</label>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;">'
+    +['Veg','Jain','Non-veg'].map(function(fp){
+        var isSel = saved.foodPref === fp;
+        return '<button onclick="frsvpFoodPref(this,\''+fp+'\')" data-fp="'+fp+'" style="padding:5px 14px;border-radius:20px;font-size:12px;cursor:pointer;font-weight:600;border:1.5px solid rgba(255,255,255,0.3);background:'+(isSel?'rgba(248,212,157,0.25)':'transparent')+';color:'+(isSel?'#F8D49D':'rgba(255,255,255,0.6)')+';border-color:'+(isSel?'#F8D49D':'rgba(255,255,255,0.3)')+';">'+fp+'</button>';
+      }).join('')
+    +'</div>'
+    +'</div>'
+    // Hotel
+    +'<div style="margin-bottom:10px;display:flex;align-items:center;gap:8px;">'
+    +'<input type="checkbox" id="frNeedHotel" style="width:16px;height:16px;accent-color:#F8D49D;"'+(saved.needHotel?' checked':'')+'>'
+    +'<label for="frNeedHotel" style="font-size:13px;color:rgba(255,255,255,0.75);cursor:pointer;">🏨 Needs hotel / accommodation</label>'
+    +'</div>'
+    // Pickup
+    +'<div style="margin-bottom:10px;display:flex;align-items:center;gap:8px;">'
+    +'<input type="checkbox" id="frNeedPickup" style="width:16px;height:16px;accent-color:#F8D49D;"'+(saved.needPickup?' checked':'')+'>'
+    +'<label for="frNeedPickup" style="font-size:13px;color:rgba(255,255,255,0.75);cursor:pointer;">🚐 Needs pickup / transport</label>'
+    +'</div>'
+    // Arrival date
+    +'<div style="margin-bottom:10px;">'
+    +'<label style="font-size:12px;color:rgba(255,255,255,0.75);display:block;margin-bottom:5px;">📅 Arrival date</label>'
+    +'<input type="date" id="frArrival" value="'+(saved.arrivalDate||'')+'" style="padding:8px 10px;border-radius:8px;border:1.5px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.1);color:#fff;font-size:13px;outline:none;width:100%;box-sizing:border-box;">'
+    +'</div>'
+    // Wishes
+    +'<div>'
+    +'<label style="font-size:12px;color:rgba(255,255,255,0.75);display:block;margin-bottom:5px;">💌 Wishes / blessings</label>'
+    +'<textarea id="frWishes" placeholder="Your blessings for the couple…" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1.5px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:13px;resize:none;height:70px;outline:none;font-family:inherit;">'+((saved.wishes||''))+'</textarea>'
+    +'</div>'
+    +'</div>'
+    // Submit
+    +'<button onclick="submitFuncRsvp(\''+guestId+'\',\''+WORKER+'\')" style="width:100%;margin-top:16px;padding:16px;border-radius:12px;border:none;background:linear-gradient(135deg,#C9A84C,#F8D49D);color:#3D1A0A;font-size:16px;font-weight:800;cursor:pointer;letter-spacing:0.3px;">✅ Submit RSVP →</button>'
+    +'<div id="frsvpMsg" style="margin-top:10px;text-align:center;font-size:13px;color:rgba(255,255,255,0.6);min-height:20px;"></div>'
+    +'<div style="font-size:11px;color:rgba(255,255,255,0.3);text-align:center;margin-top:20px;">'+familyName+' · Vivaah Ledger</div>'
+    +'</div>';
+
+  // Store state
+  portal._guestId = guestId;
+  portal._invitedEvents = invitedEvents;
+  window._frsvpFoodPref = saved.foodPref || '';
+
+  document.body.appendChild(portal);
+}
+
+// Enforce total cap (adults + kids) for a capped event
+function frsvpEnforceCap(changedInput, ev) {
+  var caps = window._frsvpUrlCaps || {};
+  var cap = caps[ev] || 0;
+  if (!cap) return;
+  var key = ev.replace(/[^a-z]/gi,'_');
+  var aEl = document.getElementById('fradult-'+key);
+  var kEl = document.getElementById('frkid-'+key);
+  var adults = parseInt((aEl&&aEl.value)||0)||0;
+  var kids = parseInt((kEl&&kEl.value)||0)||0;
+  if (adults + kids > cap) {
+    // Reduce the field that was just changed
+    var excess = adults + kids - cap;
+    if (changedInput === aEl) { aEl.value = Math.max(0, adults - excess); }
+    else if (changedInput === kEl) { kEl.value = Math.max(0, kids - excess); }
+  }
+}
+
+function frsvpToggleEv(cb, ev) {
+  var key = ev.replace(/[^a-z]/gi,'_');
+  var row = document.getElementById('frev-'+key);
+  var cnt = document.getElementById('frcount-'+key);
+  if (!row || !cnt) return;
+  if (cb.checked) {
+    cnt.style.display = 'flex';
+    row.style.borderColor = '#F8D49D';
+    row.style.background = 'rgba(248,212,157,0.12)';
+    // Set a default of 2 adults if blank
+    var adultInp = document.getElementById('fradult-'+key);
+    if (adultInp && (!adultInp.value || adultInp.value==='0')) adultInp.value = '2';
+  } else {
+    cnt.style.display = 'none';
+    row.style.borderColor = 'rgba(255,255,255,0.15)';
+    row.style.background = 'rgba(255,255,255,0.06)';
+  }
+}
+
+function frsvpFoodPref(btn, fp) {
+  window._frsvpFoodPref = fp;
+  document.querySelectorAll('[data-fp]').forEach(function(b){
+    var isSel = b.dataset.fp === fp;
+    b.style.background = isSel ? 'rgba(248,212,157,0.25)' : 'transparent';
+    b.style.color = isSel ? '#F8D49D' : 'rgba(255,255,255,0.6)';
+    b.style.borderColor = isSel ? '#F8D49D' : 'rgba(255,255,255,0.3)';
+  });
+}
+
+function submitFuncRsvp(guestId, WORKER) {
+  var portal = document.getElementById('funcRsvpPortal');
+  if (!portal) return;
+  var invitedEvents = portal._invitedEvents || [];
+
+  // Collect per-function data
+  var functions = {};
+  var anyAttending = false;
+  invitedEvents.forEach(function(ev){
+    var key = ev.replace(/[^a-z]/gi,'_');
+    var chk = document.getElementById('frchk-'+key);
+    var attending = chk && chk.checked;
+    if (attending) anyAttending = true;
+    var adults = attending ? (parseInt((document.getElementById('fradult-'+key)||{}).value||0)||0) : 0;
+    var kids = attending ? (parseInt((document.getElementById('frkid-'+key)||{}).value||0)||0) : 0;
+    functions[ev] = { attending: attending, adults: adults, kids: kids };
+  });
+
+  var payload = {
+    guestId: guestId,
+    functions: functions,
+    foodPref: window._frsvpFoodPref || '',
+    needHotel: !!(document.getElementById('frNeedHotel')||{}).checked,
+    needPickup: !!(document.getElementById('frNeedPickup')||{}).checked,
+    arrivalDate: ((document.getElementById('frArrival')||{}).value||'').trim(),
+    wishes: ((document.getElementById('frWishes')||{}).value||'').trim(),
+    updatedAt: Date.now()
+  };
+
+  var msgEl = document.getElementById('frsvpMsg');
+  if (msgEl) msgEl.textContent = 'Sending…';
+
+  // Triple-method submission for reliability
+  var payloadStr = JSON.stringify(payload);
+  var endpoint = WORKER+'/func-rsvp';
+  try { fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:payloadStr}).catch(function(){}); } catch(e) {}
+  try { if(navigator.sendBeacon) navigator.sendBeacon(endpoint, new Blob([payloadStr],{type:'application/json'})); } catch(e) {}
+
+  // Update local guest data if on admin device
+  var g = (guests||[]).find(function(x){return x.id===guestId;});
+  if (g) {
+    g.funcRsvp = payload;
+    if (anyAttending) g.callStatus = g.callStatus || 'confirmed';
+    storageSet('wedding-guests', JSON.stringify(guests));
+    if (typeof queueCloudSave==='function') queueCloudSave();
+  }
+
+  // Show thank-you screen
+  var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
+  var attendingFuncs = invitedEvents.filter(function(ev){ return functions[ev]&&functions[ev].attending; });
+  var EMOJIS = {'Kankotri':'📮','Ganesh-Grahshanti':'🪔','Mosalu':'🪔','Mehendi':'🌿','Haldi':'💛','Sangeet':'🎶','Marriage':'💍','Reception':'🎊'};
+  setTimeout(function(){
+    portal.innerHTML = '<div style="max-width:440px;width:100%;text-align:center;padding-top:50px;margin:0 auto;">'
+      +'<div style="font-size:64px;margin-bottom:16px;">🎉</div>'
+      +'<div style="font-size:24px;font-weight:800;color:#F8D49D;margin-bottom:10px;">Thank You!</div>'
+      +'<div style="font-size:14px;color:rgba(255,255,255,0.8);margin-bottom:20px;">Your RSVP has been recorded. We'll see you at the celebrations!</div>'
+      +(attendingFuncs.length>0 ?
+        '<div style="background:rgba(255,255,255,0.1);border-radius:12px;padding:16px;text-align:left;">'
+        +'<div style="font-size:11px;color:rgba(255,255,255,0.5);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">You\'re joining us for</div>'
+        +attendingFuncs.map(function(ev){
+          var f = functions[ev];
+          return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.08);">'
+            +'<span style="font-size:16px;">'+(EMOJIS[ev]||'📅')+'</span>'
+            +'<span style="color:#fff;font-size:13px;font-weight:600;">'+ev+'</span>'
+            +'<span style="margin-left:auto;font-size:12px;color:rgba(255,255,255,0.6);">'+f.adults+' adult'+(f.adults!==1?'s':'')+(f.kids>0?', '+f.kids+' child'+(f.kids!==1?'ren':''):'')+'</span>'
+            +'</div>';
+        }).join('')
+        +'</div>'
+        :'<div style="font-size:14px;color:rgba(255,255,255,0.6);">We understand — we\'ll miss you and feel your blessings. 🙏</div>')
+      +'<div style="font-size:13px;color:rgba(255,255,255,0.5);margin-top:24px;">With love, '+coupleName+'\'s family 🌸</div>'
+      +'<button onclick="document.getElementById(\'funcRsvpPortal\').remove()" style="margin-top:20px;padding:12px 28px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.3);background:transparent;color:#fff;font-size:14px;font-weight:600;cursor:pointer;">Close</button>'
+      +'</div>';
+  }, 400);
+}
+
+function handleFuncRsvpUrlParam() {
+  try {
+    var params = new URLSearchParams(window.location.search);
+    var gid = params.get('frsvp');
+    if (!gid) return;
+    // Read no-kids flags from URL (encoded by host when generating link)
+    var nkParam = params.get('nk') || '';
+    var urlNoKids = {};
+    if (nkParam) nkParam.split(',').forEach(function(ev){ if(ev.trim()) urlNoKids[ev.trim()] = true; });
+    // Read per-function caps from URL e.g. caps=Wedding:4,Reception:2
+    var capsParam = params.get('caps') || '';
+    var urlCaps = {};
+    if (capsParam) capsParam.split(',').forEach(function(part){
+      var kv = part.split(':'); if(kv.length===2){ var ev=decodeURIComponent(kv[0].trim()); var n=parseInt(kv[1]); if(ev&&n>0) urlCaps[ev]=n; }
+    });
+    history.replaceState({}, '', window.location.pathname);
+    // Merge URL-encoded noKids into the global (overrides localStorage for this session)
+    if (Object.keys(urlNoKids).length > 0) {
+      noKidsFunctions = Object.assign({}, noKidsFunctions, urlNoKids);
+    }
+    // Store caps globally so _buildFuncRsvpPortal can read them
+    window._frsvpUrlCaps = urlCaps;
+    // Wait for app to load guests (up to 4s)
+    var _waited = 0;
+    function tryShow() {
+      _waited += 300;
+      if ((typeof guests === 'undefined' || !Array.isArray(guests)) && _waited < 4000) {
+        setTimeout(tryShow, 300); return;
+      }
+      showFuncRsvpPortal(gid);
+    }
+    setTimeout(tryShow, 800);
+  } catch(e) { console.log('funcRSVP URL param error', e); }
+}
+window.addEventListener('load', handleFuncRsvpUrlParam);
+
+// Send per-function RSVP link via WhatsApp
+function sendFuncRsvpLink(guestId) {
+  var g = (guests||[]).find(function(x){return x.id===guestId;});
+  if (!g) return;
+  if (!g.phone) { if(typeof showToast==='function') showToast('No phone number for this guest'); return; }
+  var base = (window.location.origin + window.location.pathname).replace(/\/$/, '');
+  // Encode adults-only event flags into the URL so guest's device knows without being logged in
+  var nkParam = Object.keys(noKidsFunctions||{}).filter(function(ev){return noKidsFunctions[ev];}).join(',');
+  // Encode per-function guest caps (funcCaps) if set for this guest
+  var caps = g.funcCaps || {};
+  var capsParam = Object.keys(caps).filter(function(ev){return caps[ev]>0;}).map(function(ev){return encodeURIComponent(ev)+':'+caps[ev];}).join(',');
+  var link = base+'?frsvp='+encodeURIComponent(guestId)
+    +(nkParam?'&nk='+encodeURIComponent(nkParam):'')
+    +(capsParam?'&caps='+encodeURIComponent(capsParam):'');
+  var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
+  var msg = 'Dear '+(g.name||'there')+',\n\nYou are warmly invited to '+(coupleName)+'\'s wedding celebrations! 🌸\n\nPlease let us know which functions you\'ll grace us with your presence and how many will be joining:\n\n👉 '+link+'\n\nJust tap, tick the events, and you\'re done — takes 30 seconds!\n\nWith love & gratitude 💕';
+  var ph = (g.phone||'').replace(/\D/g,'');
+  var knownPfx=['91','65','971','974','966','968','973','965','44','1','61','64','60','852','81','49','33','39','41','31','46','27','254'];
+  var hasCode = ph.length>=10 && knownPfx.some(function(p){return ph.startsWith(p);});
+  window.open('https://wa.me/'+(hasCode?ph:'91'+ph)+'?text='+encodeURIComponent(msg),'_blank');
+  if(typeof showToast==='function') showToast('📲 Per-function RSVP link sent!');
+}
+
+// Copy per-function RSVP link to clipboard (includes no-kids + caps params)
+function copyFuncRsvpLink(guestId) {
+  var g = (guests||[]).find(function(x){return x.id===guestId;});
+  var base = (window.location.origin + window.location.pathname).replace(/\/$/, '');
+  var nkParam = Object.keys(noKidsFunctions||{}).filter(function(ev){return noKidsFunctions[ev];}).join(',');
+  var caps = (g && g.funcCaps) || {};
+  var capsParam = Object.keys(caps).filter(function(ev){return caps[ev]>0;}).map(function(ev){return encodeURIComponent(ev)+':'+caps[ev];}).join(',');
+  var link = base+'?frsvp='+encodeURIComponent(guestId)
+    +(nkParam?'&nk='+encodeURIComponent(nkParam):'')
+    +(capsParam?'&caps='+encodeURIComponent(capsParam):'');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(link).then(function(){ if(typeof showToast==='function') showToast('Link copied! ✅'); });
+  } else {
+    var ta = document.createElement('textarea'); ta.value=link; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    if(typeof showToast==='function') showToast('Link copied! ✅');
+  }
+}
+
+// Admin: pull func-RSVP data from KV and merge into local guests
+var _lastFuncRsvpFetch = 0;
+async function pullFuncRsvpsFromKV(force) {
+  if (!force && (Date.now() - _lastFuncRsvpFetch) < 10 * 60 * 1000) return;
+  _lastFuncRsvpFetch = Date.now();
+  try {
+    var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/get-func-rsvps');
+    var data = await resp.json();
+    if (!data || !data.rsvps) return;
+    var changed = false;
+    data.rsvps.forEach(function(entry){
+      var g = (guests||[]).find(function(x){return x.id===entry.guestId;});
+      if (!g) return;
+      g.funcRsvp = entry;
+      changed = true;
+    });
+    if (changed) {
+      storageSet('wedding-guests', JSON.stringify(guests));
+      if(typeof queueCloudSave==='function') queueCloudSave();
+      renderFuncRsvpDashboard();
+    }
+  } catch(e) {}
+}
+
+// Render the per-function headcount dashboard in the RSVP section
+function renderFuncRsvpDashboard() {
+  var el = document.getElementById('funcRsvpDashboard');
+  if (!el) return;
+  var ALL_EVENTS = ['Ganesh-Grahshanti','Mosalu','Mehendi','Sangeet','Haldi','Marriage','Reception'];
+  var EMOJIS = {'Kankotri':'📮','Ganesh-Grahshanti':'🪔','Mosalu':'🪔','Mehendi':'🌿','Haldi':'💛','Sangeet':'🎶','Marriage':'💍','Reception':'🎊'};
+
+  // Compute totals per event from funcRsvp data
+  var totals = {};
+  ALL_EVENTS.forEach(function(ev){ totals[ev]={adults:0,kids:0,families:0}; });
+  var funcRsvpCount = 0;
+  (guests||[]).forEach(function(g){
+    if (!g.funcRsvp || !g.funcRsvp.functions) return;
+    funcRsvpCount++;
+    ALL_EVENTS.forEach(function(ev){
+      var f = g.funcRsvp.functions[ev];
+      if (f && f.attending) {
+        totals[ev].adults += Number(f.adults||0);
+        totals[ev].kids += Number(f.kids||0);
+        totals[ev].families++;
+      }
+    });
+  });
+
+  if (funcRsvpCount === 0) {
+    el.innerHTML = '<div style="padding:16px 18px;color:#555;font-size:13px;background:#F5F5F5;border-radius:8px;text-align:center;">No per-function RSVPs received yet. Send links to guests to start collecting responses.</div>';
+    return;
+  }
+
+  var html = '<div style="margin-bottom:10px;font-size:12px;color:#555;"><b>'+funcRsvpCount+'</b> families responded via per-function RSVP link</div>';
+  html += '<div style="display:flex;gap:10px;flex-wrap:wrap;">';
+  ALL_EVENTS.forEach(function(ev){
+    var t = totals[ev];
+    if (t.families === 0) return; // skip events with no RSVPs
+    html += '<div style="flex:1;min-width:130px;background:#fff;border:1.5px solid #E0E0E0;border-radius:10px;padding:12px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.06);">'
+      +'<div style="font-size:20px;">'+(EMOJIS[ev]||'📅')+'</div>'
+      +'<div style="font-size:13px;font-weight:700;color:#1B5E20;margin:4px 0 2px;">'+ev+'</div>'
+      +'<div style="font-size:22px;font-weight:800;color:#2E7D32;">'+t.adults+'</div>'
+      +(noKidsFunctions&&noKidsFunctions[ev]
+          ?'<div style="font-size:10px;color:#C62828;font-weight:600;">👨‍👩 Adults only</div>'
+          :'<div style="font-size:11px;color:#777;">adults'+(t.kids>0?(' + '+t.kids+' kids'):'')+'</div>')
+      +'<div style="font-size:10px;color:#aaa;margin-top:3px;">'+t.families+' famil'+(t.families===1?'y':'ies')+'</div>'
+      +'</div>';
+  });
+  html += '</div>';
+
+  // Per-guest breakdown table
+  var guestsWithRsvp = (guests||[]).filter(function(g){return g.funcRsvp&&g.funcRsvp.functions;});
+  if (guestsWithRsvp.length > 0) {
+    html += '<div style="margin-top:14px;overflow-x:auto;">'
+      +'<div style="font-size:12px;font-weight:600;color:#333;margin-bottom:8px;">Per-family breakdown</div>'
+      +'<table style="width:100%;border-collapse:collapse;font-size:12px;">'
+      +'<thead><tr style="background:#1B5E20;color:#fff;">'
+      +'<th style="padding:7px 10px;text-align:left;">Guest / Family</th>'
+      +ALL_EVENTS.map(function(ev){
+        var nk = noKidsFunctions&&noKidsFunctions[ev];
+        return '<th style="padding:7px 8px;text-align:center;font-size:11px;">'+ev.split('-')[0]+(nk?' <span style="font-size:9px;opacity:0.7;">(A)</span>':'')+'</th>';
+      }).join('')
+      +'<th style="padding:7px 8px;text-align:center;">Food</th>'
+      +'<th style="padding:7px 8px;text-align:center;">Hotel</th>'
+      +'<th style="padding:7px 8px;text-align:center;border-radius:0 8px 0 0;">Actions</th>'
+      +'</tr></thead>'
+      +'<tbody>';
+    guestsWithRsvp.forEach(function(g,i){
+      var fr = g.funcRsvp;
+      html += '<tr style="background:'+(i%2===0?'#fff':'#F9FBF9')+';border-bottom:1px solid #E8F5E9;">'
+        +'<td style="padding:6px 10px;font-weight:600;">'+escHtml(g.name||'')+'</td>'
+        +ALL_EVENTS.map(function(ev){
+          var f = fr.functions && fr.functions[ev];
+          if (!f || !f.attending) return '<td style="text-align:center;color:#CCC;">—</td>';
+          var nk = noKidsFunctions&&noKidsFunctions[ev];
+          return '<td style="text-align:center;font-size:11px;color:#1B5E20;font-weight:700;">'+f.adults+((!nk&&f.kids>0)?'+'+f.kids+'k':'')+'</td>';
+        }).join('')
+        +'<td style="text-align:center;font-size:11px;color:#555;">'+(fr.foodPref||'—')+'</td>'
+        +'<td style="text-align:center;">'+(fr.needHotel?'🏨':'—')+'</td>'
+        +'<td style="text-align:center;">'
+        +'<button onclick="sendFuncRsvpLink(\''+g.id+'\')" title="Resend link" style="border:none;background:#E3F2FD;color:#1565C0;padding:3px 8px;border-radius:6px;font-size:11px;cursor:pointer;">📲 Resend</button>'
+        +'</td>'
+        +'</tr>';
+    });
+    html += '</tbody></table></div>';
+  }
+
+  // ── Logistics Planning (Hotel Rooms + Cars) ──────────────────────────────
+  // Include both: guests who submitted via link (funcRsvp.needHotel) AND manually flagged by admin (g.needsHotel)
+  var guestsNeedHotel = (guests||[]).filter(function(g){ return (g.funcRsvp && g.funcRsvp.needHotel) || g.needsHotel; });
+  var guestsNeedPickup = (guests||[]).filter(function(g){ return (g.funcRsvp && g.funcRsvp.needPickup) || g.needsPickup; });
+
+  if (guestsNeedHotel.length > 0 || guestsNeedPickup.length > 0) {
+    html += '<div style="margin-top:18px;border-top:1.5px solid #E0E0E0;padding-top:16px;">';
+    html += '<div style="font-size:14px;font-weight:800;color:#333;margin-bottom:4px;">🏨 Logistics Planner — Hotel & Transport</div>';
+    html += '<div style="font-size:11px;color:#777;margin-bottom:14px;">Auto-estimated from RSVP data · 2 adults/room · 4 passengers/car</div>';
+    html += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">';
+
+    if (guestsNeedHotel.length > 0) {
+      var totalAdultsH = guestsNeedHotel.reduce(function(sum,g){
+        var mx=0; Object.values(g.funcRsvp.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0));}); return sum+mx;
+      }, 0);
+      var totalKidsH = guestsNeedHotel.reduce(function(sum,g){
+        var mx=0; Object.values(g.funcRsvp.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.kids||0));}); return sum+mx;
+      }, 0);
+      var estRooms = Math.ceil(totalAdultsH / 2) + (totalKidsH > 2 ? Math.ceil(totalKidsH / 3) : 0);
+      var arrivalDates = guestsNeedHotel.map(function(g){return g.funcRsvp.arrivalDate||'';}).filter(Boolean).sort();
+      var earliestArrival = arrivalDates.length ? arrivalDates[0] : '—';
+
+      html += '<div style="flex:1;min-width:220px;background:#EDE7F6;border-radius:10px;padding:14px;">'
+        +'<div style="font-size:13px;font-weight:800;color:#4A148C;margin-bottom:8px;">🏨 Hotel Rooms Needed</div>'
+        +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">'
+        +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:22px;font-weight:800;color:#6A1B9A;">'+guestsNeedHotel.length+'</div><div style="font-size:10px;color:#777;">families</div></div>'
+        +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:22px;font-weight:800;color:#6A1B9A;">~'+estRooms+'</div><div style="font-size:10px;color:#777;">rooms est.</div></div>'
+        +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:18px;font-weight:800;color:#6A1B9A;">'+totalAdultsH+'</div><div style="font-size:10px;color:#777;">adults</div></div>'
+        +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:18px;font-weight:800;color:#6A1B9A;">'+totalKidsH+'</div><div style="font-size:10px;color:#777;">children</div></div>'
+        +'</div>'
+        +(earliestArrival!=='—'?'<div style="font-size:11px;color:#555;margin-bottom:6px;">📅 Earliest arrival: <b>'+earliestArrival+'</b></div>':'')
+        +'<div style="font-size:11px;color:#555;font-weight:600;margin-bottom:4px;">Guests requesting hotel:</div>'
+        +'<div style="font-size:11px;color:#555;max-height:100px;overflow-y:auto;">'
+        +guestsNeedHotel.map(function(g){
+          var fr = g.funcRsvp||{};
+          var ar = fr.arrivalDate ? ' (arr: '+fr.arrivalDate+')' : '';
+          var mx=0; Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0));});
+          return '<div>• '+escHtml(g.name||'')+(mx?' — '+mx+' adults':'')+(g.needsHotel&&!fr.needHotel?' <span style="color:#888;">(manual)</span>':'')+ar+'</div>';
+        }).join('')
+        +'</div>'
+        +'</div>';
+    }
+
+    if (guestsNeedPickup.length > 0) {
+      var totalPickupPax = guestsNeedPickup.reduce(function(sum,g){
+        var mx=0; Object.values(g.funcRsvp.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0));});
+        return sum+mx;
+      }, 0);
+      var estCars = Math.ceil(totalPickupPax / 4);
+      var estVans = totalPickupPax > 15 ? Math.ceil(totalPickupPax / 10) : 0;
+
+      html += '<div style="flex:1;min-width:220px;background:#E3F2FD;border-radius:10px;padding:14px;">'
+        +'<div style="font-size:13px;font-weight:800;color:#0D47A1;margin-bottom:8px;">🚐 Transport / Pickup Needed</div>'
+        +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">'
+        +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:22px;font-weight:800;color:#1565C0;">'+guestsNeedPickup.length+'</div><div style="font-size:10px;color:#777;">families</div></div>'
+        +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:22px;font-weight:800;color:#1565C0;">'+totalPickupPax+'</div><div style="font-size:10px;color:#777;">total pax</div></div>'
+        +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:18px;font-weight:800;color:#1565C0;">~'+estCars+'</div><div style="font-size:10px;color:#777;">cars (4-seat)</div></div>'
+        +(estVans>0?'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:18px;font-weight:800;color:#1565C0;">~'+estVans+'</div><div style="font-size:10px;color:#777;">vans (10-seat)</div></div>':'<div></div>')
+        +'</div>'
+        +'<div style="font-size:11px;color:#555;font-weight:600;margin-bottom:4px;">Guests requesting pickup:</div>'
+        +'<div style="font-size:11px;color:#555;max-height:100px;overflow-y:auto;">'
+        +guestsNeedPickup.map(function(g){
+          var fr = g.funcRsvp||{};
+          var mx=0; Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0));});
+          var ar = fr.arrivalDate ? ' (arr: '+fr.arrivalDate+')' : '';
+          return '<div>• '+escHtml(g.name||'')+(mx?' — '+mx+' pax':'')+(g.needsPickup&&!fr.needPickup?' <span style="color:#888;">(manual)</span>':'')+ar+'</div>';
+        }).join('')
+        +'</div>'
+        +'</div>';
+    }
+    html += '</div>'; // end logistics flex row
+
+    // Combined summary callout
+    var totalAdultsH2 = guestsNeedHotel.reduce(function(sum,g){
+      var mx=0; Object.values(g.funcRsvp.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0));}); return sum+mx;
+    }, 0);
+    var totalKidsH2 = guestsNeedHotel.reduce(function(sum,g){
+      var mx=0; Object.values(g.funcRsvp.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.kids||0));}); return sum+mx;
+    }, 0);
+    var estRooms2 = Math.ceil(totalAdultsH2 / 2) + (totalKidsH2 > 2 ? Math.ceil(totalKidsH2 / 3) : 0);
+    var totalPickupPax2 = guestsNeedPickup.reduce(function(sum,g){
+      var mx=0; Object.values(g.funcRsvp.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0));});
+      return sum+mx;
+    }, 0);
+    var estCars2 = Math.ceil(totalPickupPax2 / 4);
+
+    html += '<div style="background:#FFFDE7;border:1px solid #F9A825;border-radius:8px;padding:12px;font-size:12px;color:#333;line-height:1.7;">'
+      +'<b>📋 Summary for hotel & transport booking:</b><br>'
+      +(guestsNeedHotel.length>0?'• Hotel: Book approximately <b>'+estRooms2+' rooms</b> for '+guestsNeedHotel.length+' families ('+totalAdultsH2+' adults'+(totalKidsH2>0?', '+totalKidsH2+' children':'')+')<br>':'')
+      +(guestsNeedPickup.length>0?'• Transport: Arrange approximately <b>'+estCars2+' cars</b> for '+guestsNeedPickup.length+' families ('+totalPickupPax2+' passengers)<br>':'')
+      +'<span style="color:#888;font-size:11px;">Based on 2 adults per room, 4 per car. Adjust as per your venue setup.</span>'
+      +'</div>';
+
+    // ── Guest Logistics Assignment Cards ─────────────────────────────────
+    var assignableGuests = [];
+    (guests||[]).forEach(function(g){
+      if(((g.funcRsvp&&g.funcRsvp.needHotel)||g.needsHotel)||((g.funcRsvp&&g.funcRsvp.needPickup)||g.needsPickup)) assignableGuests.push(g);
+    });
+    if(assignableGuests.length > 0){
+      html += '<div style="margin-top:18px;">'
+        +'<div style="font-size:13px;font-weight:800;color:#333;margin-bottom:4px;">📌 Assign Hotel & Car to Guests</div>'
+        +'<div style="font-size:11px;color:#777;margin-bottom:12px;">Fill in confirmed details once booked — then send each guest their travel info on WhatsApp</div>';
+      html += assignableGuests.map(function(g){
+        var la = g.logisticsAssign || {};
+        var fr = g.funcRsvp||{};
+        var needH = !!(fr.needHotel||g.needsHotel);
+        var needP = !!(fr.needPickup||g.needsPickup);
+        return '<div style="background:#fff;border:1px solid #E0E0E0;border-radius:10px;padding:12px;margin-bottom:10px;">'
+          +'<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">'
+          +'<div>'
+          +'<div style="font-size:14px;font-weight:700;">'+escHtml(g.name||'')+'</div>'
+          +'<div style="font-size:11px;color:#888;">'+(fr.arrivalDate?'Arrival: '+fr.arrivalDate+' &bull; ':'')+[needH?'🏨 Hotel':'',needP?'🚐 Pickup':''].filter(Boolean).join(', ')+'</div>'
+          +'</div>'
+          +'<button onclick="sendLogisticsWA(\''+g.id+'\')" style="padding:7px 14px;border-radius:8px;background:#25D366;color:#fff;border:none;font-size:12px;font-weight:700;cursor:pointer;">📲 Send Details</button>'
+          +'</div>'
+          +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
+          +(needH?'<div><label style="font-size:10px;color:#555;display:block;margin-bottom:3px;">🏨 Hotel name</label><input type="text" placeholder="e.g. Marriott" value="'+escHtml(la.hotelName||'')+'" onchange="setGuestLogisticsField(\''+g.id+'\',\'hotelName\',this.value)" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid #ddd;font-size:12px;"></div>':'<div></div>')
+          +(needH?'<div><label style="font-size:10px;color:#555;display:block;margin-bottom:3px;">🚪 Room number</label><input type="text" placeholder="e.g. 302" value="'+escHtml(la.roomNum||'')+'" onchange="setGuestLogisticsField(\''+g.id+'\',\'roomNum\',this.value)" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid #ddd;font-size:12px;"></div>':'<div></div>')
+          +(needP?'<div><label style="font-size:10px;color:#555;display:block;margin-bottom:3px;">🚗 Car / driver</label><input type="text" placeholder="e.g. Ramesh - Innova MH01" value="'+escHtml(la.carDriver||'')+'" onchange="setGuestLogisticsField(\''+g.id+'\',\'carDriver\',this.value)" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid #ddd;font-size:12px;"></div>':'<div></div>')
+          +(needP?'<div><label style="font-size:10px;color:#555;display:block;margin-bottom:3px;">📞 Driver phone</label><input type="text" placeholder="e.g. 98765 43210" value="'+escHtml(la.driverPhone||'')+'" onchange="setGuestLogisticsField(\''+g.id+'\',\'driverPhone\',this.value)" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid #ddd;font-size:12px;"></div>':'<div></div>')
+          +(needP?'<div><label style="font-size:10px;color:#555;display:block;margin-bottom:3px;">🕐 Pickup time</label><input type="text" placeholder="e.g. 12 Dec, 9:00 AM" value="'+escHtml(la.pickupTime||'')+'" onchange="setGuestLogisticsField(\''+g.id+'\',\'pickupTime\',this.value)" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid #ddd;font-size:12px;"></div>':'<div></div>')
+          +(needP?'<div><label style="font-size:10px;color:#555;display:block;margin-bottom:3px;">🏁 Drop location / time</label><input type="text" placeholder="e.g. After Reception, 11 PM" value="'+escHtml(la.dropInfo||'')+'" onchange="setGuestLogisticsField(\''+g.id+'\',\'dropInfo\',this.value)" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid #ddd;font-size:12px;"></div>':'<div></div>')
+          +'</div>'
+          +'</div>';
+      }).join('');
+      html += '</div>';
+    }
+
+    html += '</div>'; // end logistics section div
+  }
+
+  el.innerHTML = html;
+}
+
+// Render the adults-only config chips in the RSVP section
+function renderNoKidsConfig() {
+  var el = document.getElementById('noKidsConfigRow');
+  if (!el) return;
+  var EVENTS_WITH_KIDS = ['Ganesh-Grahshanti','Mosalu','Mehendi','Sangeet','Haldi','Marriage','Reception'];
+  var EMOJIS = {'Ganesh-Grahshanti':'🪔','Mosalu':'🪔','Mehendi':'🌿','Sangeet':'🎶','Haldi':'💛','Marriage':'💍','Reception':'🎊'};
+  el.innerHTML = EVENTS_WITH_KIDS.map(function(ev){
+    var isNoKids = !!noKidsFunctions[ev];
+    return '<label style="display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:20px;border:1.5px solid '+(isNoKids?'#C62828':'#C8E6C9')+';background:'+(isNoKids?'#FFEBEE':'#F9FBF9')+';cursor:pointer;font-size:12px;font-weight:600;color:'+(isNoKids?'#C62828':'#2E7D32')+';white-space:nowrap;user-select:none;">'
+      +'<input type="checkbox" onchange="toggleNoKids(\''+ev+'\',this.checked);renderNoKidsConfig();" '+(isNoKids?'checked':'')+' style="accent-color:#C62828;cursor:pointer;">'
+      +'<span>'+(EMOJIS[ev]||'📅')+' '+ev+'</span>'
+      +(isNoKids?'<span style="font-size:10px;background:#C62828;color:#fff;padding:1px 5px;border-radius:8px;margin-left:3px;">No kids</span>':'')
+      +'</label>';
+  }).join('');
+}
+
+// Save & toggle noKidsFunctions setting
+function saveNoKidsFunctions() {
+  storageSet('wedding-no-kids-functions', JSON.stringify(noKidsFunctions));
+}
+function toggleNoKids(ev, checked) {
+  if (checked) noKidsFunctions[ev] = true;
+  else delete noKidsFunctions[ev];
+  saveNoKidsFunctions();
+  showToast((checked ? '🚫 Kids restricted for ' : '✅ Kids allowed for ') + ev);
+}
+
+// Admin manually marks hotel / pickup need for a guest (for verbal confirmations)
+function guestSetLogistics(guestId, type, value) {
+  var g = (guests||[]).find(function(x){return x.id===guestId;});
+  if (!g) return;
+  if (type === 'hotel') g.needsHotel = value;
+  if (type === 'pickup') g.needsPickup = value;
+  // Also update funcRsvp if it exists
+  if (!g.funcRsvp) g.funcRsvp = { guestId: guestId, functions: {}, updatedAt: Date.now() };
+  if (type === 'hotel') g.funcRsvp.needHotel = value;
+  if (type === 'pickup') g.funcRsvp.needPickup = value;
+  storageSet('wedding-guests', JSON.stringify(guests));
+  if (typeof queueCloudSave==='function') queueCloudSave();
+  renderFuncRsvpDashboard();
+  showToast((type==='hotel'?'🏨':'🚐') + ' ' + (value?'Added':'Removed') + ' for ' + (g.name||'guest'));
+}
+
+// Set a per-function guest cap (host sets max headcount per event per guest)
+function setGuestFuncCap(guestId, ev, val) {
+  var g = (guests||[]).find(function(x){return x.id===guestId;});
+  if (!g) return;
+  if (!g.funcCaps) g.funcCaps = {};
+  if (val > 0) g.funcCaps[ev] = val;
+  else delete g.funcCaps[ev];
+  storageSet('wedding-guests', JSON.stringify(guests));
+  if (typeof queueCloudSave==='function') queueCloudSave();
+}
+
+// Set a specific logistics field for a guest (hotel name, room, driver etc.)
+function setGuestLogisticsField(guestId, field, value) {
+  var g = (guests||[]).find(function(x){return x.id===guestId;});
+  if (!g) return;
+  if (!g.logisticsAssign) g.logisticsAssign = {};
+  g.logisticsAssign[field] = value;
+  storageSet('wedding-guests', JSON.stringify(guests));
+  if (typeof queueCloudSave==='function') queueCloudSave();
+}
+
+// Send personalised logistics WhatsApp to a guest
+function sendLogisticsWA(guestId) {
+  var g = (guests||[]).find(function(x){return x.id===guestId;});
+  if (!g) return;
+  var la = g.logisticsAssign || {};
+  var fr = g.funcRsvp || {};
+  var needH = !!(fr.needHotel||g.needsHotel);
+  var needP = !!(fr.needPickup||g.needsPickup);
+  var br = (branding&&branding.coupleName) ? branding.coupleName : 'the wedding';
+  var msg = 'Dear ' + (g.name||'Guest') + ',\n\n'
+    + 'Here are your personalised travel arrangements for ' + br + ':\n\n';
+  if (needH && la.hotelName) {
+    msg += '🏨 *Hotel:* ' + la.hotelName;
+    if (la.roomNum) msg += ', Room ' + la.roomNum;
+    msg += '\n';
+  }
+  if (fr.arrivalDate) msg += '📅 *Arrival:* ' + fr.arrivalDate + '\n';
+  if (needP) {
+    msg += '\n🚐 *Transport details:*\n';
+    if (la.carDriver) msg += '• Car / Driver: ' + la.carDriver + '\n';
+    if (la.driverPhone) msg += '• Driver contact: ' + la.driverPhone + '\n';
+    if (la.pickupTime) msg += '• Pickup: ' + la.pickupTime + '\n';
+    if (la.dropInfo) msg += '• Drop: ' + la.dropInfo + '\n';
+  }
+  msg += '\nWe look forward to celebrating with you! 🙏\n'
+    + 'If you need anything, please feel free to call us.';
+  var phone = (g.phone||'').replace(/\D/g,'');
+  if (!phone) { showToast('No phone number for this guest'); return; }
+  var url = 'https://wa.me/' + (phone.startsWith('91')?'':phone.length===10?'91':'')+phone
+    + '?text=' + encodeURIComponent(msg);
+  window.open(url, '_blank');
+}
+
+function generateFuncRsvpBulk() {
+  // Show all function RSVP links for bulk sending
+  var list = (guests||[]).filter(function(g){return g.name&&g.name.trim()&&g.phone;});
+  if (!list.length) { showToast('No guests with phone numbers found'); return; }
+  var base = (window.location.origin + window.location.pathname).replace(/\/$/, '');
+  var text = list.map(function(g){
+    return g.name + ': ' + base + '?frsvp=' + encodeURIComponent(g.id);
+  }).join('\n');
+  var ta = document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+  showToast('All per-function RSVP links copied! (' + list.length + ' guests)');
+}
+
+// ── Thank-You Note Generator ──────────────────────────────────────────────
+// Generates personalised WhatsApp thank-you messages per guest based on funcRsvp data
+var THANKYOU_QUOTES = {
+  'Ganesh-Grahshanti': 'Your blessings at the Ganesh Puja set the most auspicious tone for all that followed.',
+  'Mosalu': 'The warmth you brought to our Mosalu made the beginning of our celebrations truly special.',
+  'Mehendi': 'The laughter and love you added to the Mehendi will stay painted in our hearts forever.',
+  'Sangeet': 'The beats of the Sangeet felt even more joyful with you dancing alongside us.',
+  'Haldi': 'Every drop of haldi felt like a blessing with you by our side.',
+  'Marriage': 'Having you witness our forever will always be one of the most treasured moments of our lives.',
+  'Reception': 'The glow of the Reception was brighter because of your presence and warmth.',
+  'Kankotri': 'You were among the first to know — and your blessings from that first moment meant everything to us.'
+};
+
+var THANKYOU_GENERAL = [
+  '"Some moments become memories; you made ours a blessing."',
+  '"Two hearts became one, and your love filled every moment in between."',
+  '"Our story began with a promise, and your blessings made it complete."',
+  '"Thank you for turning our celebration into a memory we\'ll cherish forever."',
+  '"A wedding lasts a few days, but the warmth you brought will stay with us for a lifetime."',
+  '"Your presence was the most precious gift of all."',
+  '"Love brought us together; family and friends like you made it beautiful."',
+  '"Aapki maujoodgi aur aashirwad ne humari khushiyon ko aur bhi khaas bana diya. Dil se shukriya. 🙏"'
+];
+
+function generateThankYouNotes() {
+  var el = document.getElementById('thankYouNotesList');
+  if (!el) return;
+  var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
+  var guestsWithRsvp = (guests||[]).filter(function(g){ return g.name && g.name.trim() && g.funcRsvp && g.funcRsvp.functions; });
+
+  if (!guestsWithRsvp.length) {
+    el.innerHTML = '<div style="padding:14px;color:#888;font-size:13px;text-align:center;">No per-function RSVPs yet. Send RSVP links to guests first.</div>';
+    return;
+  }
+
+  var html = '';
+  guestsWithRsvp.forEach(function(g, idx) {
+    var fr = g.funcRsvp;
+    var attendedFunctions = Object.entries(fr.functions||{}).filter(function(kv){ return kv[1].attending; }).map(function(kv){return kv[0];});
+
+    if (attendedFunctions.length === 0) return; // didn't attend any
+
+    // Pick a general quote (cycle through list)
+    var genQuote = THANKYOU_GENERAL[idx % THANKYOU_GENERAL.length];
+
+    // Build function-specific lines
+    var funcLines = attendedFunctions.map(function(ev){
+      return THANKYOU_QUOTES[ev] || '';
+    }).filter(Boolean);
+
+    // Build message
+    var msg = 'Dear '+(g.name||'')+(g.name&&!g.name.endsWith('ji')?' ji,':',')
+      + '\n\nThank you from the bottom of our hearts for gracing our wedding celebrations. 🙏\n\n';
+
+    if (funcLines.length === 1) {
+      msg += funcLines[0]+'\n\n';
+    } else if (funcLines.length > 1) {
+      // Mention first and last attended function specifically
+      msg += funcLines[0]+' ';
+      msg += funcLines[funcLines.length-1]+'\n\n';
+    }
+
+    msg += genQuote+'\n\n';
+    msg += 'With love & gratitude,\n'+(coupleName)+'\'s family 🌸';
+
+    // WA link
+    var ph = (g.phone||'').replace(/\D/g,'');
+    var knownPfx=['91','65','971','974','966','968','973','965','44','1','61','64','60','852','81','49','33','39','41','31','46','27','254'];
+    var hasCode = ph.length>=10&&knownPfx.some(function(p){return ph.startsWith(p);});
+    var waLink = ph ? 'https://wa.me/'+(hasCode?ph:'91'+ph)+'?text='+encodeURIComponent(msg) : '';
+
+    html += '<div style="background:#fff;border:1px solid #E0E0E0;border-radius:10px;padding:14px;margin-bottom:10px;">'
+      +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;">'
+      +'<div>'
+      +'<div style="font-size:14px;font-weight:700;">'+escHtml(g.name||'')+'</div>'
+      +'<div style="font-size:11px;color:#888;margin-top:1px;">Attended: '+attendedFunctions.map(function(ev){return ev.split('-')[0];}).join(', ')+'</div>'
+      +'</div>'
+      +(waLink?'<a href="'+waLink+'" target="_blank" style="white-space:nowrap;padding:7px 14px;border-radius:8px;background:#25D366;color:#fff;font-size:12px;font-weight:700;text-decoration:none;flex-shrink:0;">📲 Send WA</a>':'')
+      +'</div>'
+      +'<div style="background:#F5F5F5;border-radius:8px;padding:10px;font-size:12px;white-space:pre-wrap;color:#333;line-height:1.5;max-height:160px;overflow-y:auto;font-family:inherit;">'+escHtml(msg)+'</div>'
+      +'<div style="display:flex;gap:6px;margin-top:8px;">'
+      +'<button onclick="copyThankYouNote(this, '+idx+')" data-msg="'+encodeURIComponent(msg)+'" style="border:1px solid #1565C0;background:#E3F2FD;color:#1565C0;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;font-weight:600;">📋 Copy</button>'
+      +'</div>'
+      +'</div>';
+  });
+
+  if (!html) html = '<div style="padding:14px;color:#888;text-align:center;font-size:13px;">All guests that submitted per-function RSVPs appear here.</div>';
+  el.innerHTML = html;
+}
+
+function copyThankYouNote(btn, idx) {
+  var msg = decodeURIComponent(btn.dataset.msg||'');
+  if (!msg) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(msg).then(function(){ btn.textContent='✅ Copied!'; setTimeout(function(){btn.textContent='📋 Copy';},2000); });
+  } else {
+    var ta = document.createElement('textarea'); ta.value=msg; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    btn.textContent='✅ Copied!'; setTimeout(function(){btn.textContent='📋 Copy';},2000);
+  }
+}
+
+// ── End Per-Function RSVP Portal ──────────────────────────────────────────
+
 function generateInviteMsg(g) {
   var EMOJIS = {'Kankotri':'📮','Ganesh-Grahshanti':'🪔','Mosalu':'🪔','Mehendi':'🌿','Haldi':'💛','Sangeet':'🎶','Marriage':'💍','Reception':'🎊'};
   var TAGLINES = {
@@ -4371,7 +5232,7 @@ function toggleSecBody(headerId, bodyId) {
       else if (bodyId === 'reminderSecBody') { renderReminders ? renderReminders() : null; }
       else if (bodyId === 'notesSecBody') { renderNotes ? renderNotes() : null; }
       else if (bodyId === 'epSecBody') { if(typeof epRenderCatering==='function') epRenderCatering(); if(typeof epScanReminders==='function'){ var _epR=epScanReminders(); epUpdateEPRemindersInMain&&epUpdateEPRemindersInMain(_epR); } }
-      else if (bodyId === 'rsvpSecBody') { setTimeout(function(){ if(typeof renderRsvpTracker==='function') renderRsvpTracker(); }, 80); }
+      else if (bodyId === 'rsvpSecBody') { setTimeout(function(){ if(typeof renderRsvpTracker==='function') renderRsvpTracker(); if(typeof renderNoKidsConfig==='function') renderNoKidsConfig(); if(typeof renderFuncRsvpDashboard==='function') renderFuncRsvpDashboard(); if(typeof pullFuncRsvpsFromKV==='function') pullFuncRsvpsFromKV(false); }, 80); }
     } catch(e) {}
   } else {
     body.classList.add('collapsed');
@@ -5902,6 +6763,10 @@ let functions = [];
 let lastExportAt = null;
 let branding = {title:'', tagline:'', logo:''}; // empty = use defaults
 
+/* Per-function RSVP settings — which functions are adults-only (no kids) */
+// Host configures this in RSVP section; guests see "Adults only" for these events
+var noKidsFunctions = {}; // {eventName: true} — loaded from localStorage
+
 /* Guest list & reminders state */
 const WEDDING_EVENTS = ['Kankotri', 'Ganesh-Grahshanti', 'Mosalu', 'Mehendi', 'Sangeet', 'Haldi', 'Marriage', 'Reception'];
 const LADIES_TRACKED_EVENTS = ['Ganesh-Grahshanti', 'Mosalu', 'Mehendi']; // women-specific rituals
@@ -6139,6 +7004,10 @@ async function loadData(){
     const r = await storageGet('wedding-reminders');
     if(r){ reminders = {...reminders, ...JSON.parse(r)}; }
   }catch(e){ /* keep defaults */ }
+  try{
+    const nkf = await storageGet('wedding-no-kids-functions');
+    if(nkf){ noKidsFunctions = JSON.parse(nkf)||{}; }
+  }catch(e){ noKidsFunctions = {}; }
   try{
     const tl = await storageGet('wedding-timeline');
     if(tl){ eventTimeline = JSON.parse(tl); }
@@ -14660,7 +15529,7 @@ function renderRsvpList() {
   if (search) list = list.filter(function(g){ return (g.name||'').toLowerCase().indexOf(search)>=0 || (g.phone||'').indexOf(search)>=0; });
 
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:#888;">No guests match this filter.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#888;">No guests match this filter.</td></tr>';
     return;
   }
 
@@ -14675,10 +15544,39 @@ function renderRsvpList() {
       +'<td style="padding:8px 10px;font-size:12px;color:#555;">'+escHtml(g.side||'')+'</td>'
       +'<td style="padding:8px 10px;font-size:12px;color:#555;">'+(g.phone?'<a href="tel:'+escHtml(g.phone)+'" style="color:#1565C0;">'+escHtml(g.phone)+'</a>':'—')+'</td>'
       +'<td style="padding:8px 10px;text-align:center;">'
-        +'<div style="display:flex;flex-direction:column;gap:3px;align-items:center;"><button onclick="event.stopPropagation();openWAInvite(\''+g.id+'\')" style="background:'+(g.waSent?'#E8F5E9':'#E3F2FD')+';border:1px solid '+(g.waSent?'#2E7D32':'#1565C0')+';color:'+(g.waSent?'#2E7D32':'#1565C0')+';padding:3px 10px;border-radius:6px;font-size:12px;cursor:pointer;font-weight:600;">'+(g.waSent?'📲 Sent':'📲 Invite')+'</button>'+(g.waSent&&!g.callStatus?'<button onclick="event.stopPropagation();mobResendRsvpLink(\''+g.id+'\')" style="background:#FFF8E1;border:1px solid #F57F17;color:#F57F17;padding:3px 8px;border-radius:6px;font-size:11px;cursor:pointer;font-weight:700;white-space:nowrap;">🔁 Resend RSVP</button>':g.waSent?'<span style="font-size:10px;color:#888;">tap to resend</span>':'')+"</div>"
+        +'<div style="display:flex;flex-direction:column;gap:3px;align-items:center;"><button onclick="event.stopPropagation();openWAInvite(\''+g.id+'\')" style="background:'+(g.waSent?'#E8F5E9':'#E3F2FD')+';border:1px solid '+(g.waSent?'#2E7D32':'#1565C0')+';color:'+(g.waSent?'#2E7D32':'#1565C0')+';padding:3px 10px;border-radius:6px;font-size:12px;cursor:pointer;font-weight:600;">'+(g.waSent?'📲 Sent':'📲 Invite')+'</button>'+(g.waSent&&!g.callStatus?'<button onclick="event.stopPropagation();mobResendRsvpLink(\''+g.id+'\')" style="background:#FFF8E1;border:1px solid #F57F17;color:#F57F17;padding:3px 8px;border-radius:6px;font-size:11px;cursor:pointer;font-weight:700;white-space:nowrap;">🔁 Resend RSVP</button>':g.waSent?'<span style="font-size:10px;color:#888;">tap to resend</span>':'')
+        +'<button onclick="event.stopPropagation();sendFuncRsvpLink(\''+g.id+'\')" title="Send per-function RSVP link" style="background:'+(g.funcRsvp?'#EDE7F6':'#F3E5F5')+';border:1px solid #9C27B0;color:#6A1B9A;padding:3px 8px;border-radius:6px;font-size:11px;cursor:pointer;font-weight:700;white-space:nowrap;">'+(g.funcRsvp?'📋 ✅ Per-fn RSVP':'📋 Per-fn RSVP')+'</button>'
+        +"</div>"
       +'</td>'
       +'<td style="padding:8px 10px;text-align:center;"><span style="background:'+statusBg+';color:'+statusColor+';padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700;">'+statusLabel+'</span></td>'
       +'<td style="padding:8px 10px;text-align:center;font-size:13px;font-weight:600;color:#2E7D32;">'+confNum+'</td>'
+      +'<td style="padding:8px 10px;text-align:center;min-width:140px;">'
+        +(g.funcRsvp && g.funcRsvp.functions
+          ? '<div style="font-size:10px;color:#6A1B9A;font-weight:700;margin-bottom:2px;">✅ Received</div>'
+            +'<div style="font-size:10px;color:#555;margin-bottom:3px;">'+Object.entries(g.funcRsvp.functions).filter(function(kv){return kv[1].attending;}).map(function(kv){return kv[0].split('-')[0]+':'+(kv[1].adults||0);}).join(', ')+'</div>'
+          : '<div style="font-size:11px;color:#aaa;margin-bottom:3px;">No link response yet</div>')
+        // Manual hotel/pickup override (admin can tick for verbal confirmations)
+        +'<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:3px;">'
+        +'<label style="display:flex;align-items:center;gap:3px;font-size:10px;color:#555;cursor:pointer;white-space:nowrap;">'
+        +'<input type="checkbox" onchange="guestSetLogistics(\''+g.id+'\',\'hotel\',this.checked)" '+(g.needsHotel||g.funcRsvp&&g.funcRsvp.needHotel?'checked':'')+' style="accent-color:#6A1B9A;"> 🏨 Hotel</label>'
+        +'<label style="display:flex;align-items:center;gap:3px;font-size:10px;color:#555;cursor:pointer;white-space:nowrap;">'
+        +'<input type="checkbox" onchange="guestSetLogistics(\''+g.id+'\',\'pickup\',this.checked)" '+(g.needsPickup||g.funcRsvp&&g.funcRsvp.needPickup?'checked':'')+' style="accent-color:#1565C0;"> 🚐 Pickup</label>'
+        +'</div>'
+        // Per-function caps: compact editable row
+        +'<div style="margin-top:5px;border-top:1px dashed #E8E0F0;padding-top:4px;">'
+        +'<div style="font-size:9px;color:#9E9E9E;margin-bottom:3px;text-align:left;">Guest limits per event (0 = no limit):</div>'
+        +'<div style="display:flex;flex-wrap:wrap;gap:4px;">'
+        +ALL_EVENTS.map(function(ev){
+          var capVal = (g.funcCaps && g.funcCaps[ev]) || 0;
+          return '<div style="display:flex;align-items:center;gap:2px;background:#F5F5F5;border-radius:5px;padding:2px 5px;">'
+            +'<span style="font-size:9px;color:#555;white-space:nowrap;">'+ev.split('-')[0]+'</span>'
+            +'<input type="number" min="0" max="99" value="'+capVal+'" onchange="setGuestFuncCap(\''+g.id+'\',\''+ev+'\',+this.value)" style="width:30px;padding:1px 2px;border:1px solid #ddd;border-radius:4px;font-size:10px;text-align:center;">'
+            +'</div>';
+        }).join('')
+        +'</div>'
+        +'</div>'
+        +'<button onclick="event.stopPropagation();sendFuncRsvpLink(\''+g.id+'\')" style="margin-top:5px;border:none;background:#F3E5F5;color:#6A1B9A;padding:2px 8px;border-radius:5px;font-size:10px;cursor:pointer;font-weight:700;">📋 '+(g.funcRsvp?'Resend':'Send link')+'</button>'
+      +'</td>'
       +'<td style="padding:8px 10px;text-align:center;">'
         +'<select onchange="rsvpSetStatus(\''+g.id+'\',this.value)" style="padding:4px 8px;border-radius:6px;border:1px solid #ccc;font-size:12px;cursor:pointer;">'
         +'<option value="_none_" disabled'+(!(g.callStatus)?'':'')+'>— Update —</option>'
@@ -14888,6 +15786,7 @@ function mobRenderRsvpMobile() {
   // Pull any guest RSVPs submitted via link (cross-device sync)
   // Debounced: only fetch from KV if more than 5 minutes since last fetch
   pollGuestRsvpsFromKV(false);
+  if(typeof pullFuncRsvpsFromKV==='function') pullFuncRsvpsFromKV(false);
 }
 
 function pollGuestRsvpsFromKV(force) {
@@ -15030,6 +15929,7 @@ function mobRenderRsvpList() {
       +'<div style="display:flex;gap:6px;flex-wrap:wrap;">'
         +(g.phone?'<button onclick="event.stopPropagation();mobOpenWAInvite(\''+g.id+'\')" style="flex:1;padding:7px;border-radius:8px;border:1px solid '+(g.waSent?'#2E7D32':'#1565C0')+';background:'+(g.waSent?'#E8F5E9':'#E3F2FD')+';color:'+(g.waSent?'#2E7D32':'#1565C0')+';font-size:12px;font-weight:700;cursor:pointer;">'+(g.waSent?'📲✓ Sent (Resend)':'📲 Send Invite')+'</button>':'')
         +(g.phone&&g.waSent&&!g.callStatus?'<button onclick="event.stopPropagation();mobResendRsvpLink(\''+g.id+'\')" style="flex:1;padding:7px;border-radius:8px;border:1px solid #F57F17;background:#FFF8E1;color:#F57F17;font-size:12px;font-weight:700;cursor:pointer;">🔁 Resend RSVP</button>':'')
+        +(g.phone?'<button onclick="event.stopPropagation();sendFuncRsvpLink(\''+g.id+'\')" style="flex:1;padding:7px;border-radius:8px;border:1px solid #9C27B0;background:'+(g.funcRsvp?'#EDE7F6':'#F3E5F5')+';color:#6A1B9A;font-size:11px;font-weight:700;cursor:pointer;">'+(g.funcRsvp?'📋✅ Per-fn RSVP':'📋 Per-fn RSVP')+'</button>':'')
         +'<select onclick="event.stopPropagation();" onchange="event.stopPropagation();rsvpSetStatus(\''+g.id+'\',this.value);mobRenderRsvpMobile();this.blur();" style="flex:2;padding:7px;border-radius:8px;border:1.5px solid '+statusColor+';background:'+statusBg+';color:'+statusColor+';font-size:12px;font-weight:700;cursor:pointer;">'
           +'<option value="">— Update RSVP —</option>'
           +'<option value="confirmed"'+(g.callStatus==='confirmed'?' selected':'')+'>✅ Coming</option>'

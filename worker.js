@@ -557,6 +557,39 @@ export default {
       return new Response(gif, { headers: { 'Content-Type': 'image/gif', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
     }
 
+    // POST /func-rsvp — guest submits per-function RSVP
+    // Stores: functions{ev:{attending,adults,kids}}, foodPref, needHotel, needPickup, arrivalDate, wishes
+    if (path === '/func-rsvp' && request.method === 'POST') {
+      let body;
+      try { const text = await request.text(); body = JSON.parse(text); } catch { return jsonResp({ error: 'Invalid JSON' }, 400); }
+      const { guestId, functions, foodPref, needHotel, needPickup, arrivalDate, wishes } = body;
+      if (!guestId) return jsonResp({ error: 'Missing guestId' }, 400);
+      const entry = { guestId, functions: functions||{}, foodPref: foodPref||'', needHotel: !!needHotel, needPickup: !!needPickup, arrivalDate: arrivalDate||'', wishes: wishes||'', updatedAt: Date.now() };
+      // Write individual key
+      await env.VIVAAH_KV.put(`func-rsvp:${guestId}`, JSON.stringify(entry), { expirationTtl: 365 * 24 * 3600 });
+      // Update aggregated key
+      const aggRaw = await env.VIVAAH_KV.get('all-func-rsvps');
+      const agg = aggRaw ? JSON.parse(aggRaw) : {};
+      agg[guestId] = entry;
+      await env.VIVAAH_KV.put('all-func-rsvps', JSON.stringify(agg), { expirationTtl: 365 * 24 * 3600 });
+      return jsonResp({ success: true });
+    }
+
+    // GET /get-func-rsvp — guest fetches their own saved func-RSVP to pre-fill the form
+    if (path === '/get-func-rsvp' && request.method === 'GET') {
+      const guestId = url.searchParams.get('guestId') || '';
+      if (!guestId) return jsonResp({ data: null });
+      const raw = await env.VIVAAH_KV.get(`func-rsvp:${guestId}`);
+      return jsonResp({ data: raw ? JSON.parse(raw) : null });
+    }
+
+    // GET /get-func-rsvps — admin fetches all per-function RSVP submissions
+    if (path === '/get-func-rsvps' && request.method === 'GET') {
+      const aggRaw = await env.VIVAAH_KV.get('all-func-rsvps');
+      if (aggRaw) return jsonResp({ rsvps: Object.values(JSON.parse(aggRaw)) });
+      return jsonResp({ rsvps: [] });
+    }
+
     // GET /get-guest-rsvps — admin polls for all guest RSVP submissions
     // OPTIMISED: reads single aggregated 'all-rsvps' key = 1 KV read (was N+1)
     // FALLBACK: if all-rsvps is empty, scan individual rsvp: keys (migration from old worker)
