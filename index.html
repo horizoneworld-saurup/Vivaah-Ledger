@@ -4403,7 +4403,7 @@ function submitFuncRsvp(guestId, WORKER) {
         : '')
       +'<div style="font-size:12px;color:rgba(255,255,255,0.3);margin-top:24px;line-height:1.9;">With love &amp; blessings<br><span style="color:rgba(255,255,255,0.5);font-weight:600;">'+coupleName+'\'s family</span> 🌸</div>'
       +'<div style="width:60px;height:1px;background:linear-gradient(90deg,transparent,#D4A24C,transparent);margin:16px auto;"></div>'
-      +'<button onclick="document.getElementById(\'funcRsvpPortal\').remove();document.getElementById(\'lockOverlay\').classList.add(\'hidden\');" style="padding:13px 36px;border-radius:30px;border:1.5px solid rgba(212,162,76,0.5);background:rgba(212,162,76,0.08);color:#D4A24C;font-size:14px;font-weight:700;cursor:pointer;letter-spacing:0.3px;">Close ✕</button>'
+      +'<button onclick="(function(){var p=document.getElementById(\'funcRsvpPortal\');if(p)p.remove();var lo=document.getElementById(\'lockOverlay\');if(lo)lo.classList.add(\'hidden\');var bye=document.createElement(\'div\');bye.style.cssText=\'position:fixed;inset:0;background:#3E0F1C;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99999;font-family:Inter,sans-serif;\';bye.innerHTML=\'<div style=\\\'font-size:48px;margin-bottom:16px;\\\'>🌸</div><div style=\\\'font-size:22px;font-weight:700;color:#D4A24C;margin-bottom:8px;\\\'>Thank you!</div><div style=\\\'font-size:14px;color:rgba(255,255,255,0.6);text-align:center;line-height:1.6;max-width:280px;\\\'>Your RSVP has been saved.<br>You may now close this tab.</div>\';document.body.appendChild(bye);})()" style="padding:13px 36px;border-radius:30px;border:1.5px solid rgba(212,162,76,0.5);background:rgba(212,162,76,0.08);color:#D4A24C;font-size:14px;font-weight:700;cursor:pointer;letter-spacing:0.3px;">Close ✕</button>'
       +'</div>';
   }, 300);
 }
@@ -4492,7 +4492,7 @@ async function pullFuncRsvpsFromKV(force) {
   _lastFuncRsvpFetch = Date.now();
   var dbg = document.getElementById('funcRsvpDebug');
   try {
-    var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/get-func-rsvps');
+    var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/get-func-rsvps?t=' + Date.now());
     if (!resp.ok) {
       if (dbg) { dbg.style.display=''; dbg.textContent='⚠️ Worker returned HTTP '+resp.status+'. Check Worker is deployed.'; }
       return;
