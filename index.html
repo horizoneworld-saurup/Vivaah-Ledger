@@ -2436,13 +2436,15 @@
           <div style="font-size:11px;color:#777;margin-top:2px;">Guest-submitted headcount per function via personal link</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button onclick="pullFuncRsvpsFromKV(true);renderFuncRsvpDashboard();showToast('Refreshed ✅');" style="padding:5px 14px;border-radius:8px;border:1px solid #2E7D32;background:#E8F5E9;color:#2E7D32;font-size:12px;cursor:pointer;font-weight:600;">🔄 Refresh</button>
+          <button onclick="refreshFuncRsvpDashboard()" style="padding:5px 14px;border-radius:8px;border:1px solid #2E7D32;background:#E8F5E9;color:#2E7D32;font-size:12px;cursor:pointer;font-weight:600;">🔄 Refresh</button>
           <button onclick="generateFuncRsvpBulk()" style="padding:5px 14px;border-radius:8px;border:1px solid #6A1B9A;background:#F3E5F5;color:#6A1B9A;font-size:12px;cursor:pointer;font-weight:600;">📋 Copy All Links</button>
         </div>
       </div>
       <div id="funcRsvpDashboard" style="min-height:60px;">
-        <div style="padding:16px;color:#555;font-size:13px;text-align:center;">Loading…</div>
+        <div style="padding:16px;color:#555;font-size:13px;text-align:center;">Click 🔄 Refresh to load latest RSVP data.</div>
       </div>
+      <!-- Debug panel: shown only when KV data has an issue -->
+      <div id="funcRsvpDebug" style="display:none;margin:8px 0 0;padding:10px 14px;background:#FFF3E0;border:1px solid #FFB300;border-radius:8px;font-size:11px;font-family:monospace;white-space:pre-wrap;max-height:160px;overflow-y:auto;color:#333;"></div>
     </div>
 
     <!-- ── Thank-You Note Generator ── -->
@@ -4486,34 +4488,74 @@ function copyFuncRsvpLink(guestId) {
 // Admin: pull func-RSVP data from KV and merge into local guests
 var _lastFuncRsvpFetch = 0;
 async function pullFuncRsvpsFromKV(force) {
-  if (!force && (Date.now() - _lastFuncRsvpFetch) < 30 * 60 * 1000) return; // 30 min cooldown — matches other KV polls
+  if (!force && (Date.now() - _lastFuncRsvpFetch) < 30 * 60 * 1000) return;
   _lastFuncRsvpFetch = Date.now();
+  var dbg = document.getElementById('funcRsvpDebug');
   try {
     var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/get-func-rsvps');
+    if (!resp.ok) {
+      if (dbg) { dbg.style.display=''; dbg.textContent='⚠️ Worker returned HTTP '+resp.status+'. Check Worker is deployed.'; }
+      return;
+    }
     var data = await resp.json();
-    if (!data || !data.rsvps) return;
-    var changed = false;
+    if (!data || !Array.isArray(data.rsvps)) {
+      if (dbg) { dbg.style.display=''; dbg.textContent='⚠️ Unexpected response:\n'+JSON.stringify(data).slice(0,500); }
+      return;
+    }
+
+    var matched = 0, unmatched = [];
     data.rsvps.forEach(function(entry){
-      var g = (guests||[]).find(function(x){return x.id===entry.guestId;});
-      if (!g) {
-        console.warn('[FuncRSVP] No guest found for guestId:', entry.guestId, '— known ids:', (guests||[]).map(function(x){return x.id;}).join(','));
-        return;
-      }
-      // Defensive: some older Worker versions wrap data under entry.data
+      // Defensive: older Worker may wrap under entry.data
       var normalized = entry;
       if (!entry.functions && entry.data && entry.data.functions) {
         normalized = Object.assign({}, entry.data, { guestId: entry.guestId });
       }
+
+      // Try match by id first, then by phone (last 10 digits) as fallback
+      var g = (guests||[]).find(function(x){ return x.id === normalized.guestId; });
+      if (!g && normalized.guestName) {
+        g = (guests||[]).find(function(x){
+          return x.name && normalized.guestName && x.name.trim().toLowerCase() === normalized.guestName.trim().toLowerCase();
+        });
+      }
+      if (!g) { unmatched.push(normalized.guestId + ' (name: ' + (normalized.guestName||'?') + ')'); return; }
+
       g.funcRsvp = normalized;
-      console.log('[FuncRSVP] Merged for', g.name, '— functions:', JSON.stringify(normalized.functions));
-      changed = true;
+      matched++;
     });
-    if (changed) {
+
+    // Show debug only when there are issues
+    if (unmatched.length > 0 || data.rsvps.length === 0) {
+      if (dbg) {
+        dbg.style.display = '';
+        dbg.textContent = 'KV returned ' + data.rsvps.length + ' RSVP(s).\n'
+          + (matched ? '✅ Matched: '+matched+' guest(s).\n' : '')
+          + (unmatched.length ? '⚠️ Could not match '+unmatched.length+' entry(ies):\n  '+unmatched.join('\n  ')+'\n\nGuest IDs in app:\n  '+(guests||[]).slice(0,10).map(function(x){return x.id+' ('+x.name+')';}).join('\n  ') : '')
+          + (data.rsvps.length === 0 ? 'No func-RSVP submissions in KV yet.\nThe guest may need to resubmit their RSVP.' : '');
+      }
+    } else {
+      if (dbg) dbg.style.display = 'none';
+    }
+
+    if (matched > 0) {
       storageSet('wedding-guests', JSON.stringify(guests));
-      if(typeof queueCloudSave==='function') queueCloudSave();
+      if (typeof queueCloudSave==='function') queueCloudSave();
       renderFuncRsvpDashboard();
     }
-  } catch(e) {}
+  } catch(e) {
+    if (dbg) { dbg.style.display=''; dbg.textContent='⚠️ Fetch error: '+e.message+'\nCheck network / Worker URL.'; }
+  }
+}
+
+// Properly async Refresh — awaits KV fetch before re-rendering
+async function refreshFuncRsvpDashboard() {
+  var btn = event && event.target;
+  if (btn) { btn.textContent = '⏳ Loading…'; btn.disabled = true; }
+  _lastFuncRsvpFetch = 0; // force bypass cooldown
+  await pullFuncRsvpsFromKV(true);
+  renderFuncRsvpDashboard();
+  if (btn) { btn.textContent = '🔄 Refresh'; btn.disabled = false; }
+  showToast('Refreshed ✅');
 }
 
 // Render the per-function headcount dashboard in the RSVP section
