@@ -3660,27 +3660,40 @@ function showFuncRsvpPortal(guestId) {
   var g = (guests||[]).find(function(x){return x.id===guestId;});
   var guestName = g ? (g.name||'Guest') : 'Guest';
   var maxGuests = g ? (Number(g.maxGuests||0)||0) : 0;
+  // Also pre-fill guestName from KV if guests[] is empty (guest's own phone)
+  // This will be overridden once KV fetch returns with existing data
   var tl = (typeof eventTimeline!=='undefined') ? eventTimeline : {};
 
   // Build list of events this guest is invited to
-  var invitedEvents = ALL_EVENTS.filter(function(ev){
-    if (!g) return false;
-    var e = g.events && g.events[ev];
-    if (!e) return false;
-    return (Number(e.adults||0)+Number(e.kids||0)+Number(e.ladies||0)+Number(e.writer||0)) > 0;
-  });
-  // If guest has no event breakdown, show all events
-  if (invitedEvents.length === 0 && g) {
+  // NOTE: when guest opens their own link, guests[] is empty (not logged in as host), so g is null
+  var invitedEvents = [];
+  if (g && g.events) {
+    invitedEvents = ALL_EVENTS.filter(function(ev){
+      var e = g.events[ev];
+      return e && (Number(e.adults||0)+Number(e.kids||0)+Number(e.ladies||0)+Number(e.writer||0)) > 0;
+    });
+  }
+  // Fallback: show all standard events (guest opened link on their phone, or no event breakdown set)
+  if (invitedEvents.length === 0) {
     invitedEvents = ['Ganesh-Grahshanti','Mosalu','Mehendi','Sangeet','Haldi','Marriage','Reception'];
   }
 
-  // Fetch existing func-RSVP from KV to pre-fill
+  // Show portal immediately with empty saved data so function cards always appear
+  // Then re-build once KV data loads (to pre-fill any previous selections)
+  _buildFuncRsvpPortal(guestId, guestName, coupleName, familyName, invitedEvents, maxGuests, tl, EMOJIS, {}, WORKER);
+
+  // Fetch existing func-RSVP from KV to pre-fill (re-renders portal with saved selections)
   fetch(WORKER+'/get-func-rsvp?guestId='+encodeURIComponent(guestId))
     .then(function(r){return r.json();})
     .catch(function(){return {};})
     .then(function(existing){
       var saved = (existing && existing.data) ? existing.data : {};
-      _buildFuncRsvpPortal(guestId, guestName, coupleName, familyName, invitedEvents, maxGuests, tl, EMOJIS, saved, WORKER);
+      // Only re-render if we have actual saved data worth showing
+      var hasSaved = saved && (saved.functions || saved.stay || saved.pickup || saved.guestName);
+      if (!hasSaved) return;
+      var resolvedName = guestName;
+      if (resolvedName === 'Guest' && saved.guestName) resolvedName = saved.guestName;
+      _buildFuncRsvpPortal(guestId, resolvedName, coupleName, familyName, invitedEvents, maxGuests, tl, EMOJIS, saved, WORKER);
     });
 }
 
@@ -4001,6 +4014,7 @@ function _buildFuncRsvpPortal(guestId, guestName, coupleName, familyName, invite
     +'</div>'; // end max-width wrapper
 
   portal._guestId = guestId;
+  portal._guestName = guestName;
   portal._invitedEvents = invitedEvents;
   window._frsvpStayType = savedStay.type || 'no';
   window._frsvpPickupType = savedPickup.type || 'no';
@@ -4238,14 +4252,24 @@ function submitFuncRsvp(guestId, WORKER) {
     time:     ((document.getElementById('frDepTime')||{}).value||'').trim()
   };
 
+  // Max adults/kids across all attending functions (for logistics planner)
+  var maxAdults = 0, maxKids6 = 0, maxKids12 = 0;
+  Object.values(functions).forEach(function(f){
+    if(f.attending){ if(f.adults>maxAdults) maxAdults=f.adults; if((f.kids6||0)>maxKids6) maxKids6=f.kids6||0; if((f.kids12||0)>maxKids12) maxKids12=f.kids12||0; }
+  });
+
   var payload = {
     guestId:   guestId,
+    guestName: portal._guestName || '',
     functions: functions,
     // Legacy flat fields (for backward compatibility with old dashboard code)
     foodPref:   Object.values(functions).map(function(f){return f.foodPref;}).filter(Boolean)[0] || '',
     needHotel:  stayType === 'host',
     needPickup: pickupType === 'host',
     arrivalDate: pickup.date || stay.checkin || '',
+    confirmedAdults: maxAdults,
+    confirmedKids6:  maxKids6,
+    confirmedKids12: maxKids12,
     stay:   stay,
     pickup: pickup,
     drop:   drop,
@@ -4523,10 +4547,17 @@ function renderFuncRsvpDashboard() {
 
     if (guestsNeedHotel.length > 0) {
       var totalAdultsH = guestsNeedHotel.reduce(function(sum,g){
-        var mx=0; Object.values(g.funcRsvp.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0));}); return sum+mx;
+        var fr=g.funcRsvp||{}; var mx=0;
+        Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0));});
+        // Fallback to confirmedAdults if no per-function data
+        if(mx===0 && (fr.confirmedAdults||g.confirmedAdults)) mx=Number(fr.confirmedAdults||g.confirmedAdults||0);
+        return sum+mx;
       }, 0);
       var totalKidsH = guestsNeedHotel.reduce(function(sum,g){
-        var mx=0; Object.values(g.funcRsvp.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.kids||0));}); return sum+mx;
+        var fr=g.funcRsvp||{}; var mx=0;
+        Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.kids||0)+Number(f.kids6||0));});
+        if(mx===0 && fr.confirmedKids6) mx=Number(fr.confirmedKids6||0);
+        return sum+mx;
       }, 0);
       var estRooms = Math.ceil(totalAdultsH / 2) + (totalKidsH > 2 ? Math.ceil(totalKidsH / 3) : 0);
       var arrivalDates = guestsNeedHotel.map(function(g){return g.funcRsvp.arrivalDate||'';}).filter(Boolean).sort();
@@ -4555,7 +4586,9 @@ function renderFuncRsvpDashboard() {
 
     if (guestsNeedPickup.length > 0) {
       var totalPickupPax = guestsNeedPickup.reduce(function(sum,g){
-        var mx=0; Object.values(g.funcRsvp.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0));});
+        var fr=g.funcRsvp||{}; var mx=0;
+        Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0)+Number(f.kids6||0));});
+        if(mx===0 && (fr.confirmedAdults||g.confirmedAdults)) mx=Number(fr.confirmedAdults||g.confirmedAdults||0)+Number(fr.confirmedKids6||0);
         return sum+mx;
       }, 0);
       var estCars = Math.ceil(totalPickupPax / 4);
@@ -4584,14 +4617,22 @@ function renderFuncRsvpDashboard() {
 
     // Combined summary callout
     var totalAdultsH2 = guestsNeedHotel.reduce(function(sum,g){
-      var mx=0; Object.values(g.funcRsvp.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0));}); return sum+mx;
+      var fr=g.funcRsvp||{}; var mx=0;
+      Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0));});
+      if(mx===0 && (fr.confirmedAdults||g.confirmedAdults)) mx=Number(fr.confirmedAdults||g.confirmedAdults||0);
+      return sum+mx;
     }, 0);
     var totalKidsH2 = guestsNeedHotel.reduce(function(sum,g){
-      var mx=0; Object.values(g.funcRsvp.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.kids||0));}); return sum+mx;
+      var fr=g.funcRsvp||{}; var mx=0;
+      Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.kids||0)+Number(f.kids6||0));});
+      if(mx===0 && fr.confirmedKids6) mx=Number(fr.confirmedKids6||0);
+      return sum+mx;
     }, 0);
     var estRooms2 = Math.ceil(totalAdultsH2 / 2) + (totalKidsH2 > 2 ? Math.ceil(totalKidsH2 / 3) : 0);
     var totalPickupPax2 = guestsNeedPickup.reduce(function(sum,g){
-      var mx=0; Object.values(g.funcRsvp.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0));});
+      var fr=g.funcRsvp||{}; var mx=0;
+      Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0)+Number(f.kids6||0));});
+      if(mx===0 && (fr.confirmedAdults||g.confirmedAdults)) mx=Number(fr.confirmedAdults||g.confirmedAdults||0);
       return sum+mx;
     }, 0);
     var estCars2 = Math.ceil(totalPickupPax2 / 4);
