@@ -3682,18 +3682,20 @@ function showFuncRsvpPortal(guestId) {
   // Then re-build once KV data loads (to pre-fill any previous selections)
   _buildFuncRsvpPortal(guestId, guestName, coupleName, familyName, invitedEvents, maxGuests, tl, EMOJIS, {}, WORKER);
 
-  // Fetch existing func-RSVP from KV to pre-fill (re-renders portal with saved selections)
+  // Fetch existing func-RSVP from KV to get saved name + pre-fill prior selections
   fetch(WORKER+'/get-func-rsvp?guestId='+encodeURIComponent(guestId))
     .then(function(r){return r.json();})
     .catch(function(){return {};})
     .then(function(existing){
       var saved = (existing && existing.data) ? existing.data : {};
-      // Only re-render if we have actual saved data worth showing
-      var hasSaved = saved && (saved.functions || saved.stay || saved.pickup || saved.guestName);
-      if (!hasSaved) return;
       var resolvedName = guestName;
-      if (resolvedName === 'Guest' && saved.guestName) resolvedName = saved.guestName;
-      _buildFuncRsvpPortal(guestId, resolvedName, coupleName, familyName, invitedEvents, maxGuests, tl, EMOJIS, saved, WORKER);
+      // Upgrade name from KV if we only had 'Guest'
+      if (saved.guestName && saved.guestName !== 'Guest') resolvedName = saved.guestName;
+      var hasSaved = !!(saved.functions || saved.stay || saved.pickup);
+      // Re-render if name improved OR there is saved data to pre-fill
+      if (resolvedName !== guestName || hasSaved) {
+        _buildFuncRsvpPortal(guestId, resolvedName, coupleName, familyName, invitedEvents, maxGuests, tl, EMOJIS, saved, WORKER);
+      }
     });
 }
 
@@ -4345,7 +4347,7 @@ function submitFuncRsvp(guestId, WORKER) {
         : '')
       +'<div style="font-size:12px;color:rgba(255,255,255,0.3);margin-top:24px;line-height:1.9;">With love &amp; blessings<br><span style="color:rgba(255,255,255,0.5);font-weight:600;">'+coupleName+'\'s family</span> 🌸</div>'
       +'<div style="width:60px;height:1px;background:linear-gradient(90deg,transparent,#D4A24C,transparent);margin:16px auto;"></div>'
-      +'<button onclick="document.getElementById(\'funcRsvpPortal\').remove()" style="padding:13px 36px;border-radius:30px;border:1.5px solid rgba(212,162,76,0.5);background:rgba(212,162,76,0.08);color:#D4A24C;font-size:14px;font-weight:700;cursor:pointer;letter-spacing:0.3px;">Close ✕</button>'
+      +'<button onclick="document.getElementById(\'funcRsvpPortal\').remove();document.getElementById(\'lockOverlay\').classList.add(\'hidden\');" style="padding:13px 36px;border-radius:30px;border:1.5px solid rgba(212,162,76,0.5);background:rgba(212,162,76,0.08);color:#D4A24C;font-size:14px;font-weight:700;cursor:pointer;letter-spacing:0.3px;">Close ✕</button>'
       +'</div>';
   }, 300);
 }
@@ -4430,7 +4432,7 @@ function copyFuncRsvpLink(guestId) {
 // Admin: pull func-RSVP data from KV and merge into local guests
 var _lastFuncRsvpFetch = 0;
 async function pullFuncRsvpsFromKV(force) {
-  if (!force && (Date.now() - _lastFuncRsvpFetch) < 10 * 60 * 1000) return;
+  if (!force && (Date.now() - _lastFuncRsvpFetch) < 30 * 60 * 1000) return; // 30 min cooldown — matches other KV polls
   _lastFuncRsvpFetch = Date.now();
   try {
     var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/get-func-rsvps');
@@ -7123,6 +7125,12 @@ document.getElementById('egEmailInput').addEventListener('keydown', e=>{
 async function initAuth(){
   const OWNER_EMAILS = ['horizoneworld@gmail.com','rmsfincoresolutions@gmail.com','saurabh@horizoneworld.com'];
   const VALID_ROLES = ['owner','admin','editor','viewer','eventmanager'];
+
+  // Step 0: Guest RSVP link — hide lock screen entirely, never show it to guests
+  if(new URLSearchParams(window.location.search).get('frsvp')){
+    document.getElementById('lockOverlay').classList.add('hidden');
+    return; // handleFuncRsvpUrlParam() on 'load' event handles everything
+  }
 
   // Step 1: Check session storage (same browser tab/session — PIN already entered this session)
   const sessionRole = sessionStorage.getItem('vivaah-role');
