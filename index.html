@@ -4886,7 +4886,14 @@ function generateInviteMsg(g) {
     }
     return true;
   });
-  if (invited.length === 0) return DEFAULT_WA_MSG.replace('[Name]', g.name||'') + '\n\n✅ *Kindly confirm — tap a link:*\n' + getRsvpConfirmLinks(g.id);
+  if (invited.length === 0) {
+    var _fb = (window.location.origin + window.location.pathname).replace(/\/$/, '');
+    var _fnk = Object.keys(noKidsFunctions||{}).filter(function(ev){return noKidsFunctions[ev];}).join(',');
+    var _fcaps = g.funcCaps || {};
+    var _fcp = Object.keys(_fcaps).filter(function(ev){return _fcaps[ev]>0;}).map(function(ev){return encodeURIComponent(ev)+':'+_fcaps[ev];}).join(',');
+    var _flink = _fb+'?frsvp='+encodeURIComponent(g.id)+(_fnk?'&nk='+encodeURIComponent(_fnk):'')+(_fcp?'&caps='+encodeURIComponent(_fcp):'');
+    return DEFAULT_WA_MSG.replace('[Name]', g.name||'') + '\n\n✅ *Kindly confirm your attendance:*\n👉 ' + _flink;
+  }
   var lines = invited.map(function(ev) {
     var t = eventTimeline[ev]||{};
     var tl = TAGLINES[ev]||['',''];
@@ -4896,6 +4903,12 @@ function generateInviteMsg(g) {
     if (t.venue) line += '\n📍 '+t.venue;
     return line;
   }).join('\n\n');
+  // Build per-function RSVP link (car/hotel/food/functions form)
+  var _base2 = (window.location.origin + window.location.pathname).replace(/\/$/, '');
+  var _nkParam = Object.keys(noKidsFunctions||{}).filter(function(ev){return noKidsFunctions[ev];}).join(',');
+  var _caps = g.funcCaps || {};
+  var _capsParam = Object.keys(_caps).filter(function(ev){return _caps[ev]>0;}).map(function(ev){return encodeURIComponent(ev)+':'+_caps[ev];}).join(',');
+  var _frsvpLink = _base2+'?frsvp='+encodeURIComponent(g.id)+(_nkParam?'&nk='+encodeURIComponent(_nkParam):'')+(_capsParam?'&caps='+encodeURIComponent(_capsParam):'');
   return 'Dear 🪷 *'+(g.name||'')+'* 🪷\n\n' +
     'We joyfully invite you to celebrate\n\n' +
     '✨ *' + coupleName + '\'s Wedding!* ✨\n\n' +
@@ -4903,8 +4916,9 @@ function generateInviteMsg(g) {
     'Your presence will make our celebration truly special 🙏' +
     blessLine +
     '🌸 ' + familyName + ' 🌸\n\n' +
-    '✅ *Kindly confirm your attendance — tap a link:*\n' +
-    getRsvpConfirmLinks(g.id);
+    '✅ *Kindly confirm your attendance — tap the link below:*\n' +
+    '👉 ' + _frsvpLink + '\n\n' +
+    '_(Select which functions you\'ll attend, food preference, hotel & pickup — takes 30 seconds!)_';
 }
 
 let waCurrentGuestId = null;
@@ -5626,7 +5640,18 @@ function toggleSecBody(headerId, bodyId) {
       else if (bodyId === 'reminderSecBody') { renderReminders ? renderReminders() : null; }
       else if (bodyId === 'notesSecBody') { renderNotes ? renderNotes() : null; }
       else if (bodyId === 'epSecBody') { if(typeof epRenderCatering==='function') epRenderCatering(); if(typeof epScanReminders==='function'){ var _epR=epScanReminders(); epUpdateEPRemindersInMain&&epUpdateEPRemindersInMain(_epR); } }
-      else if (bodyId === 'rsvpSecBody') { setTimeout(function(){ if(typeof renderRsvpTracker==='function') renderRsvpTracker(); if(typeof renderNoKidsConfig==='function') renderNoKidsConfig(); if(typeof renderFuncRsvpDashboard==='function') renderFuncRsvpDashboard(); if(typeof pullFuncRsvpsFromKV==='function') pullFuncRsvpsFromKV(false); }, 80); }
+      else if (bodyId === 'rsvpSecBody') {
+        setTimeout(function(){
+          if(typeof renderRsvpTracker==='function') renderRsvpTracker();
+          if(typeof renderNoKidsConfig==='function') renderNoKidsConfig();
+          if(typeof renderFuncRsvpDashboard==='function') renderFuncRsvpDashboard();
+          if(typeof pullFuncRsvpsFromKV==='function') pullFuncRsvpsFromKV(false);
+        }, 80);
+        // Second render after KV fetch completes (fixes "Loading..." stuck state)
+        setTimeout(function(){
+          if(typeof renderRsvpTracker==='function') renderRsvpTracker(true);
+        }, 1200);
+      }
     } catch(e) {}
   } else {
     body.classList.add('collapsed');
@@ -14972,13 +14997,27 @@ function mobStartCountdown(){
   }
   var wrap=document.getElementById('mobCdWrap'); if(!wrap) return;
   if(!target){
-    // Retry once after 2s in case branding/timeline not yet loaded
+    // No future events — show celebration complete state
+    wrap.classList.remove('hidden');
+    document.getElementById('mobCdEvent').textContent='Wedding Celebrations';
+    ['mobCdD','mobCdH','mobCdM','mobCdS'].forEach(function(id){
+      var el=document.getElementById(id); if(el) el.textContent='🎉';
+    });
+    // Show petals anyway
+    var pw=document.getElementById('mobPetals'); if(pw&&pw.children.length===0){
+      var em=['🌸','🌺','🌹','🌼','🪷'];
+      for(var j=0;j<12;j++){var p=document.createElement('div');p.className='mob-petal';
+        p.textContent=em[Math.floor(Math.random()*em.length)];
+        p.style.cssText='left:'+Math.random()*96+'%;font-size:'+(12+Math.random()*10)+'px;animation-duration:'+(5+Math.random()*7)+'s;animation-delay:'+(Math.random()*8)+'s;';
+        pw.appendChild(p);}
+    }
+    // Retry once after 2s in case timeline loads later
     setTimeout(function(){
       var tl2=getTimeline(); var t2=null,n2='Marriage';
       for(var i=0;i<order.length;i++){var t=tl2[order[i]];if(t&&t.date){var d=new Date(t.date);d.setHours(20,0,0,0);if(d>new Date()){t2=d;n2=order[i];break;}}}
-      if(t2){wrap.classList.remove('hidden');}
+      if(t2){ mobStartCountdown(); }
     }, 2000);
-    wrap.classList.add('hidden');return;
+    return;
   }
   wrap.classList.remove('hidden');
   document.getElementById('mobCdEvent').textContent=name;
@@ -16123,13 +16162,18 @@ function mobResendRsvpLink(guestId) {
   var base = (window.location.origin + window.location.pathname).replace(/\/$/, '');
   var enc = encodeURIComponent(guestId);
   var name = g.name || 'there';
+  var _nkR = Object.keys(noKidsFunctions||{}).filter(function(ev){return noKidsFunctions[ev];}).join(',');
+  var _capsR = g.funcCaps || {};
+  var _capsRp = Object.keys(_capsR).filter(function(ev){return _capsR[ev]>0;}).map(function(ev){return encodeURIComponent(ev)+':'+_capsR[ev];}).join(',');
+  var frsvpLink = base+'?frsvp='+enc+(_nkR?'&nk='+encodeURIComponent(_nkR):'')+(_capsRp?'&caps='+encodeURIComponent(_capsRp):'');
   var msg = 'Dear ' + name + ',\n\n'
     + 'We noticed we haven\'t received your RSVP yet for our wedding celebrations. 🙏\n\n'
-    + 'Could you please take a moment to confirm your attendance?\n\n'
-    + '✅ Yes, I will attend → ' + base + '?rsvp=' + enc + '&s=1\n'
-    + '❌ Cannot make it → ' + base + '?rsvp=' + enc + '&s=2\n'
-    + '🤔 Will try → ' + base + '?rsvp=' + enc + '&s=3\n\n'
-    + 'Just tap the link above — it only takes a second! Thank you 💕';
+    + 'Could you please take a moment to confirm:\n'
+    + '✅ Which functions you\'ll attend\n'
+    + '🍽️ Food preference (Veg / Jain / Non-veg)\n'
+    + '🏨 Hotel & 🚐 Pickup needed?\n\n'
+    + '👉 ' + frsvpLink + '\n\n'
+    + 'Just tap the link — takes 30 seconds! Thank you 💕';
   var ph = (g.phone||'').replace(/\D/g,'');
   var knownPfx=['91','65','971','974','966','968','973','965','44','1','61','64','60','852','81','49','33','39','41','31','46','27','254'];
   var hasCode = ph.length>=10 && knownPfx.some(function(p){return ph.startsWith(p);});
