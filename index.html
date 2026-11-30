@@ -2447,15 +2447,54 @@
 
     <!-- ── Thank-You Note Generator ── -->
     <div style="margin:0 18px 28px;border-top:2px solid #C8E6C9;padding-top:18px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+
+      <!-- Header -->
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
         <div>
           <div style="font-size:15px;font-weight:800;color:#1B5E20;">💌 Thank-You Note Generator</div>
-          <div style="font-size:11px;color:#777;margin-top:2px;">Personalised WhatsApp messages for each guest · mentions functions they attended · unique quotes</div>
+          <div style="font-size:11px;color:#777;margin-top:2px;">Personalised messages · Attended All · Partial · Couldn't come · Individual or Bulk WhatsApp send</div>
         </div>
         <button onclick="generateThankYouNotes()" style="padding:7px 16px;border-radius:8px;border:1px solid #1B5E20;background:#E8F5E9;color:#1B5E20;font-size:12px;cursor:pointer;font-weight:700;">✨ Generate Notes</button>
       </div>
+
+      <!-- Mode toggle — shown after generate is clicked -->
+      <div id="tyModeBar" style="display:none;margin-bottom:14px;">
+
+        <!-- Individual / Bulk toggle -->
+        <div style="display:flex;gap:0;border:1.5px solid #1B5E20;border-radius:8px;overflow:hidden;width:fit-content;margin-bottom:12px;">
+          <button id="tyModeIndBtn" onclick="tySetMode('individual')"
+            style="padding:7px 18px;border:none;background:#1B5E20;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">
+            👤 Individual
+          </button>
+          <button id="tyModeBulkBtn" onclick="tySetMode('bulk')"
+            style="padding:7px 18px;border:none;background:#fff;color:#1B5E20;font-size:12px;font-weight:700;cursor:pointer;border-left:1.5px solid #1B5E20;">
+            📢 Send to All
+          </button>
+        </div>
+
+        <!-- Bulk action bar — only visible in bulk mode -->
+        <div id="tyBulkBar" style="display:none;background:#E8F5E9;border:1.5px solid #A5D6A7;border-radius:10px;padding:12px 14px;margin-bottom:12px;">
+          <div style="font-size:13px;font-weight:700;color:#1B5E20;margin-bottom:6px;">📢 Bulk Send</div>
+          <div style="font-size:11px;color:#555;margin-bottom:10px;">Select which group to send to, then open each WhatsApp link one by one — or use "Open All" to queue them together.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button onclick="tyBulkOpen('all')"    style="padding:7px 14px;border-radius:8px;border:1px solid #1B5E20;background:#1B5E20;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">📲 Open All WA</button>
+            <button onclick="tyBulkOpen('all-attended')"  style="padding:7px 14px;border-radius:8px;border:1px solid #1B5E20;background:#fff;color:#1B5E20;font-size:12px;font-weight:700;cursor:pointer;">🎉 Attended Only</button>
+            <button onclick="tyBulkOpen('none')"   style="padding:7px 14px;border-radius:8px;border:1px solid #555;background:#fff;color:#555;font-size:12px;font-weight:700;cursor:pointer;">🙏 Couldn't Come</button>
+          </div>
+          <div id="tyBulkStatus" style="margin-top:8px;font-size:11px;color:#555;"></div>
+        </div>
+
+        <!-- Filter pills -->
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="ty-filter-btn" data-f="show-all" onclick="_tyFilterGuests('show-all')" style="padding:5px 12px;border-radius:20px;border:1.5px solid #1B5E20;background:#1B5E20;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">👥 All</button>
+          <button class="ty-filter-btn" data-f="all"      onclick="_tyFilterGuests('all')"      style="padding:5px 12px;border-radius:20px;border:1.5px solid #1B5E20;background:#fff;color:#1B5E20;font-size:11px;font-weight:700;cursor:pointer;">🎉 Attended All</button>
+          <button class="ty-filter-btn" data-f="some"     onclick="_tyFilterGuests('some')"     style="padding:5px 12px;border-radius:20px;border:1.5px solid #E65100;background:#fff;color:#E65100;font-size:11px;font-weight:700;cursor:pointer;">✨ Partial</button>
+          <button class="ty-filter-btn" data-f="none"     onclick="_tyFilterGuests('none')"     style="padding:5px 12px;border-radius:20px;border:1.5px solid #555;background:#fff;color:#555;font-size:11px;font-weight:700;cursor:pointer;">🙏 Couldn't Come</button>
+        </div>
+      </div>
+
       <div id="thankYouNotesList" style="min-height:40px;">
-        <div style="padding:12px;color:#aaa;font-size:13px;text-align:center;">Click "Generate Notes" after all celebrations to create personalised thank-you messages.</div>
+        <div style="padding:12px;color:#aaa;font-size:13px;text-align:center;">Click "✨ Generate Notes" after all celebrations to create personalised thank-you messages for every guest.</div>
       </div>
     </div>
 
@@ -4300,6 +4339,7 @@ function submitFuncRsvp(guestId, WORKER) {
   // Show premium thank-you screen
   var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
   var attendingFuncs = invitedEvents.filter(function(ev){ return functions[ev]&&functions[ev].attending; });
+  var missingFuncs = invitedEvents.filter(function(ev){ return functions[ev]&&!functions[ev].attending; });
   var EMOJIS2 = {'Kankotri':'📮','Ganesh-Grahshanti':'🪔','Mosalu':'🪔','Mehendi':'🌿','Haldi':'💛','Sangeet':'🎶','Marriage':'💍','Reception':'🎊'};
   var foodIcons2 = {'Veg':'🥗','Jain':'🥬','Non-veg':'🍖'};
   var stayLine = stay.type==='host' ? (stay.checkin&&stay.checkout ? '🏨 '+stay.checkin+' → '+stay.checkout+' (host arranged)' : '🏨 Hotel stay on host') : (stay.type==='own'?'🏠 Own accommodation':'');
@@ -4314,9 +4354,11 @@ function submitFuncRsvp(guestId, WORKER) {
       +'<div style="font-size:11px;color:rgba(255,255,255,0.35);letter-spacing:2px;text-transform:uppercase;margin-bottom:20px;">RSVP Confirmed ✓</div>'
       +'<div style="background:rgba(212,162,76,0.1);border:1px solid rgba(212,162,76,0.25);border-radius:14px;padding:16px 18px;margin-bottom:16px;text-align:left;">'
         +'<div style="font-size:14px;color:rgba(255,255,255,0.85);line-height:1.7;">'
-          +(attendingFuncs.length>0
-            ? '🌸 Your RSVP is confirmed! We are overjoyed to celebrate with you. See you at the festivities!'
-            : '🙏 Thank you for letting us know. We will miss you and feel your blessings from afar.')
+          +(attendingFuncs.length>0 && missingFuncs.length>0
+            ? '🌸 So happy you\'re joining us for some of the celebrations! Your presence means the world to us. We\'ll miss you at the functions you couldn\'t make — hope to see you there in spirit! 🙏'
+            : attendingFuncs.length>0
+              ? '🌸 Your RSVP is confirmed! We are overjoyed to celebrate with you. See you at all the festivities — it won\'t be the same without you! 💕'
+              : '🙏 We completely understand and are so grateful you let us know. You will truly be missed at every celebration — please know you are in our hearts and prayers. Hope to celebrate together next time! 🌸')
         +'</div>'
       +'</div>'
       +(attendingFuncs.length>0
@@ -4330,9 +4372,21 @@ function submitFuncRsvp(guestId, WORKER) {
               +'<span style="font-size:20px;flex-shrink:0;">'+(EMOJIS2[ev]||'📅')+'</span>'
               +'<div style="flex:1;">'
                 +'<div style="font-size:13px;font-weight:700;color:#fff;">'+ev+'</div>'
-                +'<div style="font-size:11px;color:rgba(255,255,255,0.5);margin-top:1px;">'+f.adults+' adult'+(f.adults!==1?'s':'')+(totalKids?' · '+totalKids+' child'+(totalKids!==1?'ren':'')+''  :'')+foodStr+'</div>'
+                +'<div style="font-size:11px;color:rgba(255,255,255,0.5);margin-top:1px;">'+f.adults+' adult'+(f.adults!==1?'s':'')+(totalKids?' · '+totalKids+' child'+(totalKids!==1?'ren':''):'')+foodStr+'</div>'
               +'</div>'
               +'<span style="font-size:11px;background:rgba(76,175,80,0.2);color:#A5D6A7;padding:2px 8px;border-radius:6px;font-weight:700;">✓</span>'
+            +'</div>';
+          }).join('')
+        +'</div>'
+        : '')
+      +(missingFuncs.length>0
+        ? '<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:14px 16px;margin-bottom:12px;text-align:left;">'
+          +'<div style="font-size:10px;font-weight:800;color:rgba(255,255,255,0.3);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;">💔 We\'ll miss you at</div>'
+          +missingFuncs.map(function(ev){
+            return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.05);">'
+              +'<span style="font-size:18px;flex-shrink:0;opacity:0.5;">'+(EMOJIS2[ev]||'📅')+'</span>'
+              +'<div style="font-size:13px;color:rgba(255,255,255,0.4);text-decoration:line-through;">'+ev+'</div>'
+              +'<span style="font-size:10px;color:rgba(255,255,255,0.3);margin-left:auto;">Next time 🙏</span>'
             +'</div>';
           }).join('')
         +'</div>'
@@ -4441,8 +4495,17 @@ async function pullFuncRsvpsFromKV(force) {
     var changed = false;
     data.rsvps.forEach(function(entry){
       var g = (guests||[]).find(function(x){return x.id===entry.guestId;});
-      if (!g) return;
-      g.funcRsvp = entry;
+      if (!g) {
+        console.warn('[FuncRSVP] No guest found for guestId:', entry.guestId, '— known ids:', (guests||[]).map(function(x){return x.id;}).join(','));
+        return;
+      }
+      // Defensive: some older Worker versions wrap data under entry.data
+      var normalized = entry;
+      if (!entry.functions && entry.data && entry.data.functions) {
+        normalized = Object.assign({}, entry.data, { guestId: entry.guestId });
+      }
+      g.funcRsvp = normalized;
+      console.log('[FuncRSVP] Merged for', g.name, '— functions:', JSON.stringify(normalized.functions));
       changed = true;
     });
     if (changed) {
@@ -4799,94 +4862,221 @@ function generateFuncRsvpBulk() {
 // ── Thank-You Note Generator ──────────────────────────────────────────────
 // Generates personalised WhatsApp thank-you messages per guest based on funcRsvp data
 var THANKYOU_QUOTES = {
-  'Ganesh-Grahshanti': 'Your blessings at the Ganesh Puja set the most auspicious tone for all that followed.',
-  'Mosalu': 'The warmth you brought to our Mosalu made the beginning of our celebrations truly special.',
-  'Mehendi': 'The laughter and love you added to the Mehendi will stay painted in our hearts forever.',
-  'Sangeet': 'The beats of the Sangeet felt even more joyful with you dancing alongside us.',
-  'Haldi': 'Every drop of haldi felt like a blessing with you by our side.',
-  'Marriage': 'Having you witness our forever will always be one of the most treasured moments of our lives.',
-  'Reception': 'The glow of the Reception was brighter because of your presence and warmth.',
-  'Kankotri': 'You were among the first to know — and your blessings from that first moment meant everything to us.'
+  'Ganesh-Grahshanti': 'Your blessings at the Ganesh Puja set the most auspicious tone for everything that followed — we felt your prayers with us at every step.',
+  'Mosalu': 'The warmth you brought to our Mosalu made the very beginning of our celebrations truly special and deeply meaningful.',
+  'Mehendi': 'The laughter and love you added to the Mehendi will stay painted in our hearts long after the colour fades.',
+  'Sangeet': 'The beats of the Sangeet felt even more joyful with you dancing alongside us — every memory from that night glows a little brighter.',
+  'Haldi': 'Every drop of haldi felt like a blessing with you by our side — golden moments we will hold onto forever.',
+  'Marriage': 'Having you witness our forever will always be one of the most treasured moments of our lives. You were there when it truly began.',
+  'Reception': 'The glow of the Reception was brighter because of your presence and warmth — the perfect way to end the most beautiful chapter.',
+  'Kankotri': 'You were among the very first to know — and your blessings from that very first moment carried us all the way through.'
 };
 
-var THANKYOU_GENERAL = [
-  '"Some moments become memories; you made ours a blessing."',
-  '"Two hearts became one, and your love filled every moment in between."',
-  '"Our story began with a promise, and your blessings made it complete."',
-  '"Thank you for turning our celebration into a memory we\'ll cherish forever."',
-  '"A wedding lasts a few days, but the warmth you brought will stay with us for a lifetime."',
-  '"Your presence was the most precious gift of all."',
-  '"Love brought us together; family and friends like you made it beautiful."',
-  '"Aapki maujoodgi aur aashirwad ne humari khushiyon ko aur bhi khaas bana diya. Dil se shukriya. 🙏"'
+var THANKYOU_QUOTES_ALL = [
+  '"A wedding is not just two people coming together — it is every loved one who shows up, again and again, that makes it truly complete."',
+  '"You were there at the beginning, the middle, and the end — and that made all the difference in the world."',
+  '"Some guests attend a wedding. You lived every moment of ours with us. That is a gift beyond measure."',
+  '"From the first prayer to the last dance, your presence was our constant blessing."'
 ];
+
+var THANKYOU_QUOTES_SOME = [
+  '"It is not how long you stay, but how deeply you celebrate that leaves a mark on the heart."',
+  '"Even a few hours in the company of those we love creates memories that last a lifetime."',
+  '"You made time for us, and that is the most precious gift anyone can give."',
+  '"Every moment you were with us shone a little brighter because of your love and presence."'
+];
+
+var THANKYOU_QUOTES_NONE = [
+  '"Those who cannot be present in person are always present in love."',
+  '"Distance could not keep your blessings from reaching us — we felt you with us in every moment."',
+  '"Your warm wishes and prayers were a gift we carried with us through every celebration."',
+  '"Though miles apart, your love has always been one of the closest things to our hearts."'
+];
+
+function _buildThankYouMsg(g, type, coupleName, familyName, idx) {
+  var fr = g.funcRsvp || {};
+  var allFuncs = Object.keys(fr.functions||{});
+  var attended = allFuncs.filter(function(ev){ return fr.functions[ev]&&fr.functions[ev].attending; });
+  var missed   = allFuncs.filter(function(ev){ return fr.functions[ev]&&!fr.functions[ev].attending; });
+  var name = g.name || 'Guest';
+
+  var msg = 'Dear 🌸 *' + name + '* 🌸\n\n';
+
+  if (type === 'all') {
+    // Attended every function
+    msg += 'As our wedding celebrations come to a close, our hearts are overflowing with gratitude and love.\n\n';
+    msg += 'You were there for *every single moment* — ';
+    msg += attended.map(function(ev){ return ev.split('-')[0]; }).join(', ');
+    msg += '. Your presence at every function made each memory richer and more beautiful.\n\n';
+    // Pick function-specific lines for first and last function
+    var q1 = THANKYOU_QUOTES[attended[0]] || '';
+    var q2 = attended.length>1 ? (THANKYOU_QUOTES[attended[attended.length-1]] || '') : '';
+    if (q1) msg += q1 + (q2 && q2!==q1 ? '\n\n' + q2 : '') + '\n\n';
+    msg += THANKYOU_QUOTES_ALL[idx % THANKYOU_QUOTES_ALL.length] + '\n\n';
+    msg += 'Thank you for being our constant. *' + coupleName + '\'s* wedding will forever shine brighter because you were part of it. 🙏💕\n\n';
+
+  } else if (type === 'some') {
+    // Attended some functions
+    msg += 'As our celebrations come to a beautiful close, we wanted to reach out personally to thank you.\n\n';
+    msg += 'Even though you could only join us for *' + attended.map(function(ev){ return ev.split('-')[0]; }).join(', ') + '*, your presence made those moments unforgettable.\n\n';
+    var qS = THANKYOU_QUOTES[attended[0]] || '';
+    if (qS) msg += qS + '\n\n';
+    msg += THANKYOU_QUOTES_SOME[idx % THANKYOU_QUOTES_SOME.length] + '\n\n';
+    if (missed.length) {
+      msg += 'We understand life is busy, and we hope to celebrate with you again very soon';
+      msg += ' — maybe at the next joyous occasion! 😊\n\n';
+    }
+    msg += 'Thank you from the bottom of our hearts. 🙏\n\n';
+
+  } else {
+    // Did not attend — sent blessings
+    msg += 'Even though you could not be with us in person, your warm wishes and blessings reached us and filled our hearts throughout every celebration.\n\n';
+    msg += THANKYOU_QUOTES_NONE[idx % THANKYOU_QUOTES_NONE.length] + '\n\n';
+    msg += 'We felt you with us in every moment, and we are truly grateful for your love and prayers.\n\n';
+    msg += 'We hope life brings us together very soon so we can celebrate properly! 🎉\n\n';
+  }
+
+  msg += 'With love & blessings,\n*' + (familyName || coupleName + '\'s family') + '* 🌸';
+  return msg;
+}
+
+function _tyFilterGuests(filter) {
+  document.querySelectorAll('.ty-filter-btn').forEach(function(b){
+    var active = b.dataset.f===filter;
+    b.style.background = active ? '#1B5E20' : '#fff';
+    b.style.color = active ? '#fff' : (b.dataset.f==='some'?'#E65100':b.dataset.f==='none'?'#555':'#1B5E20');
+    b.style.borderColor = b.dataset.f==='some'?'#E65100':b.dataset.f==='none'?'#555':'#1B5E20';
+  });
+  document.querySelectorAll('.ty-card').forEach(function(c){
+    c.style.display = (filter==='show-all' || c.dataset.type===filter) ? '' : 'none';
+  });
+}
 
 function generateThankYouNotes() {
   var el = document.getElementById('thankYouNotesList');
   if (!el) return;
   var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
-  var guestsWithRsvp = (guests||[]).filter(function(g){ return g.name && g.name.trim() && g.funcRsvp && g.funcRsvp.functions; });
+  var familyName = (typeof branding!=='undefined'&&branding&&branding.familyName) ? branding.familyName : 'Shah Family';
 
-  if (!guestsWithRsvp.length) {
-    el.innerHTML = '<div style="padding:14px;color:#888;font-size:13px;text-align:center;">No per-function RSVPs yet. Send RSVP links to guests first.</div>';
+  // Include guests who responded (funcRsvp) + guests who didn't attend (callStatus declined or no funcRsvp but waSent)
+  var eligibleGuests = (guests||[]).filter(function(g){ return g.name && g.name.trim() && (g.funcRsvp || g.callStatus==='declined' || g.callStatus==='confirmed'); });
+
+  if (!eligibleGuests.length) {
+    el.innerHTML = '<div style="padding:14px;color:#888;font-size:13px;text-align:center;">No guest RSVPs yet. Send RSVP links to guests first.</div>';
     return;
   }
 
-  var html = '';
-  guestsWithRsvp.forEach(function(g, idx) {
+  var cards = { all:[], some:[], none:[] };
+  // Store WA links globally for bulk-send
+  window._tyWaLinks = { all:[], some:[], none:[] };
+
+  eligibleGuests.forEach(function(g, idx) {
     var fr = g.funcRsvp;
-    var attendedFunctions = Object.entries(fr.functions||{}).filter(function(kv){ return kv[1].attending; }).map(function(kv){return kv[0];});
+    var attended = fr && fr.functions ? Object.keys(fr.functions).filter(function(ev){ return fr.functions[ev]&&fr.functions[ev].attending; }) : [];
+    var totalFuncs = fr && fr.functions ? Object.keys(fr.functions).length : 0;
+    var type = attended.length===0 ? 'none' : (attended.length===totalFuncs && totalFuncs>0) ? 'all' : 'some';
 
-    if (attendedFunctions.length === 0) return; // didn't attend any
-
-    // Pick a general quote (cycle through list)
-    var genQuote = THANKYOU_GENERAL[idx % THANKYOU_GENERAL.length];
-
-    // Build function-specific lines
-    var funcLines = attendedFunctions.map(function(ev){
-      return THANKYOU_QUOTES[ev] || '';
-    }).filter(Boolean);
-
-    // Build message
-    var msg = 'Dear '+(g.name||'')+(g.name&&!g.name.endsWith('ji')?' ji,':',')
-      + '\n\nThank you from the bottom of our hearts for gracing our wedding celebrations. 🙏\n\n';
-
-    if (funcLines.length === 1) {
-      msg += funcLines[0]+'\n\n';
-    } else if (funcLines.length > 1) {
-      // Mention first and last attended function specifically
-      msg += funcLines[0]+' ';
-      msg += funcLines[funcLines.length-1]+'\n\n';
-    }
-
-    msg += genQuote+'\n\n';
-    msg += 'With love & gratitude,\n'+(coupleName)+'\'s family 🌸';
-
-    // WA link
+    var msg = _buildThankYouMsg(g, type, coupleName, familyName, idx);
     var ph = (g.phone||'').replace(/\D/g,'');
     var knownPfx=['91','65','971','974','966','968','973','965','44','1','61','64','60','852','81','49','33','39','41','31','46','27','254'];
     var hasCode = ph.length>=10&&knownPfx.some(function(p){return ph.startsWith(p);});
     var waLink = ph ? 'https://wa.me/'+(hasCode?ph:'91'+ph)+'?text='+encodeURIComponent(msg) : '';
+    if (waLink) window._tyWaLinks[type].push({name:g.name, url:waLink});
 
-    html += '<div style="background:#fff;border:1px solid #E0E0E0;border-radius:10px;padding:14px;margin-bottom:10px;">'
-      +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;">'
-      +'<div>'
-      +'<div style="font-size:14px;font-weight:700;">'+escHtml(g.name||'')+'</div>'
-      +'<div style="font-size:11px;color:#888;margin-top:1px;">Attended: '+attendedFunctions.map(function(ev){return ev.split('-')[0];}).join(', ')+'</div>'
+    var tagColor = type==='all'?'#1B5E20':type==='some'?'#E65100':'#555';
+    var tagBg    = type==='all'?'#E8F5E9':type==='some'?'#FFF3E0':'#F5F5F5';
+    var tagLabel = type==='all'?'🎉 Attended All':type==='some'?'✨ Partial':'🙏 Couldn\'t attend';
+    var attendedStr = attended.length ? attended.map(function(ev){return ev.split('-')[0];}).join(', ') : '—';
+
+    var card = '<div class="ty-card" data-type="'+type+'" style="background:#fff;border:1.5px solid #E0E0E0;border-radius:12px;padding:14px;margin-bottom:10px;">'
+      +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px;">'
+        +'<div>'
+          +'<div style="font-size:14px;font-weight:800;color:#1a1a1a;">'+escHtml(g.name||'')+'</div>'
+          +(attended.length?'<div style="font-size:11px;color:#666;margin-top:2px;">'+escHtml(attendedStr)+'</div>':'<div style="font-size:11px;color:#aaa;margin-top:2px;">No functions attended</div>')
+        +'</div>'
+        +'<span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;background:'+tagBg+';color:'+tagColor+';flex-shrink:0;">'+tagLabel+'</span>'
       +'</div>'
-      +(waLink?'<a href="'+waLink+'" target="_blank" style="white-space:nowrap;padding:7px 14px;border-radius:8px;background:#25D366;color:#fff;font-size:12px;font-weight:700;text-decoration:none;flex-shrink:0;">📲 Send WA</a>':'')
+      +'<div style="background:#FAFAFA;border:1px solid #EEEEEE;border-radius:8px;padding:10px 12px;font-size:12px;white-space:pre-wrap;color:#333;line-height:1.65;max-height:160px;overflow-y:auto;font-family:inherit;">'+escHtml(msg)+'</div>'
+      +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">'
+        +'<button onclick="copyThankYouNote(this)" data-msg="'+encodeURIComponent(msg)+'" style="border:1px solid #1565C0;background:#E3F2FD;color:#1565C0;padding:6px 14px;border-radius:8px;font-size:12px;cursor:pointer;font-weight:600;">📋 Copy</button>'
+        +(waLink?'<a href="'+waLink+'" target="_blank" class="ty-wa-btn" style="padding:6px 14px;border-radius:8px;background:#25D366;color:#fff;font-size:12px;font-weight:700;text-decoration:none;display:inline-block;">📲 Send WhatsApp</a>':'<span style="font-size:11px;color:#aaa;padding:6px 0;">No phone number</span>')
       +'</div>'
-      +'<div style="background:#F5F5F5;border-radius:8px;padding:10px;font-size:12px;white-space:pre-wrap;color:#333;line-height:1.5;max-height:160px;overflow-y:auto;font-family:inherit;">'+escHtml(msg)+'</div>'
-      +'<div style="display:flex;gap:6px;margin-top:8px;">'
-      +'<button onclick="copyThankYouNote(this, '+idx+')" data-msg="'+encodeURIComponent(msg)+'" style="border:1px solid #1565C0;background:#E3F2FD;color:#1565C0;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;font-weight:600;">📋 Copy</button>'
-      +'</div>'
-      +'</div>';
+    +'</div>';
+
+    cards[type].push(card);
   });
 
-  if (!html) html = '<div style="padding:14px;color:#888;text-align:center;font-size:13px;">All guests that submitted per-function RSVPs appear here.</div>';
-  el.innerHTML = html;
+  var nAll=cards.all.length, nSome=cards.some.length, nNone=cards.none.length, nTotal=nAll+nSome+nNone;
+
+  // Show mode bar and update filter pill counts
+  var mb = document.getElementById('tyModeBar');
+  if (mb) {
+    mb.style.display = '';
+    var pills = mb.querySelectorAll('.ty-filter-btn');
+    var pillLabels = ['👥 All ('+nTotal+')','🎉 Attended All ('+nAll+')','✨ Partial ('+nSome+')','🙏 Couldn\'t Come ('+nNone+')'];
+    pills.forEach(function(p, i){ if (pillLabels[i]) p.textContent = pillLabels[i]; });
+  }
+
+  // Inject cards into the dedicated list container
+  var listEl = document.getElementById('thankYouNotesList');
+  if (!listEl) {
+    // Fallback: use el directly (legacy)
+    listEl = el;
+  }
+  var allCards = cards.all.concat(cards.some).concat(cards.none).join('');
+  listEl.innerHTML = allCards || '<div style="padding:14px;color:#888;text-align:center;font-size:13px;">No guests with RSVP data found.</div>';
+
+  // Default to individual send mode
+  tySetMode('individual');
 }
 
-function copyThankYouNote(btn, idx) {
+// Toggle individual vs bulk send mode
+function tySetMode(mode) {
+  var indBtn  = document.getElementById('tyModeIndBtn');
+  var bulkBtn = document.getElementById('tyModeBulkBtn');
+  var bulkBar = document.getElementById('tyBulkBar');
+  if (!indBtn) return;
+  if (mode === 'individual') {
+    indBtn.style.background  = '#1B5E20'; indBtn.style.color  = '#fff';
+    bulkBtn.style.background = '#fff';    bulkBtn.style.color = '#1B5E20';
+    if (bulkBar) bulkBar.style.display = 'none';
+    // Show per-card WhatsApp buttons
+    document.querySelectorAll('.ty-wa-btn').forEach(function(a){ a.style.display = ''; });
+  } else {
+    bulkBtn.style.background = '#1B5E20'; bulkBtn.style.color = '#fff';
+    indBtn.style.background  = '#fff';    indBtn.style.color  = '#1B5E20';
+    if (bulkBar) bulkBar.style.display = '';
+    // Hide per-card WhatsApp buttons in bulk mode
+    document.querySelectorAll('.ty-wa-btn').forEach(function(a){ a.style.display = 'none'; });
+  }
+}
+
+// Open WhatsApp links for a group in bulk
+function tyBulkOpen(group) {
+  var wl = window._tyWaLinks || {};
+  var links = [];
+  if (group === 'all')           links = (wl.all||[]).concat(wl.some||[]).concat(wl.none||[]);
+  else if (group === 'all-attended') links = (wl.all||[]).concat(wl.some||[]);
+  else if (group === 'none')     links = wl.none || [];
+  links = links.filter(function(l){ return l && l.url; });
+
+  var status = document.getElementById('tyBulkStatus');
+  if (!links.length) {
+    if (status) status.textContent = 'No WhatsApp numbers found for this group.';
+    return;
+  }
+  if (status) status.textContent = 'Opening ' + links.length + ' WhatsApp chats — allow pop-ups if prompted…';
+
+  // Open each link with a 650 ms gap so the browser does not block them
+  links.forEach(function(l, i){
+    setTimeout(function(){ window.open(l.url, '_blank'); }, i * 650);
+  });
+  setTimeout(function(){
+    if (status) status.textContent = '✅ Opened ' + links.length + ' chats. Send each message and come back for the next.';
+  }, links.length * 650 + 600);
+}
+
+function copyThankYouNote(btn) {
   var msg = decodeURIComponent(btn.dataset.msg||'');
   if (!msg) return;
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -16004,6 +16194,7 @@ function renderRsvpTracker(skipKvPoll) {
 function renderRsvpList() {
   var tbody = document.getElementById('rsvpTableBody');
   if (!tbody) return;
+  var ALL_EVENTS = ['Kankotri','Ganesh-Grahshanti','Mosalu','Mehendi','Sangeet','Haldi','Marriage','Reception'];
   var search = (document.getElementById('rsvpSearch')||{}).value || '';
   search = search.toLowerCase();
   var list = (guests||[]).filter(function(g){ return g.name && g.name.trim(); });
