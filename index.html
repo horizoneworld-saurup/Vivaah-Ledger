@@ -3685,129 +3685,455 @@ function showFuncRsvpPortal(guestId) {
 }
 
 function _buildFuncRsvpPortal(guestId, guestName, coupleName, familyName, invitedEvents, maxGuests, tl, EMOJIS, saved, WORKER) {
-  // Remove any existing portal
   var old = document.getElementById('funcRsvpPortal');
   if (old) old.remove();
 
-  // Build event rows HTML
-  var eventRowsHtml = invitedEvents.map(function(ev){
-    var t = tl[ev]||{};
+  // Inject premium CSS once
+  if (!document.getElementById('frsvpStyle')) {
+    var st = document.createElement('style');
+    st.id = 'frsvpStyle';
+    st.textContent = `
+      @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700;800&display=swap');
+      #funcRsvpPortal * { box-sizing:border-box; font-family:'Inter',sans-serif; }
+      #funcRsvpPortal h1,#funcRsvpPortal .serif { font-family:'Cormorant Garamond',serif; }
+      .frp-card { background:rgba(255,255,255,0.07); border:1.5px solid rgba(255,255,255,0.12); border-radius:16px; overflow:hidden; margin-bottom:12px; transition:all 0.25s; }
+      .frp-card.attending { background:rgba(212,162,76,0.10); border-color:rgba(212,162,76,0.5); }
+      .frp-card-head { display:flex; align-items:center; gap:12px; padding:14px 16px; cursor:pointer; }
+      .frp-toggle { width:22px; height:22px; border-radius:50%; border:2px solid rgba(255,255,255,0.3); background:transparent; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all 0.2s; }
+      .frp-card.attending .frp-toggle { background:#D4A24C; border-color:#D4A24C; }
+      .frp-toggle-check { font-size:12px; opacity:0; transition:opacity 0.2s; }
+      .frp-card.attending .frp-toggle-check { opacity:1; }
+      .frp-ev-emoji { font-size:22px; flex-shrink:0; }
+      .frp-ev-info { flex:1; min-width:0; }
+      .frp-ev-name { font-size:15px; font-weight:700; color:#fff; letter-spacing:0.2px; }
+      .frp-ev-date { font-size:11px; color:rgba(255,255,255,0.5); margin-top:2px; }
+      .frp-ev-body { padding:0 16px 16px; display:none; border-top:1px solid rgba(255,255,255,0.08); }
+      .frp-card.attending .frp-ev-body { display:block; }
+      .frp-label { font-size:10px; font-weight:700; color:rgba(255,255,255,0.45); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:6px; display:block; }
+      .frp-counter { display:flex; align-items:center; gap:0; background:rgba(255,255,255,0.08); border:1.5px solid rgba(255,255,255,0.15); border-radius:10px; overflow:hidden; }
+      .frp-counter button { width:36px; height:36px; background:transparent; border:none; color:#D4A24C; font-size:20px; font-weight:700; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; transition:background 0.15s; }
+      .frp-counter button:active { background:rgba(212,162,76,0.15); }
+      .frp-counter input { flex:1; background:transparent; border:none; color:#fff; font-size:16px; font-weight:800; text-align:center; outline:none; padding:0; min-width:0; }
+      .frp-food-btn { padding:8px 16px; border-radius:24px; font-size:12px; font-weight:700; cursor:pointer; border:1.5px solid rgba(255,255,255,0.2); background:transparent; color:rgba(255,255,255,0.55); transition:all 0.2s; white-space:nowrap; }
+      .frp-food-btn.sel { border-color:#D4A24C; background:rgba(212,162,76,0.18); color:#F8D49D; }
+      .frp-radio-row { display:flex; gap:8px; flex-wrap:wrap; }
+      .frp-radio { display:flex; align-items:center; gap:7px; padding:8px 14px; border-radius:10px; border:1.5px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); cursor:pointer; transition:all 0.2s; color:rgba(255,255,255,0.65); font-size:13px; }
+      .frp-radio.sel { border-color:#D4A24C; background:rgba(212,162,76,0.15); color:#F8D49D; font-weight:600; }
+      .frp-radio input[type=radio] { accent-color:#D4A24C; width:14px; height:14px; }
+      .frp-input { width:100%; padding:10px 12px; border-radius:10px; border:1.5px solid rgba(255,255,255,0.18); background:rgba(255,255,255,0.08); color:#fff; font-size:14px; outline:none; transition:border-color 0.2s; }
+      .frp-input:focus { border-color:#D4A24C; }
+      .frp-input::placeholder { color:rgba(255,255,255,0.3); }
+      .frp-section { background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:16px; padding:16px; margin-bottom:12px; }
+      .frp-section-title { font-size:13px; font-weight:800; color:#D4A24C; letter-spacing:0.3px; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+      .frp-divider { height:1px; background:rgba(255,255,255,0.08); margin:12px 0; }
+      .frp-submit { width:100%; padding:17px; border-radius:14px; border:none; background:linear-gradient(135deg,#C9A84C 0%,#F8D49D 100%); color:#2A1000; font-size:16px; font-weight:800; cursor:pointer; letter-spacing:0.5px; box-shadow:0 4px 20px rgba(212,162,76,0.4); transition:transform 0.1s,box-shadow 0.1s; margin-top:20px; }
+      .frp-submit:active { transform:scale(0.98); box-shadow:0 2px 10px rgba(212,162,76,0.3); }
+      .frp-hidden { display:none !important; }
+      .frp-loc-btn { flex:1; min-width:calc(50% - 4px); padding:9px 10px; border-radius:10px; border:1.5px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.6); font-size:12px; font-weight:600; cursor:pointer; text-align:center; transition:all 0.2s; }
+      .frp-loc-btn.sel { border-color:#D4A24C; background:rgba(212,162,76,0.15); color:#F8D49D; }
+      .frp-nights-badge { display:inline-flex; align-items:center; gap:5px; background:rgba(76,175,80,0.2); border:1px solid rgba(76,175,80,0.4); border-radius:8px; padding:4px 10px; font-size:11px; color:#A5D6A7; font-weight:700; }
+    `;
+    document.head.appendChild(st);
+  }
+
+  // Build per-function event cards
+  var eventCardsHtml = invitedEvents.map(function(ev) {
+    var t = tl[ev] || {};
     var dateStr = '';
     if (t.date) {
       var d = new Date(t.date);
-      dateStr = d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+      dateStr = d.toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'});
       if (t.startTime) {
-        var tp=t.startTime.split(':'),th=parseInt(tp[0]||0),tm=tp[1]||'00';
-        dateStr += ' · '+(th%12||12)+':'+tm+' '+(th>=12?'PM':'AM');
+        var tp = t.startTime.split(':'), th = parseInt(tp[0]||0), tm = tp[1]||'00';
+        dateStr += ' · ' + (th%12||12) + ':' + tm + ' ' + (th>=12?'PM':'AM');
       }
+      if (t.venue) dateStr += ' · ' + t.venue;
     }
-    if (t.venue) dateStr += (dateStr?' · ':'')+t.venue;
-    var savedEv = saved.functions && saved.functions[ev] ? saved.functions[ev] : {};
+    var savedEv = (saved.functions && saved.functions[ev]) ? saved.functions[ev] : {};
     var isChecked = savedEv.attending === true;
     var savedAdults = savedEv.adults || 0;
-    var savedKids = savedEv.kids || 0;
+    var savedKids6 = savedEv.kids6 || savedEv.kids || 0;   // kids below 6
+    var savedKids12 = savedEv.kids12 || 0;                  // kids 6-12
     var isAdultsOnly = !!(noKidsFunctions && noKidsFunctions[ev]);
-    // Per-function guest cap set by host
     var urlCaps = window._frsvpUrlCaps || {};
-    var evCap = urlCaps[ev] || 0; // 0 means no cap
-    var capNote = evCap > 0 ? '<span style="font-size:10px;background:rgba(255,160,0,0.8);color:#fff;padding:2px 7px;border-radius:8px;font-weight:700;">Max '+evCap+'</span>' : '';
-    return '<div class="frsvp-ev-row" id="frev-'+ev.replace(/[^a-z]/gi,'_')+'" style="border:1.5px solid '+(isChecked?'#F8D49D':'rgba(255,255,255,0.15)')+';border-radius:12px;padding:12px 14px;margin-bottom:8px;background:'+(isChecked?'rgba(248,212,157,0.12)':'rgba(255,255,255,0.06)')+';transition:all 0.2s;">'
-      +'<div style="display:flex;align-items:center;gap:10px;">'
-      +'<input type="checkbox" id="frchk-'+ev.replace(/[^a-z]/gi,'_')+'" onchange="frsvpToggleEv(this,\''+ev+'\')" style="width:18px;height:18px;cursor:pointer;accent-color:#F8D49D;" '+(isChecked?'checked':'')+' />'
-      +'<div style="font-size:18px;">'+(EMOJIS[ev]||'📅')+'</div>'
-      +'<div style="flex:1;">'
-      +'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">'
-      +'<span style="font-size:14px;font-weight:700;color:#fff;">'+ev+'</span>'
-      +(isAdultsOnly?'<span style="font-size:10px;background:rgba(198,40,40,0.8);color:#fff;padding:2px 7px;border-radius:8px;font-weight:700;">👨‍👩 Adults only</span>':'')
-      +capNote
-      +'</div>'
-      +(dateStr?'<div style="font-size:11px;color:rgba(255,255,255,0.6);margin-top:1px;">'+dateStr+'</div>':'')
-      +'</div>'
-      +'</div>'
-      +'<div id="frcount-'+ev.replace(/[^a-z]/gi,'_')+'" style="display:'+(isChecked?'flex':'none')+';gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1);">'
-      +'<div style="flex:1;">'
-      +'<label style="font-size:10px;color:rgba(255,255,255,0.6);display:block;margin-bottom:3px;">Adults'+(evCap>0?' (max '+evCap+' total)':'')+'</label>'
-      +'<input type="number" id="fradult-'+ev.replace(/[^a-z]/gi,'_')+'" min="0" max="'+(evCap>0?evCap:99)+'" value="'+savedAdults+'" placeholder="0" '+(evCap>0?'oninput="frsvpEnforceCap(this,\''+ev+'\')"':'')+' style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1.5px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.1);color:#fff;font-size:15px;font-weight:700;text-align:center;outline:none;">'
-      +'</div>'
-      // Kids field: hidden for adults-only events, shown normally for others
-      +(isAdultsOnly
-        ? '<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;">'
-          +'<div style="background:rgba(198,40,40,0.15);border:1px solid rgba(198,40,40,0.4);border-radius:8px;padding:10px;text-align:center;">'
-          +'<div style="font-size:11px;color:rgba(255,150,150,0.9);font-weight:700;">🚫 No kids</div>'
-          +'<div style="font-size:10px;color:rgba(255,255,255,0.4);margin-top:2px;">Adults only event</div>'
+    var evCap = urlCaps[ev] || 0;
+    var key = ev.replace(/[^a-z]/gi,'_');
+    var savedFood = savedEv.foodPref || '';
+
+    return '<div class="frp-card'+(isChecked?' attending':'')+'" id="frev-'+key+'">'
+      // Header row — tap to toggle
+      +'<div class="frp-card-head" onclick="frsvpToggleEv2(\''+key+'\',\''+ev+'\')">'
+        +'<div class="frp-toggle"><span class="frp-toggle-check">✓</span></div>'
+        +'<div class="frp-ev-emoji">'+(EMOJIS[ev]||'📅')+'</div>'
+        +'<div class="frp-ev-info">'
+          +'<div class="frp-ev-name">'+ev
+            +(isAdultsOnly?' <span style="font-size:9px;background:rgba(198,40,40,0.7);color:#fff;padding:2px 6px;border-radius:6px;vertical-align:middle;">Adults only</span>':'')
+            +(evCap>0?' <span style="font-size:9px;background:rgba(255,160,0,0.7);color:#fff;padding:2px 6px;border-radius:6px;vertical-align:middle;">Max '+evCap+'</span>':'')
           +'</div>'
-          +'<input type="hidden" id="frkid-'+ev.replace(/[^a-z]/gi,'_')+'" value="0">'
-          +'</div>'
-        : '<div style="flex:1;">'
-          +'<label style="font-size:10px;color:rgba(255,255,255,0.6);display:block;margin-bottom:3px;">Children</label>'
-          +'<input type="number" id="frkid-'+ev.replace(/[^a-z]/gi,'_')+'" min="0" max="99" value="'+savedKids+'" placeholder="0" '+(evCap>0?'oninput="frsvpEnforceCap(this,\''+ev+'\')"':'')+' style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1.5px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.1);color:#fff;font-size:15px;font-weight:700;text-align:center;outline:none;">'
-          +'</div>')
+          +(dateStr?'<div class="frp-ev-date">'+dateStr+'</div>':'')
+        +'</div>'
+        +'<div style="font-size:18px;color:rgba(255,255,255,0.3);transition:transform 0.2s;" id="frcarr-'+key+'">'+(isChecked?'':'›')+'</div>'
       +'</div>'
-      +'</div>';
+      // Expandable body
+      +'<div class="frp-ev-body" id="frbody-'+key+'" style="padding-top:14px;">'
+        // Attending confirmation
+        +'<div style="display:flex;gap:8px;margin-bottom:14px;">'
+          +'<button onclick="frsvpSetAttending(\''+key+'\',\''+ev+'\',true)" id="fryes-'+key+'" class="frp-food-btn'+(isChecked?' sel':'')+'" style="flex:1;">✅ Yes, attending</button>'
+          +'<button onclick="frsvpSetAttending(\''+key+'\',\''+ev+'\',false)" id="frno-'+key+'" class="frp-food-btn'+(!isChecked?' sel':'')+'" style="flex:1;">❌ Not this one</button>'
+        +'</div>'
+        // Count section — only shown if attending
+        +'<div id="frcount-'+key+'" style="display:'+(isChecked?'block':'none')+'">'
+          // Adults counter
+          +'<div style="margin-bottom:12px;">'
+            +'<span class="frp-label">👨‍👩‍👧 Adults'+(evCap>0?' — max '+evCap+' total':'')+' </span>'
+            +'<div class="frp-counter">'
+              +'<button type="button" onclick="frsvpAdj(\'fradult-'+key+'\',\''+ev+'\',-1)">−</button>'
+              +'<input type="number" id="fradult-'+key+'" value="'+(savedAdults||2)+'" min="0" max="'+(evCap>0?evCap:99)+'" '+(evCap>0?'oninput="frsvpEnforceCap(this,\''+ev+'\')"':'')+' readonly style="cursor:default;">'
+              +'<button type="button" onclick="frsvpAdj(\'fradult-'+key+'\',\''+ev+'\',1)">+</button>'
+            +'</div>'
+          +'</div>'
+          // Kids (split by age) — hidden for adults-only
+          +(isAdultsOnly
+            ? '<div style="background:rgba(198,40,40,0.1);border:1px solid rgba(198,40,40,0.3);border-radius:10px;padding:10px;text-align:center;margin-bottom:12px;">'
+                +'<div style="font-size:12px;color:rgba(255,150,150,0.9);font-weight:700;">🚫 No children for this function</div>'
+                +'<input type="hidden" id="frkid-'+key+'" value="0"><input type="hidden" id="frkid12-'+key+'" value="0">'
+              +'</div>'
+            : '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">'
+                +'<div>'
+                  +'<span class="frp-label">👶 Kids below 6 <span style="font-size:9px;opacity:0.6;">(free / cot)</span></span>'
+                  +'<div class="frp-counter">'
+                    +'<button type="button" onclick="frsvpAdj(\'frkid-'+key+'\',\''+ev+'\',-1)">−</button>'
+                    +'<input type="number" id="frkid-'+key+'" value="'+savedKids6+'" min="0" max="20" '+(evCap>0?'oninput="frsvpEnforceCap(this,\''+ev+'\')"':'')+' readonly style="cursor:default;">'
+                    +'<button type="button" onclick="frsvpAdj(\'frkid-'+key+'\',\''+ev+'\',1)">+</button>'
+                  +'</div>'
+                +'</div>'
+                +'<div>'
+                  +'<span class="frp-label">🧒 Kids 6–12 <span style="font-size:9px;opacity:0.6;">(half plate)</span></span>'
+                  +'<div class="frp-counter">'
+                    +'<button type="button" onclick="frsvpAdj(\'frkid12-'+key+'\',\''+ev+'\',-1)">−</button>'
+                    +'<input type="number" id="frkid12-'+key+'" value="'+savedKids12+'" min="0" max="20" readonly style="cursor:default;">'
+                    +'<button type="button" onclick="frsvpAdj(\'frkid12-'+key+'\',\''+ev+'\',1)">+</button>'
+                  +'</div>'
+                +'</div>'
+              +'</div>'
+          )
+          // Per-function food preference
+          +'<div>'
+            +'<span class="frp-label">🍽️ Food preference for this function</span>'
+            +'<div style="display:flex;gap:7px;flex-wrap:wrap;">'
+              +[{v:'Veg',i:'🥗'},{v:'Jain',i:'🥬'},{v:'Non-veg',i:'🍖'}].map(function(fp){
+                var isSel = savedFood===fp.v;
+                return '<button onclick="frsvpFoodEv(this,\''+key+'\')" data-fp="'+fp.v+'" class="frp-food-btn'+(isSel?' sel':'')+'" style="flex:1;min-width:calc(33% - 5px);">'+fp.i+' '+fp.v+'</button>';
+              }).join('')
+            +'</div>'
+          +'</div>'
+        +'</div>'
+      +'</div>'
+    +'</div>';
   }).join('');
+
+  // Build stay dates options (check-in / check-out)
+  var savedStay = saved.stay || {};
+  var savedPickup = saved.pickup || {};
+  var savedDrop = saved.drop || {};
 
   var portal = document.createElement('div');
   portal.id = 'funcRsvpPortal';
-  portal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:linear-gradient(160deg,#6D1B3A 0%,#4A0E24 40%,#1B2A4A 100%);display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:30px 20px 60px;';
-  portal.innerHTML =
-    '<div style="max-width:480px;width:100%;">'
-    +'<div style="text-align:center;margin-bottom:24px;">'
-    +'<div style="font-size:40px;margin-bottom:6px;">🌸</div>'
-    +'<div style="font-size:22px;font-weight:800;color:#F8D49D;">'+coupleName+'</div>'
-    +'<div style="font-size:12px;color:rgba(255,255,255,0.5);margin-top:3px;">Wedding Celebrations</div>'
-    +'</div>'
-    +'<div style="font-size:16px;color:#fff;font-weight:600;margin-bottom:4px;">Dear <span style="color:#F8D49D;">'+guestName+'</span>,</div>'
-    +'<div style="font-size:13px;color:rgba(255,255,255,0.7);margin-bottom:18px;">Please tick the functions you will attend and let us know how many are coming. You can update your response any time.</div>'
-    // Event list
-    +'<div id="frsvpEvList">'
-    +eventRowsHtml
-    +'</div>'
-    // Extra info
-    +'<div style="margin-top:16px;background:rgba(255,255,255,0.08);border-radius:12px;padding:14px;">'
-    +'<div style="font-size:11px;color:rgba(255,255,255,0.5);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">Optional — helps us plan better</div>'
-    // Food pref
-    +'<div style="margin-bottom:10px;">'
-    +'<label style="font-size:12px;color:rgba(255,255,255,0.75);display:block;margin-bottom:5px;">🍽️ Food preference</label>'
-    +'<div style="display:flex;gap:6px;flex-wrap:wrap;">'
-    +['Veg','Jain','Non-veg'].map(function(fp){
-        var isSel = saved.foodPref === fp;
-        return '<button onclick="frsvpFoodPref(this,\''+fp+'\')" data-fp="'+fp+'" style="padding:5px 14px;border-radius:20px;font-size:12px;cursor:pointer;font-weight:600;border:1.5px solid rgba(255,255,255,0.3);background:'+(isSel?'rgba(248,212,157,0.25)':'transparent')+';color:'+(isSel?'#F8D49D':'rgba(255,255,255,0.6)')+';border-color:'+(isSel?'#F8D49D':'rgba(255,255,255,0.3)')+';">'+fp+'</button>';
-      }).join('')
-    +'</div>'
-    +'</div>'
-    // Hotel
-    +'<div style="margin-bottom:10px;display:flex;align-items:center;gap:8px;">'
-    +'<input type="checkbox" id="frNeedHotel" style="width:16px;height:16px;accent-color:#F8D49D;"'+(saved.needHotel?' checked':'')+'>'
-    +'<label for="frNeedHotel" style="font-size:13px;color:rgba(255,255,255,0.75);cursor:pointer;">🏨 Needs hotel / accommodation</label>'
-    +'</div>'
-    // Pickup
-    +'<div style="margin-bottom:10px;display:flex;align-items:center;gap:8px;">'
-    +'<input type="checkbox" id="frNeedPickup" style="width:16px;height:16px;accent-color:#F8D49D;"'+(saved.needPickup?' checked':'')+'>'
-    +'<label for="frNeedPickup" style="font-size:13px;color:rgba(255,255,255,0.75);cursor:pointer;">🚐 Needs pickup / transport</label>'
-    +'</div>'
-    // Arrival date
-    +'<div style="margin-bottom:10px;">'
-    +'<label style="font-size:12px;color:rgba(255,255,255,0.75);display:block;margin-bottom:5px;">📅 Arrival date</label>'
-    +'<input type="date" id="frArrival" value="'+(saved.arrivalDate||'')+'" style="padding:8px 10px;border-radius:8px;border:1.5px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.1);color:#fff;font-size:13px;outline:none;width:100%;box-sizing:border-box;">'
-    +'</div>'
-    // Wishes
-    +'<div>'
-    +'<label style="font-size:12px;color:rgba(255,255,255,0.75);display:block;margin-bottom:5px;">💌 Wishes / blessings</label>'
-    +'<textarea id="frWishes" placeholder="Your blessings for the couple…" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1.5px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:13px;resize:none;height:70px;outline:none;font-family:inherit;">'+((saved.wishes||''))+'</textarea>'
-    +'</div>'
-    +'</div>'
-    // Submit
-    +'<button onclick="submitFuncRsvp(\''+guestId+'\',\''+WORKER+'\')" style="width:100%;margin-top:16px;padding:16px;border-radius:12px;border:none;background:linear-gradient(135deg,#C9A84C,#F8D49D);color:#3D1A0A;font-size:16px;font-weight:800;cursor:pointer;letter-spacing:0.3px;">✅ Submit RSVP →</button>'
-    +'<div id="frsvpMsg" style="margin-top:10px;text-align:center;font-size:13px;color:rgba(255,255,255,0.6);min-height:20px;"></div>'
-    +'<div style="font-size:11px;color:rgba(255,255,255,0.3);text-align:center;margin-top:20px;">'+familyName+' · Vivaah Ledger</div>'
-    +'</div>';
+  portal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:linear-gradient(160deg,#2D0A1A 0%,#4A0E24 35%,#1A1A3A 70%,#0D2240 100%);overflow-y:auto;-webkit-overflow-scrolling:touch;';
 
-  // Store state
+  portal.innerHTML =
+    // Decorative top orbs
+    '<div style="position:fixed;top:-80px;right:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(212,162,76,0.18),transparent 70%);pointer-events:none;z-index:0;"></div>'
+    +'<div style="position:fixed;bottom:-60px;left:-40px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(130,30,80,0.3),transparent 70%);pointer-events:none;z-index:0;"></div>'
+
+    +'<div style="position:relative;z-index:1;max-width:500px;margin:0 auto;padding:30px 18px 70px;">'
+
+    // ── Hero header ──
+    +'<div style="text-align:center;margin-bottom:28px;">'
+      +'<div style="font-size:48px;line-height:1;margin-bottom:8px;filter:drop-shadow(0 0 12px rgba(212,162,76,0.4));">🌸</div>'
+      +'<div class="serif" style="font-size:28px;font-weight:700;color:#F8D49D;letter-spacing:0.5px;line-height:1.1;">'+coupleName+'</div>'
+      +'<div style="font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:2px;text-transform:uppercase;margin-top:5px;">Wedding Celebration RSVP</div>'
+      +'<div style="width:60px;height:1px;background:linear-gradient(90deg,transparent,#D4A24C,transparent);margin:12px auto 0;"></div>'
+    +'</div>'
+
+    // ── Greeting ──
+    +'<div style="background:linear-gradient(135deg,rgba(212,162,76,0.12),rgba(212,162,76,0.04));border:1px solid rgba(212,162,76,0.25);border-radius:14px;padding:16px 18px;margin-bottom:20px;">'
+      +'<div style="font-size:14px;color:rgba(255,255,255,0.75);line-height:1.6;">'
+        +'Namaste <strong style="color:#F8D49D;">'+guestName+'</strong> 🙏<br>'
+        +'We are delighted to have you at our celebrations! Please tell us which functions you will join and how many guests are coming. Your details help us arrange everything perfectly.'
+      +'</div>'
+    +'</div>'
+
+    // ── Section: Functions ──
+    +'<div style="font-size:11px;font-weight:800;color:rgba(255,255,255,0.4);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;padding-left:4px;">📅 Functions — tap to select</div>'
+    +'<div id="frsvpEvList">'
+    +eventCardsHtml
+    +'</div>'
+
+    // ── Section: Hotel Stay ──
+    +'<div class="frp-section" style="margin-top:8px;">'
+      +'<div class="frp-section-title">🏨 Hotel Stay</div>'
+      // Stay options
+      +'<div class="frp-radio-row" style="margin-bottom:14px;">'
+        +[{v:'host',l:'🏨 On host\'s arrangement',i:'We\'ll book for you'},{v:'own',l:'🏠 Own arrangement',i:'Booking myself'},{v:'no',l:'🏃 Not staying',i:'Local / day visit'}].map(function(o){
+          var isSel = (savedStay.type||'no')===o.v;
+          return '<label class="frp-radio'+(isSel?' sel':'')+'" id="frstayopt-'+o.v+'" onclick="frsvpStayOpt(\''+o.v+'\')" style="flex:1;min-width:calc(33% - 6px);flex-direction:column;align-items:flex-start;gap:3px;">'
+            +'<span style="font-size:12px;font-weight:700;">'+o.l+'</span>'
+            +'<span style="font-size:10px;opacity:0.6;">'+o.i+'</span>'
+            +'<input type="radio" name="frStayType" value="'+o.v+'" '+(isSel?'checked':'')+' style="display:none;">'
+          +'</label>';
+        }).join('')
+      +'</div>'
+      // Stay details — shown only when host/own
+      +'<div id="frStayDetails" style="display:'+(savedStay.type&&savedStay.type!=='no'?'block':'none')+'">'
+        +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">'
+          +'<div>'
+            +'<span class="frp-label">📅 Check-in date</span>'
+            +'<input type="date" id="frCheckin" class="frp-input" value="'+(savedStay.checkin||'')+'" oninput="frsvpCalcNights()">'
+          +'</div>'
+          +'<div>'
+            +'<span class="frp-label">📅 Check-out date</span>'
+            +'<input type="date" id="frCheckout" class="frp-input" value="'+(savedStay.checkout||'')+'" oninput="frsvpCalcNights()">'
+          +'</div>'
+        +'</div>'
+        +'<div id="frNightsBadge" style="margin-bottom:10px;'+(savedStay.checkin&&savedStay.checkout?'':'display:none')+'"><span class="frp-nights-badge" id="frNightsText">🌙 — nights</span></div>'
+        +'<div>'
+          +'<span class="frp-label">💬 Note (room preference, special needs)</span>'
+          +'<input type="text" id="frStayNote" class="frp-input" placeholder="e.g. ground floor preferred, accessibility needed…" value="'+(savedStay.note||'')+'">'
+        +'</div>'
+      +'</div>'
+    +'</div>'
+
+    // ── Section: Pickup / Transport ──
+    +'<div class="frp-section">'
+      +'<div class="frp-section-title">🚐 Arrival & Pickup</div>'
+      +'<div class="frp-radio-row" style="margin-bottom:14px;">'
+        +[{v:'host',l:'🚐 Need pickup',i:'Please arrange car'},{v:'own',l:'🚗 Own vehicle',i:'Coming myself'},{v:'no',l:'🏠 Local guest',i:'No pickup needed'}].map(function(o){
+          var isSel = (savedPickup.type||'no')===o.v;
+          return '<label class="frp-radio'+(isSel?' sel':'')+'" id="frpickopt-'+o.v+'" onclick="frsvpPickupOpt(\''+o.v+'\')" style="flex:1;min-width:calc(33% - 6px);flex-direction:column;align-items:flex-start;gap:3px;">'
+            +'<span style="font-size:12px;font-weight:700;">'+o.l+'</span>'
+            +'<span style="font-size:10px;opacity:0.6;">'+o.i+'</span>'
+            +'<input type="radio" name="frPickupType" value="'+o.v+'" '+(isSel?'checked':'')+' style="display:none;">'
+          +'</label>';
+        }).join('')
+      +'</div>'
+      // Pickup details
+      +'<div id="frPickupDetails" style="display:'+(savedPickup.type==='host'?'block':'none')+'">'
+        +'<span class="frp-label">📍 Arriving at</span>'
+        +'<div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;">'
+          +[{v:'airport',l:'✈️ Airport'},{v:'railway',l:'🚂 Railway Station'},{v:'bus',l:'🚌 Bus Stand'},{v:'other',l:'📍 Other'}].map(function(loc){
+            var isSel = (savedPickup.from||'')===loc.v;
+            return '<button onclick="frsvpPickFrom(this,\''+loc.v+'\')" data-loc="'+loc.v+'" class="frp-loc-btn'+(isSel?' sel':'')+'" style="flex:1;min-width:calc(50% - 4px);">'+loc.l+'</button>';
+          }).join('')
+        +'</div>'
+        +'<div id="frPickFromOther" style="margin-bottom:10px;display:'+(savedPickup.from==='other'?'block':'none')+'">'
+          +'<span class="frp-label">📍 Location name</span>'
+          +'<input type="text" id="frPickOtherLoc" class="frp-input" placeholder="e.g. Hotel Marriott, City center…" value="'+(savedPickup.otherLoc||'')+'">'
+        +'</div>'
+        +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">'
+          +'<div>'
+            +'<span class="frp-label">📅 Arrival date</span>'
+            +'<input type="date" id="frArrDate" class="frp-input" value="'+(savedPickup.date||'')+'">'
+          +'</div>'
+          +'<div>'
+            +'<span class="frp-label">⏰ Approx time</span>'
+            +'<input type="time" id="frArrTime" class="frp-input" value="'+(savedPickup.time||'')+'">'
+          +'</div>'
+        +'</div>'
+        +'<div>'
+          +'<span class="frp-label">✈️🚂 Flight / Train no. <span style="font-weight:400;opacity:0.6;">(optional)</span></span>'
+          +'<input type="text" id="frFlightNo" class="frp-input" placeholder="e.g. 6E-204 / 12952 Rajdhani" value="'+(savedPickup.flightNo||'')+'">'
+        +'</div>'
+      +'</div>'
+    +'</div>'
+
+    // ── Section: Drop / Departure ──
+    +'<div class="frp-section">'
+      +'<div class="frp-section-title">🚐 Departure & Drop</div>'
+      +'<div class="frp-radio-row" style="margin-bottom:14px;">'
+        +[{v:'host',l:'🚐 Need drop',i:'Please arrange car'},{v:'own',l:'🚗 Own vehicle',i:'Going myself'},{v:'no',l:'🏠 Local / no drop',i:'No drop needed'}].map(function(o){
+          var isSel = (savedDrop.type||'no')===o.v;
+          return '<label class="frp-radio'+(isSel?' sel':'')+'" id="frdropopt-'+o.v+'" onclick="frsvpDropOpt(\''+o.v+'\')" style="flex:1;min-width:calc(33% - 6px);flex-direction:column;align-items:flex-start;gap:3px;">'
+            +'<span style="font-size:12px;font-weight:700;">'+o.l+'</span>'
+            +'<span style="font-size:10px;opacity:0.6;">'+o.i+'</span>'
+            +'<input type="radio" name="frDropType" value="'+o.v+'" '+(isSel?'checked':'')+' style="display:none;">'
+          +'</label>';
+        }).join('')
+      +'</div>'
+      +'<div id="frDropDetails" style="display:'+(savedDrop.type==='host'?'block':'none')+'">'
+        +'<span class="frp-label">📍 Dropping at</span>'
+        +'<div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;">'
+          +[{v:'airport',l:'✈️ Airport'},{v:'railway',l:'🚂 Railway Station'},{v:'bus',l:'🚌 Bus Stand'},{v:'other',l:'📍 Other'}].map(function(loc){
+            var isSel = (savedDrop.to||'')===loc.v;
+            return '<button onclick="frsvpDropTo(this,\''+loc.v+'\')" data-dloc="'+loc.v+'" class="frp-loc-btn'+(isSel?' sel':'')+'" style="flex:1;min-width:calc(50% - 4px);">'+loc.l+'</button>';
+          }).join('')
+        +'</div>'
+        +'<div id="frDropToOther" style="margin-bottom:10px;display:'+(savedDrop.to==='other'?'block':'none')+'">'
+          +'<span class="frp-label">📍 Location name</span>'
+          +'<input type="text" id="frDropOtherLoc" class="frp-input" placeholder="e.g. Hotel Marriott…" value="'+(savedDrop.otherLoc||'')+'">'
+        +'</div>'
+        +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">'
+          +'<div>'
+            +'<span class="frp-label">📅 Departure date</span>'
+            +'<input type="date" id="frDepDate" class="frp-input" value="'+(savedDrop.date||'')+'">'
+          +'</div>'
+          +'<div>'
+            +'<span class="frp-label">⏰ Approx time</span>'
+            +'<input type="time" id="frDepTime" class="frp-input" value="'+(savedDrop.time||'')+'">'
+          +'</div>'
+        +'</div>'
+      +'</div>'
+    +'</div>'
+
+    // ── Section: Wishes ──
+    +'<div class="frp-section">'
+      +'<div class="frp-section-title">💌 Blessings & Wishes</div>'
+      +'<textarea id="frWishes" class="frp-input" placeholder="Share your blessings and wishes for the couple… 🌸" style="height:80px;resize:none;font-size:14px;line-height:1.5;">'+((saved.wishes||''))+'</textarea>'
+    +'</div>'
+
+    // ── Submit ──
+    +'<button class="frp-submit" onclick="submitFuncRsvp(\''+guestId+'\',\''+WORKER+'\')">✅ &nbsp;Confirm my RSVP →</button>'
+    +'<div id="frsvpMsg" style="margin-top:12px;text-align:center;font-size:13px;color:rgba(255,255,255,0.5);min-height:20px;"></div>'
+    +'<div style="text-align:center;margin-top:28px;">'
+      +'<div style="font-size:11px;color:rgba(255,255,255,0.2);letter-spacing:1.5px;">'+familyName+' · With love 🌸</div>'
+    +'</div>'
+
+    +'</div>'; // end max-width wrapper
+
   portal._guestId = guestId;
   portal._invitedEvents = invitedEvents;
-  window._frsvpFoodPref = saved.foodPref || '';
+  window._frsvpStayType = savedStay.type || 'no';
+  window._frsvpPickupType = savedPickup.type || 'no';
+  window._frsvpPickFrom = savedPickup.from || '';
+  window._frsvpDropType = savedDrop.type || 'no';
+  window._frsvpDropTo = savedDrop.to || '';
 
   document.body.appendChild(portal);
+
+  // Init nights badge if dates already saved
+  if (savedStay.checkin && savedStay.checkout) frsvpCalcNights();
+}
+
+// ── Helper: stepper buttons ──
+function frsvpAdj(inputId, ev, delta) {
+  var el = document.getElementById(inputId);
+  if (!el) return;
+  var v = Math.max(0, (parseInt(el.value)||0) + delta);
+  var max = parseInt(el.max)||99;
+  el.value = Math.min(v, max);
+  if (ev) frsvpEnforceCap(el, ev);
+}
+
+// ── Toggle event card ──
+function frsvpToggleEv2(key, ev) {
+  var card = document.getElementById('frev-'+key);
+  var body = document.getElementById('frbody-'+key);
+  if (!card || !body) return;
+  var isOpen = card.classList.contains('attending') || body.style.display !== 'none';
+  if (!isOpen) {
+    // Open & mark attending
+    card.classList.add('attending');
+    body.style.display = 'block';
+    var yesBtn = document.getElementById('fryes-'+key);
+    var noBtn = document.getElementById('frno-'+key);
+    if (yesBtn) { yesBtn.classList.add('sel'); }
+    if (noBtn) { noBtn.classList.remove('sel'); }
+    document.getElementById('frcount-'+key).style.display = 'block';
+    var adultInp = document.getElementById('fradult-'+key);
+    if (adultInp && (!adultInp.value || adultInp.value==='0')) adultInp.value = '2';
+  } else {
+    // Close
+    card.classList.remove('attending');
+    body.style.display = 'none';
+  }
+}
+
+// ── Set attending yes/no ──
+function frsvpSetAttending(key, ev, yes) {
+  var card = document.getElementById('frev-'+key);
+  var cnt = document.getElementById('frcount-'+key);
+  var yesBtn = document.getElementById('fryes-'+key);
+  var noBtn = document.getElementById('frno-'+key);
+  if (yes) {
+    card.classList.add('attending');
+    cnt.style.display = 'block';
+    yesBtn.classList.add('sel'); noBtn.classList.remove('sel');
+    var adultInp = document.getElementById('fradult-'+key);
+    if (adultInp && (!adultInp.value || adultInp.value==='0')) adultInp.value = '2';
+  } else {
+    card.classList.remove('attending');
+    cnt.style.display = 'none';
+    noBtn.classList.add('sel'); yesBtn.classList.remove('sel');
+  }
+}
+
+// ── Per-function food preference ──
+function frsvpFoodEv(btn, key) {
+  var fp = btn.dataset.fp;
+  document.querySelectorAll('#frev-'+key+' [data-fp]').forEach(function(b){
+    b.classList.toggle('sel', b.dataset.fp===fp);
+  });
+}
+
+// ── Stay type selector ──
+function frsvpStayOpt(v) {
+  window._frsvpStayType = v;
+  ['host','own','no'].forEach(function(o){
+    var el = document.getElementById('frstayopt-'+o);
+    if (el) el.classList.toggle('sel', o===v);
+  });
+  var det = document.getElementById('frStayDetails');
+  if (det) det.style.display = (v==='host'||v==='own') ? 'block' : 'none';
+}
+
+// ── Pickup type selector ──
+function frsvpPickupOpt(v) {
+  window._frsvpPickupType = v;
+  ['host','own','no'].forEach(function(o){
+    var el = document.getElementById('frpickopt-'+o);
+    if (el) el.classList.toggle('sel', o===v);
+  });
+  var det = document.getElementById('frPickupDetails');
+  if (det) det.style.display = (v==='host') ? 'block' : 'none';
+}
+
+// ── Pickup from location ──
+function frsvpPickFrom(btn, v) {
+  window._frsvpPickFrom = v;
+  document.querySelectorAll('[data-loc]').forEach(function(b){ b.classList.toggle('sel', b.dataset.loc===v); });
+  var other = document.getElementById('frPickFromOther');
+  if (other) other.style.display = (v==='other') ? 'block' : 'none';
+}
+
+// ── Drop type selector ──
+function frsvpDropOpt(v) {
+  window._frsvpDropType = v;
+  ['host','own','no'].forEach(function(o){
+    var el = document.getElementById('frdropopt-'+o);
+    if (el) el.classList.toggle('sel', o===v);
+  });
+  var det = document.getElementById('frDropDetails');
+  if (det) det.style.display = (v==='host') ? 'block' : 'none';
+}
+
+// ── Drop to location ──
+function frsvpDropTo(btn, v) {
+  window._frsvpDropTo = v;
+  document.querySelectorAll('[data-dloc]').forEach(function(b){ b.classList.toggle('sel', b.dataset.dloc===v); });
+  var other = document.getElementById('frDropToOther');
+  if (other) other.style.display = (v==='other') ? 'block' : 'none';
+}
+
+// ── Nights calculator ──
+function frsvpCalcNights() {
+  var ci = (document.getElementById('frCheckin')||{}).value;
+  var co = (document.getElementById('frCheckout')||{}).value;
+  var badge = document.getElementById('frNightsBadge');
+  var txt = document.getElementById('frNightsText');
+  if (!ci || !co || !badge || !txt) return;
+  var nights = Math.round((new Date(co)-new Date(ci))/(1000*60*60*24));
+  badge.style.display = nights>0 ? '' : 'none';
+  txt.textContent = nights>0 ? '🌙 '+nights+' night'+(nights>1?'s':'')+' on host' : '';
 }
 
 // Enforce total cap (adults + kids) for a capped event
@@ -3862,26 +4188,67 @@ function submitFuncRsvp(guestId, WORKER) {
   if (!portal) return;
   var invitedEvents = portal._invitedEvents || [];
 
-  // Collect per-function data
+  // Collect per-function data (new richer format)
   var functions = {};
   var anyAttending = false;
   invitedEvents.forEach(function(ev){
     var key = ev.replace(/[^a-z]/gi,'_');
-    var chk = document.getElementById('frchk-'+key);
-    var attending = chk && chk.checked;
+    // New card: check if attending based on card class
+    var card = document.getElementById('frev-'+key);
+    var attending = card ? card.classList.contains('attending') : false;
+    // Fallback: old checkbox
+    if (!card) { var chk = document.getElementById('frchk-'+key); attending = !!(chk && chk.checked); }
     if (attending) anyAttending = true;
     var adults = attending ? (parseInt((document.getElementById('fradult-'+key)||{}).value||0)||0) : 0;
-    var kids = attending ? (parseInt((document.getElementById('frkid-'+key)||{}).value||0)||0) : 0;
-    functions[ev] = { attending: attending, adults: adults, kids: kids };
+    var kids6  = attending ? (parseInt((document.getElementById('frkid-'+key)||{}).value||0)||0) : 0;
+    var kids12 = attending ? (parseInt((document.getElementById('frkid12-'+key)||{}).value||0)||0) : 0;
+    // Per-function food preference
+    var foodEl = document.querySelector('#frev-'+key+' [data-fp].sel');
+    var evFood = foodEl ? foodEl.dataset.fp : '';
+    functions[ev] = { attending: attending, adults: adults, kids: kids6, kids6: kids6, kids12: kids12, foodPref: evFood };
   });
 
+  // Stay details
+  var stayType = window._frsvpStayType || 'no';
+  var stay = {
+    type: stayType,
+    checkin:  ((document.getElementById('frCheckin')||{}).value||'').trim(),
+    checkout: ((document.getElementById('frCheckout')||{}).value||'').trim(),
+    note:     ((document.getElementById('frStayNote')||{}).value||'').trim()
+  };
+
+  // Pickup details
+  var pickupType = window._frsvpPickupType || 'no';
+  var pickup = {
+    type:     pickupType,
+    from:     window._frsvpPickFrom || '',
+    otherLoc: ((document.getElementById('frPickOtherLoc')||{}).value||'').trim(),
+    date:     ((document.getElementById('frArrDate')||{}).value||'').trim(),
+    time:     ((document.getElementById('frArrTime')||{}).value||'').trim(),
+    flightNo: ((document.getElementById('frFlightNo')||{}).value||'').trim()
+  };
+
+  // Drop details
+  var dropType = window._frsvpDropType || 'no';
+  var drop = {
+    type:     dropType,
+    to:       window._frsvpDropTo || '',
+    otherLoc: ((document.getElementById('frDropOtherLoc')||{}).value||'').trim(),
+    date:     ((document.getElementById('frDepDate')||{}).value||'').trim(),
+    time:     ((document.getElementById('frDepTime')||{}).value||'').trim()
+  };
+
   var payload = {
-    guestId: guestId,
+    guestId:   guestId,
     functions: functions,
-    foodPref: window._frsvpFoodPref || '',
-    needHotel: !!(document.getElementById('frNeedHotel')||{}).checked,
-    needPickup: !!(document.getElementById('frNeedPickup')||{}).checked,
-    arrivalDate: ((document.getElementById('frArrival')||{}).value||'').trim(),
+    // Legacy flat fields (for backward compatibility with old dashboard code)
+    foodPref:   Object.values(functions).map(function(f){return f.foodPref;}).filter(Boolean)[0] || '',
+    needHotel:  stayType === 'host',
+    needPickup: pickupType === 'host',
+    arrivalDate: pickup.date || stay.checkin || '',
+    stay:   stay,
+    pickup: pickup,
+    drop:   drop,
     wishes: ((document.getElementById('frWishes')||{}).value||'').trim(),
     updatedAt: Date.now()
   };
@@ -3904,32 +4271,59 @@ function submitFuncRsvp(guestId, WORKER) {
     if (typeof queueCloudSave==='function') queueCloudSave();
   }
 
-  // Show thank-you screen
+  // Show premium thank-you screen
   var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
   var attendingFuncs = invitedEvents.filter(function(ev){ return functions[ev]&&functions[ev].attending; });
-  var EMOJIS = {'Kankotri':'📮','Ganesh-Grahshanti':'🪔','Mosalu':'🪔','Mehendi':'🌿','Haldi':'💛','Sangeet':'🎶','Marriage':'💍','Reception':'🎊'};
+  var EMOJIS2 = {'Kankotri':'📮','Ganesh-Grahshanti':'🪔','Mosalu':'🪔','Mehendi':'🌿','Haldi':'💛','Sangeet':'🎶','Marriage':'💍','Reception':'🎊'};
+  var foodIcons2 = {'Veg':'🥗','Jain':'🥬','Non-veg':'🍖'};
+  var stayLine = stay.type==='host' ? (stay.checkin&&stay.checkout ? '🏨 '+stay.checkin+' → '+stay.checkout+' (host arranged)' : '🏨 Hotel stay on host') : (stay.type==='own'?'🏠 Own accommodation':'');
+  var locLabel = function(v,other){return v==='airport'?'✈️ Airport':v==='railway'?'🚂 Railway':v==='bus'?'🚌 Bus Stand':other||'📍 '+v;};
+  var pickLine = pickup.type==='host' ? ('🚐 Pickup from '+locLabel(pickup.from,pickup.otherLoc)+(pickup.date?' · '+pickup.date:'')+(pickup.time?' '+pickup.time:'')+(pickup.flightNo?' ('+pickup.flightNo+')':'')) : '';
+  var dropLine = drop.type==='host' ? ('🚐 Drop to '+locLabel(drop.to,drop.otherLoc)+(drop.date?' · '+drop.date:'')+(drop.time?' '+drop.time:'')) : '';
   setTimeout(function(){
-    portal.innerHTML = '<div style="max-width:440px;width:100%;text-align:center;padding-top:50px;margin:0 auto;">'
-      +'<div style="font-size:64px;margin-bottom:16px;">🎉</div>'
-      +'<div style="font-size:24px;font-weight:800;color:#F8D49D;margin-bottom:10px;">Thank You!</div>'
-      +'<div style="font-size:14px;color:rgba(255,255,255,0.8);margin-bottom:20px;">Your RSVP has been recorded. We\'ll see you at the celebrations!</div>'
-      +(attendingFuncs.length>0 ?
-        '<div style="background:rgba(255,255,255,0.1);border-radius:12px;padding:16px;text-align:left;">'
-        +'<div style="font-size:11px;color:rgba(255,255,255,0.5);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">You\'re joining us for</div>'
-        +attendingFuncs.map(function(ev){
-          var f = functions[ev];
-          return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.08);">'
-            +'<span style="font-size:16px;">'+(EMOJIS[ev]||'📅')+'</span>'
-            +'<span style="color:#fff;font-size:13px;font-weight:600;">'+ev+'</span>'
-            +'<span style="margin-left:auto;font-size:12px;color:rgba(255,255,255,0.6);">'+f.adults+' adult'+(f.adults!==1?'s':'')+(f.kids>0?', '+f.kids+' child'+(f.kids!==1?'ren':''):'')+'</span>'
-            +'</div>';
-        }).join('')
+    portal.innerHTML =
+      '<div style="position:relative;z-index:1;max-width:460px;margin:0 auto;padding:40px 20px 60px;text-align:center;font-family:Inter,sans-serif;">'
+      +'<div style="font-size:64px;line-height:1;margin-bottom:14px;filter:drop-shadow(0 0 20px rgba(212,162,76,0.5));">'+(attendingFuncs.length>0?'🎉':'🙏')+'</div>'
+      +'<div style="font-family:\'Cormorant Garamond\',serif;font-size:26px;font-weight:700;color:#F8D49D;margin-bottom:4px;">'+coupleName+'</div>'
+      +'<div style="font-size:11px;color:rgba(255,255,255,0.35);letter-spacing:2px;text-transform:uppercase;margin-bottom:20px;">RSVP Confirmed ✓</div>'
+      +'<div style="background:rgba(212,162,76,0.1);border:1px solid rgba(212,162,76,0.25);border-radius:14px;padding:16px 18px;margin-bottom:16px;text-align:left;">'
+        +'<div style="font-size:14px;color:rgba(255,255,255,0.85);line-height:1.7;">'
+          +(attendingFuncs.length>0
+            ? '🌸 Your RSVP is confirmed! We are overjoyed to celebrate with you. See you at the festivities!'
+            : '🙏 Thank you for letting us know. We will miss you and feel your blessings from afar.')
         +'</div>'
-        :'<div style="font-size:14px;color:rgba(255,255,255,0.6);">We understand — we\'ll miss you and feel your blessings. 🙏</div>')
-      +'<div style="font-size:13px;color:rgba(255,255,255,0.5);margin-top:24px;">With love, '+coupleName+'\'s family 🌸</div>'
-      +'<button onclick="document.getElementById(\'funcRsvpPortal\').remove()" style="margin-top:20px;padding:12px 28px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.3);background:transparent;color:#fff;font-size:14px;font-weight:600;cursor:pointer;">Close</button>'
+      +'</div>'
+      +(attendingFuncs.length>0
+        ? '<div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:14px 16px;margin-bottom:12px;text-align:left;">'
+          +'<div style="font-size:10px;font-weight:800;color:rgba(255,255,255,0.4);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;">📅 Joining for</div>'
+          +attendingFuncs.map(function(ev){
+            var f = functions[ev];
+            var totalKids=(f.kids6||f.kids||0)+(f.kids12||0);
+            var foodStr=f.foodPref?' · '+(foodIcons2[f.foodPref]||'')+' '+f.foodPref:'';
+            return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.07);">'
+              +'<span style="font-size:20px;flex-shrink:0;">'+(EMOJIS2[ev]||'📅')+'</span>'
+              +'<div style="flex:1;">'
+                +'<div style="font-size:13px;font-weight:700;color:#fff;">'+ev+'</div>'
+                +'<div style="font-size:11px;color:rgba(255,255,255,0.5);margin-top:1px;">'+f.adults+' adult'+(f.adults!==1?'s':'')+(totalKids?' · '+totalKids+' child'+(totalKids!==1?'ren':'')+''  :'')+foodStr+'</div>'
+              +'</div>'
+              +'<span style="font-size:11px;background:rgba(76,175,80,0.2);color:#A5D6A7;padding:2px 8px;border-radius:6px;font-weight:700;">✓</span>'
+            +'</div>';
+          }).join('')
+        +'</div>'
+        : '')
+      +((stayLine||pickLine||dropLine)
+        ? '<div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:14px 16px;margin-bottom:12px;text-align:left;">'
+          +'<div style="font-size:10px;font-weight:800;color:rgba(255,255,255,0.4);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;">🏨 Arrangements</div>'
+          +(stayLine?'<div style="font-size:12px;color:rgba(255,255,255,0.7);padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.07);">'+stayLine+'</div>':'')
+          +(pickLine?'<div style="font-size:12px;color:rgba(255,255,255,0.7);padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.07);">'+pickLine+'</div>':'')
+          +(dropLine?'<div style="font-size:12px;color:rgba(255,255,255,0.7);padding:5px 0;">'+dropLine+'</div>':'')
+        +'</div>'
+        : '')
+      +'<div style="font-size:12px;color:rgba(255,255,255,0.3);margin-top:24px;line-height:1.9;">With love &amp; blessings<br><span style="color:rgba(255,255,255,0.5);font-weight:600;">'+coupleName+'\'s family</span> 🌸</div>'
+      +'<div style="width:60px;height:1px;background:linear-gradient(90deg,transparent,#D4A24C,transparent);margin:16px auto;"></div>'
+      +'<button onclick="document.getElementById(\'funcRsvpPortal\').remove()" style="padding:13px 36px;border-radius:30px;border:1.5px solid rgba(212,162,76,0.5);background:rgba(212,162,76,0.08);color:#D4A24C;font-size:14px;font-weight:700;cursor:pointer;letter-spacing:0.3px;">Close ✕</button>'
       +'</div>';
-  }, 400);
+  }, 300);
 }
 
 function handleFuncRsvpUrlParam() {
@@ -13978,39 +14372,40 @@ function runGlobalSearch(q, gsInput, gsResults){
 
   <!-- RSVP TRACKER VIEW -->
   <div class="mob-view" id="mobVRsvp">
-    <div class="mob-sec-head" style="background:linear-gradient(135deg,#0D3B26,#1B5E20);">
-      <div class="mob-sec-title" style="color:#A5D6A7;">📲 RSVP Tracker</div>
-      <div class="mob-sec-sub" style="color:#81C784;">WhatsApp invitations & responses</div>
-      <div class="mob-sec-badges" id="mobRsvpBadges"></div>
-      <div style="display:flex;gap:8px;margin-top:8px;">
-        <button onclick="printRsvpTracker()" style="flex:1;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);color:#fff;padding:7px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">🖨 Print</button>
-        <button onclick="exportRsvpExcel()" style="flex:1;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);color:#fff;padding:7px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">📊 Excel</button>
-        <button onclick="bulkMarkWaSent()" style="flex:1;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);color:#fff;padding:7px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">📲 Mark All Sent</button>
+    <!-- Compact header with inline stat badges -->
+    <div class="mob-sec-head" style="background:linear-gradient(135deg,#0D3B26,#1B5E20);padding:10px 14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div>
+          <div class="mob-sec-title" style="color:#A5D6A7;font-size:14px;">📲 RSVP Tracker</div>
+          <div class="mob-sec-badges" id="mobRsvpBadges" style="margin-top:3px;"></div>
+        </div>
+        <div style="display:flex;gap:5px;flex-shrink:0;">
+          <button onclick="exportRsvpExcel()" style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);color:#fff;padding:5px 8px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;">📊</button>
+          <button onclick="bulkMarkWaSent()" style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);color:#fff;padding:5px 8px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;">📲✓</button>
+        </div>
+      </div>
+      <!-- Compact progress bar -->
+      <div style="margin-top:7px;display:flex;align-items:center;gap:8px;">
+        <div style="flex:1;background:rgba(255,255,255,0.2);border-radius:6px;height:6px;overflow:hidden;">
+          <div id="mobRsvpBar" style="background:linear-gradient(90deg,#A5D6A7,#66BB6A);height:100%;width:0%;transition:width 0.4s;"></div>
+        </div>
+        <span id="mobRsvpPct" style="font-size:11px;color:#A5D6A7;font-weight:700;white-space:nowrap;">0% responded</span>
       </div>
     </div>
-    <!-- Stats tiles -->
-    <div id="mobRsvpStats" style="display:flex;gap:8px;flex-wrap:wrap;padding:12px 12px 0;"></div>
-    <!-- Progress bar -->
-    <div style="padding:8px 12px 0;">
-      <div style="display:flex;justify-content:space-between;font-size:11px;color:#555;margin-bottom:3px;">
-        <span>Response Rate (of WA sent)</span><span id="mobRsvpPct">0%</span>
-      </div>
-      <div style="background:#C8E6C9;border-radius:8px;height:8px;overflow:hidden;">
-        <div id="mobRsvpBar" style="background:linear-gradient(90deg,#2E7D32,#66BB6A);height:100%;width:0%;transition:width 0.4s;"></div>
-      </div>
-    </div>
+    <!-- Compact stats row (single scrollable row, no wrapping) -->
+    <div id="mobRsvpStats" style="display:flex;gap:6px;padding:8px 10px;overflow-x:auto;-webkit-overflow-scrolling:touch;flex-shrink:0;"></div>
     <!-- Filter chips -->
-    <div style="display:flex;gap:6px;padding:10px 12px;overflow-x:auto;">
-      <button class="mob-rsvp-chip active-chip" onclick="setMobRsvpFilter('all',this)" style="white-space:nowrap;padding:5px 12px;border-radius:20px;border:1px solid #2E7D32;background:#2E7D32;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">All</button>
-      <button class="mob-rsvp-chip" onclick="setMobRsvpFilter('sent',this)" style="white-space:nowrap;padding:5px 12px;border-radius:20px;border:1px solid #1565C0;background:#fff;color:#1565C0;font-size:11px;font-weight:700;cursor:pointer;">📲 Sent</button>
-      <button class="mob-rsvp-chip" onclick="setMobRsvpFilter('confirmed',this)" style="white-space:nowrap;padding:5px 12px;border-radius:20px;border:1px solid #2E7D32;background:#fff;color:#2E7D32;font-size:11px;font-weight:700;cursor:pointer;">✅ Confirmed</button>
-      <button class="mob-rsvp-chip" onclick="setMobRsvpFilter('declined',this)" style="white-space:nowrap;padding:5px 12px;border-radius:20px;border:1px solid #C62828;background:#fff;color:#C62828;font-size:11px;font-weight:700;cursor:pointer;">❌ Declined</button>
-      <button class="mob-rsvp-chip" onclick="setMobRsvpFilter('maybe',this)" style="white-space:nowrap;padding:5px 12px;border-radius:20px;border:1px solid #856404;background:#fff;color:#856404;font-size:11px;font-weight:700;cursor:pointer;">🤔 Maybe</button>
-      <button class="mob-rsvp-chip" onclick="setMobRsvpFilter('noreply',this)" style="white-space:nowrap;padding:5px 12px;border-radius:20px;border:1px solid #EF5350;background:#fff;color:#EF5350;font-size:11px;font-weight:700;cursor:pointer;">⏳ No Reply</button>
-      <button class="mob-rsvp-chip" onclick="setMobRsvpFilter('notsent',this)" style="white-space:nowrap;padding:5px 12px;border-radius:20px;border:1px solid #9E9E9E;background:#fff;color:#9E9E9E;font-size:11px;font-weight:700;cursor:pointer;">📵 Not Sent</button>
+    <div style="display:flex;gap:5px;padding:4px 10px 8px;overflow-x:auto;-webkit-overflow-scrolling:touch;flex-shrink:0;">
+      <button class="mob-rsvp-chip active-chip" onclick="setMobRsvpFilter('all',this)" style="white-space:nowrap;padding:4px 10px;border-radius:16px;border:1px solid #2E7D32;background:#2E7D32;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">All</button>
+      <button class="mob-rsvp-chip" onclick="setMobRsvpFilter('sent',this)" style="white-space:nowrap;padding:4px 10px;border-radius:16px;border:1px solid #1565C0;background:#fff;color:#1565C0;font-size:11px;font-weight:700;cursor:pointer;">📲 Sent</button>
+      <button class="mob-rsvp-chip" onclick="setMobRsvpFilter('confirmed',this)" style="white-space:nowrap;padding:4px 10px;border-radius:16px;border:1px solid #2E7D32;background:#fff;color:#2E7D32;font-size:11px;font-weight:700;cursor:pointer;">✅ Confirmed</button>
+      <button class="mob-rsvp-chip" onclick="setMobRsvpFilter('declined',this)" style="white-space:nowrap;padding:4px 10px;border-radius:16px;border:1px solid #C62828;background:#fff;color:#C62828;font-size:11px;font-weight:700;cursor:pointer;">❌ Declined</button>
+      <button class="mob-rsvp-chip" onclick="setMobRsvpFilter('maybe',this)" style="white-space:nowrap;padding:4px 10px;border-radius:16px;border:1px solid #856404;background:#fff;color:#856404;font-size:11px;font-weight:700;cursor:pointer;">🤔 Maybe</button>
+      <button class="mob-rsvp-chip" onclick="setMobRsvpFilter('noreply',this)" style="white-space:nowrap;padding:4px 10px;border-radius:16px;border:1px solid #EF5350;background:#fff;color:#EF5350;font-size:11px;font-weight:700;cursor:pointer;">⏳ No Reply</button>
+      <button class="mob-rsvp-chip" onclick="setMobRsvpFilter('notsent',this)" style="white-space:nowrap;padding:4px 10px;border-radius:16px;border:1px solid #9E9E9E;background:#fff;color:#9E9E9E;font-size:11px;font-weight:700;cursor:pointer;">📵 Not Sent</button>
     </div>
     <!-- Search -->
-    <div class="mob-srch"><input id="mobRsvpSearch" placeholder="Search guest name or phone…" oninput="mobRenderRsvpList()" onkeyup="mobRenderRsvpList()" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="mob-srch" style="padding:0 10px 6px;"><input id="mobRsvpSearch" placeholder="🔍 Search guest name or phone…" oninput="mobRenderRsvpList()" onkeyup="mobRenderRsvpList()" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="width:100%;box-sizing:border-box;padding:8px 12px;border-radius:20px;border:1.5px solid #ccc;font-size:13px;outline:none;"></div>
     <!-- Guest RSVP cards -->
     <div id="mobRsvpList" style="padding:0 10px 80px;"></div>
   </div>
@@ -14576,7 +14971,15 @@ function mobStartCountdown(){
     }
   }
   var wrap=document.getElementById('mobCdWrap'); if(!wrap) return;
-  if(!target){wrap.classList.add('hidden');return;}
+  if(!target){
+    // Retry once after 2s in case branding/timeline not yet loaded
+    setTimeout(function(){
+      var tl2=getTimeline(); var t2=null,n2='Marriage';
+      for(var i=0;i<order.length;i++){var t=tl2[order[i]];if(t&&t.date){var d=new Date(t.date);d.setHours(20,0,0,0);if(d>new Date()){t2=d;n2=order[i];break;}}}
+      if(t2){wrap.classList.remove('hidden');}
+    }, 2000);
+    wrap.classList.add('hidden');return;
+  }
   wrap.classList.remove('hidden');
   document.getElementById('mobCdEvent').textContent=name;
   if(_mobCdInterval) clearInterval(_mobCdInterval);
@@ -15866,17 +16269,18 @@ function mobRenderRsvpStats() {
   if (statsEl) {
     var tiles = [
       {icon:'👥', val:total, lbl:'Total', bg:'#E3F2FD', color:'#1565C0'},
-      {icon:'📲', val:sent, lbl:'WA Sent', bg:'#E8EAF6', color:'#283593'},
+      {icon:'📲', val:sent, lbl:'Sent', bg:'#E8EAF6', color:'#283593'},
       {icon:'✅', val:confirmed, lbl:'Confirmed', bg:'#E8F5E9', color:'#2E7D32'},
       {icon:'❌', val:declined, lbl:'Declined', bg:'#FFEBEE', color:'#C62828'},
       {icon:'🤔', val:maybe, lbl:'Maybe', bg:'#FFFDE7', color:'#856404'},
       {icon:'⏳', val:noReply, lbl:'No Reply', bg:'#FFF3E0', color:'#E65100'},
     ];
+    // Compact single-row tiles (no wrapping) so guest list is visible without scrolling
     statsEl.innerHTML = tiles.map(function(t){
-      return '<div style="flex:1;min-width:80px;background:'+t.bg+';border-radius:10px;padding:10px 6px;text-align:center;">'
-        +'<div style="font-size:18px;">'+t.icon+'</div>'
-        +'<div style="font-size:18px;font-weight:800;color:'+t.color+';">'+t.val+'</div>'
-        +'<div style="font-size:10px;color:#555;">'+t.lbl+'</div>'
+      return '<div style="flex-shrink:0;min-width:62px;background:'+t.bg+';border-radius:8px;padding:6px 4px;text-align:center;">'
+        +'<div style="font-size:14px;line-height:1.2;">'+t.icon+'</div>'
+        +'<div style="font-size:17px;font-weight:800;color:'+t.color+';line-height:1.1;">'+t.val+'</div>'
+        +'<div style="font-size:9px;color:#555;margin-top:1px;">'+t.lbl+'</div>'
         +'</div>';
     }).join('');
   }
