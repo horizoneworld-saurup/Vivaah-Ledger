@@ -4928,8 +4928,17 @@ function renderFuncRsvpDashboard() {
     if (guestsNeedPickup.length > 0) {
       var totalPickupPax = guestsNeedPickup.reduce(function(sum,g){
         var fr=g.funcRsvp||{}; var mx=0;
-        Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0)+Number(f.kids6||0));});
-        if(mx===0 && (fr.confirmedAdults||g.confirmedAdults)) mx=Number(fr.confirmedAdults||g.confirmedAdults||0)+Number(fr.confirmedKids6||0);
+        // Use per-function RSVP data if available (guest clicked WhatsApp link)
+        Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0));});
+        // Fallback: use g.events (guest list invitation counts) — max adults+kids across invited functions
+        if(mx===0 && g.events) {
+          Object.values(g.events).forEach(function(ev){
+            var evPax = Number(ev.adults||0)+Number(ev.kids||0)+Number(ev.ladies||0);
+            if(evPax>mx) mx=evPax;
+          });
+        }
+        // Last resort: confirmedAdults from call log
+        if(mx===0 && (fr.confirmedAdults||g.confirmedAdults)) mx=Number(fr.confirmedAdults||g.confirmedAdults||0);
         return sum+mx;
       }, 0);
       var estCars = Math.ceil(totalPickupPax / 6);
@@ -4948,6 +4957,7 @@ function renderFuncRsvpDashboard() {
         +guestsNeedPickup.map(function(g){
           var fr = g.funcRsvp||{};
           var mx=0; Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0));});
+          if(mx===0 && g.events){Object.values(g.events).forEach(function(ev){var p=Number(ev.adults||0)+Number(ev.kids||0)+Number(ev.ladies||0);if(p>mx)mx=p;});}
           var ar = fr.arrivalDate ? ' (arr: '+fr.arrivalDate+')' : '';
           return '<div>• '+escHtml(g.name||'')+(mx?' — '+mx+' pax':'')+(g.needsPickup&&!fr.needPickup?' <span style="color:#888;">(manual)</span>':'')+ar+'</div>';
         }).join('')
@@ -4972,7 +4982,13 @@ function renderFuncRsvpDashboard() {
     var estRooms2 = Math.ceil(totalAdultsH2 / 2) + (totalKidsH2 > 2 ? Math.ceil(totalKidsH2 / 3) : 0);
     var totalPickupPax2 = guestsNeedPickup.reduce(function(sum,g){
       var fr=g.funcRsvp||{}; var mx=0;
-      Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0)+Number(f.kids6||0));});
+      Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0));});
+      if(mx===0 && g.events) {
+        Object.values(g.events).forEach(function(ev){
+          var evPax=Number(ev.adults||0)+Number(ev.kids||0)+Number(ev.ladies||0);
+          if(evPax>mx) mx=evPax;
+        });
+      }
       if(mx===0 && (fr.confirmedAdults||g.confirmedAdults)) mx=Number(fr.confirmedAdults||g.confirmedAdults||0);
       return sum+mx;
     }, 0);
@@ -17053,7 +17069,7 @@ function renderRsvpList() {
       +'<td style="padding:8px 10px;text-align:center;min-width:140px;">'
         +(g.funcRsvp && g.funcRsvp.functions
           ? '<div style="font-size:10px;color:#6A1B9A;font-weight:700;margin-bottom:2px;">✅ Received</div>'
-            +'<div style="font-size:10px;color:#555;margin-bottom:3px;">'+Object.entries(g.funcRsvp.functions).filter(function(kv){return kv[1].attending;}).map(function(kv){return kv[0].split('-')[0]+':'+(kv[1].adults||0);}).join(', ')+'</div>'
+            +'<div style="font-size:10px;color:#555;margin-bottom:3px;">'+Object.entries(g.funcRsvp.functions).filter(function(kv){return kv[1].attending;}).map(function(kv){var k=Number(kv[1].kids||0);return kv[0].split('-')[0]+':'+(kv[1].adults||0)+(k>0?'+'+k+'k':'');}).join(', ')+'</div>'
           : '<div style="font-size:11px;color:#aaa;margin-bottom:3px;">No link response yet</div>')
         // Manual hotel/pickup override (admin can tick for verbal confirmations)
         +'<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:3px;">'
