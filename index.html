@@ -17485,16 +17485,13 @@ window.renderRsvpTracker = function() {
   }
 };
 
-// ── Scroll-to-top / bottom navigation ─────────────────────────────────────
+// ── Smart anchor scroll navigation ────────────────────────────────────────
 (function(){
   var nav = document.getElementById('scrollNav');
   if (!nav) return;
 
-  // Sections where the buttons should show (mobile view IDs + desktop section header IDs)
-  var MOB_VIEWS  = ['mobVGuest','mobVRsvp','mobVVendor','mobVKankotri','mobVBudget','mobVReminder','mobVTimeline','mobVNotes','mobVCatering','mobVEventplanner'];
-  var DESK_SECS  = ['budgetSectionHeader','timelineSectionHeader','reminderSectionHeader','notesSectionHeader','cateringSectionHeader','guestSectionHeader','rsvpSectionHeader','kankotriSectionHeader','vendorSectionHeader','epSectionHeader'];
+  var MOB_VIEWS = ['mobVGuest','mobVRsvp','mobVVendor','mobVKankotri','mobVBudget','mobVReminder','mobVTimeline','mobVNotes','mobVCatering','mobVEventplanner','mobVThankyou'];
 
-  // Map header IDs → body IDs (for sections that don't follow the SectionHeader→SecBody pattern)
   var DESK_BODY_MAP = {
     'budgetSectionHeader':   'budgetSectionBody',
     'timelineSectionHeader': 'timelineSecBody',
@@ -17508,21 +17505,41 @@ window.renderRsvpTracker = function() {
     'epSectionHeader':       'epSecBody'
   };
 
-  // Which scrollable element to use right now
+  // Desktop anchors per section body — ordered top-to-bottom as they appear on page
+  var DESK_ANCHORS = {
+    'rsvpSecBody':       ['rsvpSectionHeader','rsvpStatsRow','rsvpTableBody','tyBulkBar','thankYouNotesList'],
+    'guestSecBody':      ['guestSectionHeader','guestSecBody'],
+    'budgetSectionBody': ['budgetSectionHeader','budgetSectionBody'],
+    'cateringSecBody':   ['cateringSectionHeader','cateringSecBody'],
+    'vendorSecBody':     ['vendorSectionHeader','vendorSecBody'],
+    'kankotriSecBody':   ['kankotriSectionHeader','kankotriSecBody'],
+    'timelineSecBody':   ['timelineSectionHeader','timelineSecBody'],
+    'reminderSecBody':   ['reminderSectionHeader','reminderSecBody'],
+    'notesSecBody':      ['notesSectionHeader','notesSecBody'],
+    'epSecBody':         ['epSectionHeader','epSecBody']
+  };
+
+  // Mobile anchors per view — ordered top-to-bottom
+  var MOB_ANCHORS = {
+    'mobVRsvp':          ['mobVRsvp','mobTyFilterBar','mobTyList'],
+    'mobVThankyou':      ['mobVThankyou','mobTyList'],
+    'mobVGuest':         ['mobVGuest'],
+    'mobVBudget':        ['mobVBudget'],
+    'mobVCatering':      ['mobVCatering'],
+    'mobVVendor':        ['mobVVendor'],
+    'mobVKankotri':      ['mobVKankotri'],
+    'mobVTimeline':      ['mobVTimeline'],
+    'mobVReminder':      ['mobVReminder'],
+    'mobVNotes':         ['mobVNotes'],
+    'mobVEventplanner':  ['mobVEventplanner']
+  };
+
   function activeScroller() {
-    // Mobile: the active mob-view div
     var mobActive = document.querySelector('.mob-view.active');
     if (mobActive && MOB_VIEWS.indexOf(mobActive.id) !== -1) return mobActive;
-    // Desktop: check if a relevant section is expanded and visible on page
-    for (var i = 0; i < DESK_SECS.length; i++) {
-      var hdr = document.getElementById(DESK_SECS[i]);
-      if (hdr) {
-        var bodyId = DESK_BODY_MAP[DESK_SECS[i]] || DESK_SECS[i].replace('SectionHeader','SecBody');
-        var body   = document.getElementById(bodyId);
-        if (body && body.style.display !== 'none' && body.offsetHeight > 0) {
-          return window; // desktop uses window scroll
-        }
-      }
+    for (var hid in DESK_BODY_MAP) {
+      var body = document.getElementById(DESK_BODY_MAP[hid]);
+      if (body && body.style.display !== 'none' && body.offsetHeight > 0) return window;
     }
     return null;
   }
@@ -17530,35 +17547,127 @@ window.renderRsvpTracker = function() {
   function getScrollPos(el) {
     return el === window ? (window.scrollY || document.documentElement.scrollTop) : el.scrollTop;
   }
-
   function getScrollHeight(el) {
     if (el === window) return document.documentElement.scrollHeight - window.innerHeight;
     return el.scrollHeight - el.clientHeight;
   }
 
+  // Offset of element relative to its scrollable container
+  function offsetInContainer(el, container) {
+    if (container === window) return el.getBoundingClientRect().top + window.scrollY - 60;
+    var cRect = container.getBoundingClientRect();
+    var eRect = el.getBoundingClientRect();
+    return container.scrollTop + (eRect.top - cRect.top) - 8;
+  }
+
+  // Build sorted list of anchor offsets for the current context
+  function getAnchors(scroller) {
+    var anchorIds = [];
+    if (scroller !== window) {
+      anchorIds = (MOB_ANCHORS[scroller.id] || [scroller.id]).slice();
+    } else {
+      for (var hid in DESK_BODY_MAP) {
+        var bodyId = DESK_BODY_MAP[hid];
+        var body = document.getElementById(bodyId);
+        if (body && body.style.display !== 'none' && body.offsetHeight > 0) {
+          anchorIds = (DESK_ANCHORS[bodyId] || [hid, bodyId]).slice();
+          break;
+        }
+      }
+    }
+    var anchors = [];
+    anchorIds.forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el && el.offsetHeight > 0) {
+        var off = Math.max(0, offsetInContainer(el, scroller));
+        anchors.push({ id: id, offset: Math.round(off) });
+      }
+    });
+    anchors.sort(function(a,b){ return a.offset - b.offset; });
+    // Deduplicate anchors within 60px of each other
+    var deduped = [];
+    anchors.forEach(function(a) {
+      if (!deduped.length || a.offset - deduped[deduped.length-1].offset > 60) deduped.push(a);
+    });
+    return deduped;
+  }
+
   function updateVisibility() {
     var el = activeScroller();
     if (!el) { nav.classList.remove('visible'); return; }
-    var pos = getScrollPos(el);
-    if (pos > 80) nav.classList.add('visible');
-    else          nav.classList.remove('visible');
+    if (getScrollHeight(el) > 100) nav.classList.add('visible');
+    else                           nav.classList.remove('visible');
   }
 
   window.scrollNavGo = function(dir) {
-    var el = activeScroller();
-    if (!el) return;
-    var target = dir === 'top' ? 0 : getScrollHeight(el);
-    if (el === window) window.scrollTo({top: target, behavior:'smooth'});
-    else               el.scrollTo({top: target, behavior:'smooth'});
+    var scroller = activeScroller();
+    if (!scroller) return;
+    var pos  = getScrollPos(scroller);
+    var maxH = getScrollHeight(scroller);
+    var anchors = getAnchors(scroller);
+    var target = null;
+    var THRESHOLD = 80; // must have scrolled this far past an anchor to treat it as "passed"
+
+    if (dir === 'top') {
+      for (var i = anchors.length - 1; i >= 0; i--) {
+        if (anchors[i].offset < pos - THRESHOLD) { target = anchors[i].offset; break; }
+      }
+      if (target === null) target = 0;
+    } else {
+      for (var j = 0; j < anchors.length; j++) {
+        if (anchors[j].offset > pos + THRESHOLD) { target = anchors[j].offset; break; }
+      }
+      if (target === null) target = maxH;
+    }
+
+    if (scroller === window) window.scrollTo({top: target, behavior:'smooth'});
+    else                     scroller.scrollTo({top: target, behavior:'smooth'});
+
+    // Brief toast showing where we jumped
+    _scrollToast(dir, target, anchors, maxH);
   };
 
-  // Listen on window (desktop) and all mob-views (mobile)
+  // Small toast label
+  var _toastEl = null;
+  var ANCHOR_NAMES = {
+    'rsvpSectionHeader':'RSVP Tracker','rsvpStatsRow':'RSVP Stats','rsvpTableBody':'Guest Table',
+    'tyBulkBar':'Thank You Notes','thankYouNotesList':'Thank You Notes',
+    'mobTyFilterBar':'Thank You Notes','mobTyList':'Thank You Notes',
+    'guestSectionHeader':'Guest List','budgetSectionHeader':'Budget',
+    'cateringSectionHeader':'Catering','vendorSectionHeader':'Vendors',
+    'kankotriSectionHeader':'Kankotri','timelineSectionHeader':'Timeline',
+    'reminderSectionHeader':'Reminders','notesSectionHeader':'Notes',
+    'epSectionHeader':'Event Planner'
+  };
+  function _scrollToast(dir, target, anchors, maxH) {
+    var label = '';
+    if (target <= 10) label = '⬆ Top';
+    else if (target >= maxH - 10) label = '⬇ Bottom';
+    else {
+      for (var i = 0; i < anchors.length; i++) {
+        if (Math.abs(anchors[i].offset - target) < 10) {
+          label = (dir==='top'?'⬆ ':'⬇ ') + (ANCHOR_NAMES[anchors[i].id] || anchors[i].id);
+          break;
+        }
+      }
+    }
+    if (!label) return;
+    if (!_toastEl) {
+      _toastEl = document.createElement('div');
+      _toastEl.style.cssText = 'position:fixed;bottom:110px;right:16px;background:rgba(0,0,0,0.65);color:#fff;font-size:11px;font-weight:700;padding:5px 11px;border-radius:20px;pointer-events:none;opacity:0;transition:opacity 0.2s;z-index:9999;';
+      document.body.appendChild(_toastEl);
+    }
+    _toastEl.textContent = label;
+    _toastEl.style.opacity = '1';
+    clearTimeout(_toastEl._timer);
+    _toastEl._timer = setTimeout(function(){ _toastEl.style.opacity = '0'; }, 1400);
+  }
+
   window.addEventListener('scroll', updateVisibility, {passive:true});
   document.querySelectorAll('.mob-view').forEach(function(v){
     v.addEventListener('scroll', updateVisibility, {passive:true});
   });
 
-  // Re-check when tabs switch (mob view changes)
   var origMobShowSec = window.mobShowSec;
   window.mobShowSec = function(sec) {
     if (typeof origMobShowSec === 'function') origMobShowSec(sec);
