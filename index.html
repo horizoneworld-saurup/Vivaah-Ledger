@@ -1509,6 +1509,228 @@
 </head>
 <body>
 
+<!-- ========== SAAS AUTH SCREEN ========== -->
+<div id="saasAuthOverlay" style="
+  position:fixed;inset:0;z-index:99999;
+  background:linear-gradient(135deg,#1a0a2e 0%,#3E0F1C 50%,#1a0808 100%);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  font-family:'Inter',sans-serif;
+">
+  <div style="width:100%;max-width:400px;">
+    <!-- Logo -->
+    <div style="text-align:center;margin-bottom:28px;">
+      <svg viewBox="0 0 48 48" fill="none" style="width:52px;height:52px;margin:0 auto 12px;display:block;">
+        <circle cx="24" cy="24" r="22" stroke="#D4A24C" stroke-width="1.5"/>
+        <path d="M24 8 C30 14, 30 20, 24 24 C18 20, 18 14, 24 8 Z" fill="#5C1A2B"/>
+        <path d="M24 24 C30 28, 30 34, 24 40 C18 34, 18 28, 24 24 Z" fill="#D4A24C"/>
+      </svg>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:#D4A24C;letter-spacing:0.02em;">Vivaah Ledger</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.45);letter-spacing:0.1em;text-transform:uppercase;margin-top:4px;">Wedding Planning Suite</div>
+    </div>
+
+    <!-- Card -->
+    <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(212,162,76,0.2);border-radius:16px;padding:28px 24px;">
+
+      <!-- Tabs -->
+      <div style="display:flex;border-radius:8px;overflow:hidden;margin-bottom:24px;border:1px solid rgba(255,255,255,0.1);">
+        <button id="saasTabLogin" onclick="saasShowTab('login')" style="flex:1;padding:9px;font-size:13px;font-weight:600;border:none;cursor:pointer;background:rgba(212,162,76,0.2);color:#D4A24C;transition:all .2s;">Sign In</button>
+        <button id="saasTabSignup" onclick="saasShowTab('signup')" style="flex:1;padding:9px;font-size:13px;font-weight:600;border:none;cursor:pointer;background:transparent;color:rgba(255,255,255,0.4);transition:all .2s;">New Account</button>
+      </div>
+
+      <!-- Login form -->
+      <div id="saasLoginForm">
+        <div style="margin-bottom:14px;">
+          <label style="display:block;font-size:11px;font-weight:600;color:rgba(255,255,255,0.5);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;">Email</label>
+          <input id="saasLoginEmail" type="email" placeholder="your@email.com" style="width:100%;background:rgba(0,0,0,0.3);border:1.5px solid rgba(255,255,255,0.1);border-radius:8px;padding:11px 14px;color:#fff;font-size:14px;outline:none;" onfocus="this.style.borderColor='rgba(212,162,76,0.5)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" onkeydown="if(event.key==='Enter')saasDoLogin()">
+        </div>
+        <div style="margin-bottom:20px;">
+          <label style="display:block;font-size:11px;font-weight:600;color:rgba(255,255,255,0.5);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;">Password</label>
+          <input id="saasLoginPwd" type="password" placeholder="Enter password" style="width:100%;background:rgba(0,0,0,0.3);border:1.5px solid rgba(255,255,255,0.1);border-radius:8px;padding:11px 14px;color:#fff;font-size:14px;outline:none;" onfocus="this.style.borderColor='rgba(212,162,76,0.5)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" onkeydown="if(event.key==='Enter')saasDoLogin()">
+        </div>
+        <button onclick="saasDoLogin()" id="saasLoginBtn" style="width:100%;padding:13px;border-radius:10px;border:none;background:linear-gradient(135deg,#D4A24C,#B5562F);color:#fff;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:0.03em;">Sign In →</button>
+        <div id="saasLoginErr" style="color:#ff7070;font-size:13px;margin-top:12px;text-align:center;min-height:18px;"></div>
+      </div>
+
+      <!-- Signup form -->
+      <div id="saasSignupForm" style="display:none;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+          <div>
+            <label style="display:block;font-size:11px;font-weight:600;color:rgba(255,255,255,0.5);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;">Your Name</label>
+            <input id="saasSignupName" type="text" placeholder="Bride / Planner name" style="width:100%;background:rgba(0,0,0,0.3);border:1.5px solid rgba(255,255,255,0.1);border-radius:8px;padding:11px 12px;color:#fff;font-size:13px;outline:none;" onfocus="this.style.borderColor='rgba(212,162,76,0.5)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;font-weight:600;color:rgba(255,255,255,0.5);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;">Partner Name</label>
+            <input id="saasSignupPartner" type="text" placeholder="Groom / Partner name" style="width:100%;background:rgba(0,0,0,0.3);border:1.5px solid rgba(255,255,255,0.1);border-radius:8px;padding:11px 12px;color:#fff;font-size:13px;outline:none;" onfocus="this.style.borderColor='rgba(212,162,76,0.5)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
+          </div>
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="display:block;font-size:11px;font-weight:600;color:rgba(255,255,255,0.5);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;">Email</label>
+          <input id="saasSignupEmail" type="email" placeholder="your@email.com" style="width:100%;background:rgba(0,0,0,0.3);border:1.5px solid rgba(255,255,255,0.1);border-radius:8px;padding:11px 14px;color:#fff;font-size:14px;outline:none;" onfocus="this.style.borderColor='rgba(212,162,76,0.5)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="display:block;font-size:11px;font-weight:600;color:rgba(255,255,255,0.5);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;">Phone</label>
+          <input id="saasSignupPhone" type="tel" placeholder="+91 98765 43210" style="width:100%;background:rgba(0,0,0,0.3);border:1.5px solid rgba(255,255,255,0.1);border-radius:8px;padding:11px 14px;color:#fff;font-size:14px;outline:none;" onfocus="this.style.borderColor='rgba(212,162,76,0.5)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="display:block;font-size:11px;font-weight:600;color:rgba(255,255,255,0.5);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;">Password</label>
+          <input id="saasSignupPwd" type="password" placeholder="Choose a password (min 6 chars)" style="width:100%;background:rgba(0,0,0,0.3);border:1.5px solid rgba(255,255,255,0.1);border-radius:8px;padding:11px 14px;color:#fff;font-size:14px;outline:none;" onfocus="this.style.borderColor='rgba(212,162,76,0.5)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
+        </div>
+        <div style="margin-bottom:20px;">
+          <label style="display:block;font-size:11px;font-weight:600;color:rgba(255,255,255,0.5);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;">Wedding Date</label>
+          <input id="saasSignupDate" type="date" style="width:100%;background:rgba(0,0,0,0.3);border:1.5px solid rgba(255,255,255,0.1);border-radius:8px;padding:11px 14px;color:#fff;font-size:14px;outline:none;" onfocus="this.style.borderColor='rgba(212,162,76,0.5)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
+        </div>
+        <button onclick="saasDoSignup()" id="saasSignupBtn" style="width:100%;padding:13px;border-radius:10px;border:none;background:linear-gradient(135deg,#D4A24C,#B5562F);color:#fff;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:0.03em;">Start Free Trial →</button>
+        <div id="saasSignupErr" style="color:#ff7070;font-size:13px;margin-top:12px;text-align:center;min-height:18px;"></div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.3);text-align:center;margin-top:12px;line-height:1.5;">7-day free trial · No credit card required<br>Activation by admin after payment</div>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:16px;font-size:11px;color:rgba(255,255,255,0.25);">
+      Need help? WhatsApp <a href="https://wa.me/919913888611" style="color:rgba(212,162,76,0.6);text-decoration:none;">+91 99138 88611</a>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SUBSCRIPTION EXPIRED SCREEN ========== -->
+<div id="saasExpiredOverlay" style="
+  position:fixed;inset:0;z-index:99998;display:none;
+  background:linear-gradient(135deg,#1a0a2e 0%,#3E0F1C 50%,#1a0808 100%);
+  align-items:center;justify-content:center;padding:20px;
+  font-family:'Inter',sans-serif;
+">
+  <div style="text-align:center;max-width:340px;">
+    <div style="font-size:56px;margin-bottom:16px;">🔒</div>
+    <div style="font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;color:#D4A24C;margin-bottom:8px;">Subscription Expired</div>
+    <div style="font-size:14px;color:rgba(255,255,255,0.55);line-height:1.6;margin-bottom:28px;">Your Vivaah Ledger access has expired. Please renew to continue planning your wedding.</div>
+    <a href="https://wa.me/919913888611?text=Hi%2C%20I%20want%20to%20renew%20my%20Vivaah%20Ledger%20subscription" target="_blank" style="display:inline-block;padding:14px 32px;border-radius:30px;background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;font-size:15px;font-weight:700;text-decoration:none;letter-spacing:0.03em;">
+      💬 Renew on WhatsApp
+    </a>
+    <div style="margin-top:20px;">
+      <button onclick="saasDoLogout()" style="background:transparent;border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.4);padding:8px 20px;border-radius:20px;font-size:12px;cursor:pointer;">Sign Out</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// SAAS AUTH — runs before the rest of the app
+// ═══════════════════════════════════════════════════════════
+const SAAS_WORKER = 'https://vivaah-saas.rms-d21.workers.dev';
+const SAAS_TOKEN_KEY = 'vivaah_saas_token';
+const SAAS_EMAIL_KEY = 'vivaah_saas_email';
+
+function saasShowTab(tab) {
+  const isLogin = tab === 'login';
+  document.getElementById('saasLoginForm').style.display = isLogin ? '' : 'none';
+  document.getElementById('saasSignupForm').style.display = isLogin ? 'none' : '';
+  document.getElementById('saasTabLogin').style.background = isLogin ? 'rgba(212,162,76,0.2)' : 'transparent';
+  document.getElementById('saasTabLogin').style.color = isLogin ? '#D4A24C' : 'rgba(255,255,255,0.4)';
+  document.getElementById('saasTabSignup').style.background = isLogin ? 'transparent' : 'rgba(212,162,76,0.2)';
+  document.getElementById('saasTabSignup').style.color = isLogin ? 'rgba(255,255,255,0.4)' : '#D4A24C';
+}
+
+async function saasDoLogin() {
+  const email = document.getElementById('saasLoginEmail').value.trim();
+  const pwd   = document.getElementById('saasLoginPwd').value;
+  const errEl = document.getElementById('saasLoginErr');
+  const btn   = document.getElementById('saasLoginBtn');
+  errEl.textContent = '';
+  if (!email || !pwd) { errEl.textContent = 'Email and password required'; return; }
+  btn.textContent = 'Signing in…'; btn.disabled = true;
+  try {
+    const res  = await fetch(SAAS_WORKER + '/login', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({email, password: pwd})
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      errEl.textContent = data.error || 'Login failed';
+    } else if (data.subscription && !data.subscription.ok) {
+      // Subscription expired/blocked
+      sessionStorage.setItem(SAAS_TOKEN_KEY, data.token);
+      sessionStorage.setItem(SAAS_EMAIL_KEY, email);
+      document.getElementById('saasAuthOverlay').style.display = 'none';
+      document.getElementById('saasExpiredOverlay').style.display = 'flex';
+    } else {
+      sessionStorage.setItem(SAAS_TOKEN_KEY, data.token);
+      sessionStorage.setItem(SAAS_EMAIL_KEY, email);
+      saasEnterApp();
+    }
+  } catch(e) {
+    errEl.textContent = 'Could not connect. Check your internet.';
+  }
+  btn.textContent = 'Sign In →'; btn.disabled = false;
+}
+
+async function saasDoSignup() {
+  const name    = document.getElementById('saasSignupName').value.trim();
+  const partner = document.getElementById('saasSignupPartner').value.trim();
+  const email   = document.getElementById('saasSignupEmail').value.trim();
+  const phone   = document.getElementById('saasSignupPhone').value.trim();
+  const pwd     = document.getElementById('saasSignupPwd').value;
+  const date    = document.getElementById('saasSignupDate').value;
+  const errEl   = document.getElementById('saasSignupErr');
+  const btn     = document.getElementById('saasSignupBtn');
+  errEl.textContent = '';
+  if (!name || !email || !pwd) { errEl.textContent = 'Name, email and password required'; return; }
+  if (pwd.length < 6) { errEl.textContent = 'Password must be at least 6 characters'; return; }
+  btn.textContent = 'Creating account…'; btn.disabled = true;
+  try {
+    const res  = await fetch(SAAS_WORKER + '/signup', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({name, partnerName: partner, email, phone, password: pwd, weddingDate: date})
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      errEl.textContent = data.error || 'Signup failed';
+    } else {
+      sessionStorage.setItem(SAAS_TOKEN_KEY, data.token);
+      sessionStorage.setItem(SAAS_EMAIL_KEY, email);
+      saasEnterApp();
+    }
+  } catch(e) {
+    errEl.textContent = 'Could not connect. Check your internet.';
+  }
+  btn.textContent = 'Start Free Trial →'; btn.disabled = false;
+}
+
+function saasEnterApp() {
+  document.getElementById('saasAuthOverlay').style.display = 'none';
+  document.getElementById('saasExpiredOverlay').style.display = 'none';
+}
+
+function saasDoLogout() {
+  sessionStorage.removeItem(SAAS_TOKEN_KEY);
+  sessionStorage.removeItem(SAAS_EMAIL_KEY);
+  document.getElementById('saasExpiredOverlay').style.display = 'none';
+  document.getElementById('saasAuthOverlay').style.display = 'flex';
+}
+
+async function saasInit() {
+  const token = sessionStorage.getItem(SAAS_TOKEN_KEY);
+  if (!token) return; // Show auth screen (already visible)
+  // Verify token with worker
+  try {
+    const res  = await fetch(SAAS_WORKER + '/verify', {
+      method: 'POST', headers: {'Content-Type':'application/json', 'Authorization': 'Bearer ' + token}
+    });
+    const data = await res.json();
+    if (data.ok && data.subscription && data.subscription.ok) {
+      saasEnterApp(); // Token valid, subscription ok
+    } else if (data.ok && data.subscription && !data.subscription.ok) {
+      document.getElementById('saasAuthOverlay').style.display = 'none';
+      document.getElementById('saasExpiredOverlay').style.display = 'flex';
+    }
+    // If !data.ok token is invalid — keep auth screen visible
+  } catch(e) {
+    // Network error — let them in with cached token (offline grace)
+    saasEnterApp();
+  }
+}
+
+saasInit();
+</script>
+
 <!-- ========== LOCK SCREEN ========== -->
 <div class="lock-overlay" id="lockOverlay">
   <div class="lock-box">
@@ -4649,7 +4871,7 @@ function renderFuncRsvpDashboard() {
   if (guestsNeedHotel.length > 0 || guestsNeedPickup.length > 0) {
     html += '<div style="margin-top:18px;border-top:1.5px solid #E0E0E0;padding-top:16px;">';
     html += '<div style="font-size:14px;font-weight:800;color:#333;margin-bottom:4px;">🏨 Logistics Planner — Hotel & Transport</div>';
-    html += '<div style="font-size:11px;color:#777;margin-bottom:14px;">Auto-estimated from RSVP data · 2 adults/room · 4 passengers/car</div>';
+    html += '<div style="font-size:11px;color:#777;margin-bottom:14px;">Auto-estimated from RSVP data · 2 adults/room · 6 passengers/car</div>';
     html += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">';
 
     if (guestsNeedHotel.length > 0) {
@@ -4662,7 +4884,8 @@ function renderFuncRsvpDashboard() {
       }, 0);
       var totalKidsH = guestsNeedHotel.reduce(function(sum,g){
         var fr=g.funcRsvp||{}; var mx=0;
-        Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.kids||0)+Number(f.kids6||0));});
+        // f.kids is total kids, f.kids6 is kids under 6 (subset) — use f.kids only to avoid double-counting
+        Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.kids||0));});
         if(mx===0 && fr.confirmedKids6) mx=Number(fr.confirmedKids6||0);
         return sum+mx;
       }, 0);
@@ -4698,15 +4921,15 @@ function renderFuncRsvpDashboard() {
         if(mx===0 && (fr.confirmedAdults||g.confirmedAdults)) mx=Number(fr.confirmedAdults||g.confirmedAdults||0)+Number(fr.confirmedKids6||0);
         return sum+mx;
       }, 0);
-      var estCars = Math.ceil(totalPickupPax / 4);
-      var estVans = totalPickupPax > 15 ? Math.ceil(totalPickupPax / 10) : 0;
+      var estCars = Math.ceil(totalPickupPax / 6);
+      var estVans = totalPickupPax > 18 ? Math.ceil(totalPickupPax / 10) : 0;
 
       html += '<div style="flex:1;min-width:220px;background:#E3F2FD;border-radius:10px;padding:14px;">'
         +'<div style="font-size:13px;font-weight:800;color:#0D47A1;margin-bottom:8px;">🚐 Transport / Pickup Needed</div>'
         +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">'
         +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:22px;font-weight:800;color:#1565C0;">'+guestsNeedPickup.length+'</div><div style="font-size:10px;color:#777;">families</div></div>'
         +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:22px;font-weight:800;color:#1565C0;">'+totalPickupPax+'</div><div style="font-size:10px;color:#777;">total pax</div></div>'
-        +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:18px;font-weight:800;color:#1565C0;">~'+estCars+'</div><div style="font-size:10px;color:#777;">cars (4-seat)</div></div>'
+        +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:18px;font-weight:800;color:#1565C0;">~'+estCars+'</div><div style="font-size:10px;color:#777;">cars (6-seat)</div></div>'
         +(estVans>0?'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:18px;font-weight:800;color:#1565C0;">~'+estVans+'</div><div style="font-size:10px;color:#777;">vans (10-seat)</div></div>':'<div></div>')
         +'</div>'
         +'<div style="font-size:11px;color:#555;font-weight:600;margin-bottom:4px;">Guests requesting pickup:</div>'
@@ -4731,7 +4954,7 @@ function renderFuncRsvpDashboard() {
     }, 0);
     var totalKidsH2 = guestsNeedHotel.reduce(function(sum,g){
       var fr=g.funcRsvp||{}; var mx=0;
-      Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.kids||0)+Number(f.kids6||0));});
+      Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.kids||0));});
       if(mx===0 && fr.confirmedKids6) mx=Number(fr.confirmedKids6||0);
       return sum+mx;
     }, 0);
@@ -4742,13 +4965,13 @@ function renderFuncRsvpDashboard() {
       if(mx===0 && (fr.confirmedAdults||g.confirmedAdults)) mx=Number(fr.confirmedAdults||g.confirmedAdults||0);
       return sum+mx;
     }, 0);
-    var estCars2 = Math.ceil(totalPickupPax2 / 4);
+    var estCars2 = Math.ceil(totalPickupPax2 / 6);
 
     html += '<div style="background:#FFFDE7;border:1px solid #F9A825;border-radius:8px;padding:12px;font-size:12px;color:#333;line-height:1.7;">'
       +'<b>📋 Summary for hotel & transport booking:</b><br>'
       +(guestsNeedHotel.length>0?'• Hotel: Book approximately <b>'+estRooms2+' rooms</b> for '+guestsNeedHotel.length+' families ('+totalAdultsH2+' adults'+(totalKidsH2>0?', '+totalKidsH2+' children':'')+')<br>':'')
       +(guestsNeedPickup.length>0?'• Transport: Arrange approximately <b>'+estCars2+' cars</b> for '+guestsNeedPickup.length+' families ('+totalPickupPax2+' passengers)<br>':'')
-      +'<span style="color:#888;font-size:11px;">Based on 2 adults per room, 4 per car. Adjust as per your venue setup.</span>'
+      +'<span style="color:#888;font-size:11px;">Based on 2 adults per room, 6 per car. Adjust as per your venue setup.</span>'
       +'</div>';
 
     // ── Guest Logistics Assignment Cards ─────────────────────────────────
@@ -14478,7 +14701,7 @@ function runGlobalSearch(q, gsInput, gsResults){
       <div><div class="mob-sum-val" id="mobSB">₹0</div><div class="mob-sum-lbl">Budget</div></div>
       <div><div class="mob-sum-val" id="mobSV">0</div><div class="mob-sum-lbl">Vendors</div></div>
       <div><div class="mob-sum-val" id="mobSG">0</div><div class="mob-sum-lbl">Families</div></div>
-      <div><div class="mob-sum-val" id="mobSA">0</div><div class="mob-sum-lbl">Alerts</div></div>
+      <div onclick="mobShowSec('reminder')" style="cursor:pointer;"><div class="mob-sum-val" id="mobSA" style="color:#C62828;">0</div><div class="mob-sum-lbl">🔔 Reminders</div></div>
     </div>
     <div class="mob-dash-grid">
       <div class="mob-dash-card mob-cB" onclick="mobShowSec('budget')">
@@ -15178,7 +15401,10 @@ function mobUpdateDash(){
   var cGuests = fn.reduce(function(s,f){return s+(parseInt(f.guests)||0);},0);
 
   function s(id,v){ var el=document.getElementById(id); if(el) el.textContent=v; }
-  s('mobSB',mobFmt(totalB)); s('mobSV',vs.length); s('mobSG',gs.length); s('mobSA',allRem.length);
+  s('mobSB',mobFmt(totalB)); s('mobSV',vs.length); s('mobSG',gs.length);
+  // Alerts: show count with colour; 0 = calm green, >0 = red
+  var alertEl = document.getElementById('mobSA');
+  if (alertEl) { alertEl.textContent = allRem.length; alertEl.style.color = allRem.length > 0 ? '#C62828' : '#2E7D32'; }
   s('mobDB1',mobFmt(totalB)+' total budget');
   s('mobDB2',mobFmt(totalP)+' paid · '+mobFmt(totalB-totalP)+' due');
   s('mobDV1',vs.length+' vendors tracked'); s('mobDV2',pending+' pending payment');
@@ -16143,6 +16369,26 @@ if('serviceWorker' in navigator){
 // ═══════════════════════════════════════════════════════
 
 var _rsvpFilter = 'all';
+var _mobRsvpFilter = 'all'; // Mobile RSVP filter state
+
+function setMobRsvpFilter(f, btn) {
+  _mobRsvpFilter = f;
+  // Update chip styles
+  document.querySelectorAll('.mob-rsvp-chip').forEach(function(c) {
+    var isActive = c === btn;
+    c.style.fontWeight = isActive ? '800' : '700';
+    if (isActive) {
+      c.classList.add('active-chip');
+      c.style.background = f==='confirmed'?'#2E7D32':f==='declined'?'#C62828':f==='maybe'?'#856404':f==='noreply'?'#EF5350':f==='notsent'?'#9E9E9E':f==='sent'?'#1565C0':'#2E7D32';
+      c.style.color = '#fff';
+    } else {
+      c.classList.remove('active-chip');
+      c.style.background = '#fff';
+      c.style.color = c.style.borderColor || '#555';
+    }
+  });
+  mobRenderRsvpList();
+}
 
 function setRsvpFilter(f) {
   _rsvpFilter = f;
@@ -16512,6 +16758,12 @@ async function pullWAUpdatesFromKV(force) {
 function mobRenderRsvpMobile() {
   mobRenderRsvpStats();
   mobRenderRsvpList();
+  // If list came up empty (data not yet loaded), retry after sync delay
+  var listEl = document.getElementById('mobRsvpList');
+  if (listEl && !listEl.children.length && (guests||[]).length === 0) {
+    setTimeout(function() { mobRenderRsvpStats(); mobRenderRsvpList(); }, 800);
+    setTimeout(function() { mobRenderRsvpStats(); mobRenderRsvpList(); }, 2000);
+  }
   // Pull any guest RSVPs submitted via link (cross-device sync)
   // Debounced: only fetch from KV if more than 5 minutes since last fetch
   pollGuestRsvpsFromKV(false);
