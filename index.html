@@ -2678,7 +2678,13 @@ saasInit();
           <div style="font-size:15px;font-weight:800;color:#1B5E20;">💌 Thank-You Note Generator</div>
           <div style="font-size:11px;color:#777;margin-top:2px;">Personalised messages · Attended All · Partial · Couldn't come · Individual or Bulk WhatsApp send</div>
         </div>
-        <button onclick="generateThankYouNotes()" style="padding:7px 16px;border-radius:8px;border:1px solid #1B5E20;background:#E8F5E9;color:#1B5E20;font-size:12px;cursor:pointer;font-weight:700;">✨ Generate Notes</button>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <div style="display:flex;align-items:center;gap:4px;background:#F1F8E9;border:1px solid #A5D6A7;border-radius:20px;padding:3px 4px;">
+            <button id="tyAddrFull" onclick="tySetAddrMode('full')" style="padding:4px 10px;border-radius:16px;border:none;background:transparent;color:#1B5E20;font-size:11px;font-weight:700;cursor:pointer;">Full Name</button>
+            <button id="tyAddrSurname" onclick="tySetAddrMode('surname')" style="padding:4px 10px;border-radius:16px;border:none;background:#1B5E20;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">Surname Family</button>
+          </div>
+          <button onclick="generateThankYouNotes()" style="padding:7px 16px;border-radius:8px;border:1px solid #1B5E20;background:#E8F5E9;color:#1B5E20;font-size:12px;cursor:pointer;font-weight:700;">✨ Generate Notes</button>
+        </div>
       </div>
 
       <!-- Mode toggle — shown after generate is clicked -->
@@ -2713,6 +2719,7 @@ saasInit();
           <button class="ty-filter-btn" data-f="show-all" onclick="_tyFilterGuests('show-all')" style="padding:5px 12px;border-radius:20px;border:1.5px solid #1B5E20;background:#1B5E20;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">👥 All</button>
           <button class="ty-filter-btn" data-f="all"      onclick="_tyFilterGuests('all')"      style="padding:5px 12px;border-radius:20px;border:1.5px solid #1B5E20;background:#fff;color:#1B5E20;font-size:11px;font-weight:700;cursor:pointer;">🎉 Attended All</button>
           <button class="ty-filter-btn" data-f="some"     onclick="_tyFilterGuests('some')"     style="padding:5px 12px;border-radius:20px;border:1.5px solid #E65100;background:#fff;color:#E65100;font-size:11px;font-weight:700;cursor:pointer;">✨ Partial</button>
+          <button class="ty-filter-btn" data-f="missed"   onclick="_tyFilterGuests('missed')"   style="padding:5px 12px;border-radius:20px;border:1.5px solid #B71C1C;background:#fff;color:#B71C1C;font-size:11px;font-weight:700;cursor:pointer;">💔 Missed You</button>
           <button class="ty-filter-btn" data-f="none"     onclick="_tyFilterGuests('none')"     style="padding:5px 12px;border-radius:20px;border:1.5px solid #555;background:#fff;color:#555;font-size:11px;font-weight:700;cursor:pointer;">🙏 Couldn't Come</button>
         </div>
       </div>
@@ -5158,47 +5165,97 @@ var THANKYOU_QUOTES_NONE = [
   '"Though miles apart, your love has always been one of the closest things to our hearts."'
 ];
 
+// MISSED category - confirmed but couldn't make it on the day
+var THANKYOU_QUOTES_MISSED = [
+  '"We had saved a place for you in our hearts — and we always will."',
+  '"We missed your smile among ours — but we know life sometimes has other plans."',
+  '"Your blessings reached us even when you couldn\'t — and they meant the world to us."',
+  '"We looked for you in every frame and in every moment — your absence was felt because your presence always matters so much."'
+];
+
+// Address mode: 'full' = full name, 'surname' = last word + "Family"
+window._tyAddrMode = 'surname'; // default: Surname Family
+
+function tySetAddrMode(mode) {
+  window._tyAddrMode = mode;
+  var fullBtn    = document.getElementById('tyAddrFull');
+  var surnameBtn = document.getElementById('tyAddrSurname');
+  if (fullBtn && surnameBtn) {
+    fullBtn.style.background    = mode==='full'    ? '#1B5E20' : 'transparent';
+    fullBtn.style.color         = mode==='full'    ? '#fff'    : '#1B5E20';
+    surnameBtn.style.background = mode==='surname' ? '#1B5E20' : 'transparent';
+    surnameBtn.style.color      = mode==='surname' ? '#fff'    : '#1B5E20';
+  }
+}
+
+function _tyGetSalutation(name) {
+  if (window._tyAddrMode === 'surname') {
+    var parts = (name||'').trim().split(/\s+/);
+    var surname = parts[parts.length - 1] || name;
+    return surname + ' Family';
+  }
+  return name || 'Guest';
+}
+
 function _buildThankYouMsg(g, type, coupleName, familyName, idx) {
   var fr = g.funcRsvp || {};
   var allFuncs = Object.keys(fr.functions||{});
   var attended = allFuncs.filter(function(ev){ return fr.functions[ev]&&fr.functions[ev].attending; });
-  var missed   = allFuncs.filter(function(ev){ return fr.functions[ev]&&!fr.functions[ev].attending; });
+  var missedFns = allFuncs.filter(function(ev){ return fr.functions[ev]&&!fr.functions[ev].attending; });
   var name = g.name || 'Guest';
+  var salutation = _tyGetSalutation(name);
+  // Use override category if set, else use passed type
+  var cat = (window._tyOverride && window._tyOverride[g.name]) || type;
 
-  var msg = 'Dear 🌸 *' + name + '* 🌸\n\n';
+  var msg = 'Dear 🌸 *' + salutation + '* 🌸\n\n';
 
-  if (type === 'all') {
-    // Attended every function
-    msg += 'As our wedding celebrations come to a close, our hearts are overflowing with gratitude and love.\n\n';
-    msg += 'You were there for *every single moment* — ';
-    msg += attended.map(function(ev){ return ev.split('-')[0]; }).join(', ');
-    msg += '. Your presence at every function made each memory richer and more beautiful.\n\n';
-    // Pick function-specific lines for first and last function
-    var q1 = THANKYOU_QUOTES[attended[0]] || '';
-    var q2 = attended.length>1 ? (THANKYOU_QUOTES[attended[attended.length-1]] || '') : '';
-    if (q1) msg += q1 + (q2 && q2!==q1 ? '\n\n' + q2 : '') + '\n\n';
-    msg += THANKYOU_QUOTES_ALL[idx % THANKYOU_QUOTES_ALL.length] + '\n\n';
-    msg += 'Thank you for being our constant. *' + coupleName + '\'s* wedding will forever shine brighter because you were part of it. 🙏💕\n\n';
-
-  } else if (type === 'some') {
-    // Attended some functions
-    msg += 'As our celebrations come to a beautiful close, we wanted to reach out personally to thank you.\n\n';
-    msg += 'Even though you could only join us for *' + attended.map(function(ev){ return ev.split('-')[0]; }).join(', ') + '*, your presence made those moments unforgettable.\n\n';
-    var qS = THANKYOU_QUOTES[attended[0]] || '';
-    if (qS) msg += qS + '\n\n';
-    msg += THANKYOU_QUOTES_SOME[idx % THANKYOU_QUOTES_SOME.length] + '\n\n';
-    if (missed.length) {
-      msg += 'We understand life is busy, and we hope to celebrate with you again very soon';
-      msg += ' — maybe at the next joyous occasion! 😊\n\n';
+  if (cat === 'all') {
+    // Attended every function — warm, grateful, full of love
+    msg += 'As our wedding celebrations come to a beautiful close, our hearts are overflowing with love and gratitude — and your name sits at the very top of that list.\n\n';
+    if (attended.length) {
+      // We have specific function data — mention them
+      msg += 'You were with us through *every single moment* — ';
+      msg += attended.map(function(ev){ return ev.split('-')[0]; }).join(', ');
+      msg += '. Every function felt more joyful, more complete, more *ours* because you were there.\n\n';
+      var q1 = THANKYOU_QUOTES[attended[0]] || '';
+      var q2 = attended.length>1 ? (THANKYOU_QUOTES[attended[attended.length-1]] || '') : '';
+      if (q1) msg += q1 + (q2 && q2!==q1 ? '\n\n' + q2 : '') + '\n\n';
+    } else {
+      // No fn-level data — keep it warm and general
+      msg += 'You were with us through every celebration, every ritual, every moment of joy. Your presence made each memory richer, warmer, and more beautiful than we could have ever imagined.\n\n';
     }
-    msg += 'Thank you from the bottom of our hearts. 🙏\n\n';
+    msg += THANKYOU_QUOTES_ALL[idx % THANKYOU_QUOTES_ALL.length] + '\n\n';
+    msg += 'You didn\'t just *attend* our wedding — you lived every moment of it with us, and that is something we will carry in our hearts for the rest of our lives. The photographs will fade, but the feeling of having you beside us never will.\n\n';
+    msg += 'Thank you for giving us your time, your love, and your presence — the most precious gifts of all. 🙏💕\n\n';
+
+  } else if (cat === 'some') {
+    // Attended some functions
+    msg += 'As our wedding celebrations draw to a close, we find ourselves going back to every memory — and yours are among the ones that make us smile the widest.\n\n';
+    if (attended.length) {
+      msg += 'Even though you could join us only for *' + attended.map(function(ev){ return ev.split('-')[0]; }).join(', ') + '*, the warmth and love you brought to those moments was felt deeply by all of us.\n\n';
+      var qS = THANKYOU_QUOTES[attended[0]] || '';
+      if (qS) msg += qS + '\n\n';
+    }
+    msg += THANKYOU_QUOTES_SOME[idx % THANKYOU_QUOTES_SOME.length] + '\n\n';
+    msg += 'We know life is full and time is precious — and that is exactly why the time you chose to spend with us means so very much. We felt your love in every minute you were there.\n\n';
+    msg += 'We hope the next joyous occasion brings us all together again, and we promise to celebrate just as wholeheartedly. 😊\n\n';
+    msg += 'Thank you, from the bottom of our hearts. 🙏\n\n';
+
+  } else if (cat === 'missed') {
+    // Confirmed but could not make it — heartfelt, understanding, no guilt
+    msg += 'As the last echoes of our wedding celebrations settle into cherished memories, we thought of you — and we simply had to reach out.\n\n';
+    msg += 'We know life sometimes has plans of its own, and we truly understand. But we want you to know that we *missed you* — not just as a guest, but as someone whose presence always makes every room warmer and every moment more meaningful.\n\n';
+    msg += THANKYOU_QUOTES_MISSED[idx % THANKYOU_QUOTES_MISSED.length] + '\n\n';
+    msg += 'Your blessings and love found their way to us even without you being there in person — and that speaks to the depth of the bond we share.\n\n';
+    msg += 'We really hope we get to celebrate together very soon — your company is something we always look forward to. 🎉\n\n';
+    msg += 'With all our love and no less warmth, 🙏💕\n\n';
 
   } else {
     // Did not attend — sent blessings
-    msg += 'Even though you could not be with us in person, your warm wishes and blessings reached us and filled our hearts throughout every celebration.\n\n';
+    msg += 'Even though you could not be with us in person, your warm wishes and blessings traveled all the way to our hearts — and they were felt deeply, in every moment of every celebration.\n\n';
     msg += THANKYOU_QUOTES_NONE[idx % THANKYOU_QUOTES_NONE.length] + '\n\n';
-    msg += 'We felt you with us in every moment, and we are truly grateful for your love and prayers.\n\n';
-    msg += 'We hope life brings us together very soon so we can celebrate properly! 🎉\n\n';
+    msg += 'Some bonds are strong enough to transcend distance, and yours is one of them. We felt you with us in spirit, and we are truly grateful for your love and prayers.\n\n';
+    msg += 'We hope life brings us together very soon — there is so much joy left to share! 🎉\n\n';
   }
 
   msg += 'With love & blessings,\n*' + (familyName || coupleName + '\'s family') + '* 🌸';
@@ -5223,23 +5280,41 @@ function generateThankYouNotes() {
   var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
   var familyName = (typeof branding!=='undefined'&&branding&&branding.familyName) ? branding.familyName : 'Shah Family';
 
-  // Include guests who responded (funcRsvp) + guests who didn't attend (callStatus declined or no funcRsvp but waSent)
-  var eligibleGuests = (guests||[]).filter(function(g){ return g.name && g.name.trim() && (g.funcRsvp || g.callStatus==='declined' || g.callStatus==='confirmed'); });
+  // Include ALL guests who have a name — not just those with funcRsvp data
+  var eligibleGuests = (guests||[]).filter(function(g){ return g.name && g.name.trim(); });
 
   if (!eligibleGuests.length) {
-    el.innerHTML = '<div style="padding:14px;color:#888;font-size:13px;text-align:center;">No guest RSVPs yet. Send RSVP links to guests first.</div>';
+    el.innerHTML = '<div style="padding:14px;color:#888;font-size:13px;text-align:center;">No guests found. Add guests first.</div>';
     return;
   }
 
-  var cards = { all:[], some:[], none:[] };
-  // Store WA links globally for bulk-send
-  window._tyWaLinks = { all:[], some:[], none:[] };
+  if (!window._tyOverride) window._tyOverride = {};
+
+  var cards = { all:[], some:[], missed:[], none:[] };
+  window._tyWaLinks = { all:[], some:[], missed:[], none:[] };
 
   eligibleGuests.forEach(function(g, idx) {
+    // Determine attendance type:
+    // 1. If manual override set, use that
+    // 2. If funcRsvp data exists, use it to detect all/some
+    // 3. Otherwise fall back to rsvpStatus: confirmed→all, declined→none, else none
+    var override = window._tyOverride[g.name];
     var fr = g.funcRsvp;
     var attended = fr && fr.functions ? Object.keys(fr.functions).filter(function(ev){ return fr.functions[ev]&&fr.functions[ev].attending; }) : [];
     var totalFuncs = fr && fr.functions ? Object.keys(fr.functions).length : 0;
-    var type = attended.length===0 ? 'none' : (attended.length===totalFuncs && totalFuncs>0) ? 'all' : 'some';
+
+    var type;
+    if (override) {
+      type = override;
+    } else if (fr && totalFuncs > 0) {
+      type = attended.length===0 ? 'none' : (attended.length===totalFuncs) ? 'all' : 'some';
+    } else if (g.rsvpStatus === 'confirmed') {
+      type = 'all';  // Confirmed RSVP → assumed attended all
+    } else if (g.rsvpStatus === 'declined') {
+      type = 'none';
+    } else {
+      type = 'none'; // No data, no attendance assumed
+    }
 
     var msg = _buildThankYouMsg(g, type, coupleName, familyName, idx);
     var ph = (g.phone||'').replace(/\D/g,'');
@@ -5248,18 +5323,30 @@ function generateThankYouNotes() {
     var waLink = ph ? 'https://wa.me/'+(hasCode?ph:'91'+ph)+'?text='+encodeURIComponent(msg) : '';
     if (waLink) window._tyWaLinks[type].push({name:g.name, url:waLink});
 
-    var tagColor = type==='all'?'#1B5E20':type==='some'?'#E65100':'#555';
-    var tagBg    = type==='all'?'#E8F5E9':type==='some'?'#FFF3E0':'#F5F5F5';
-    var tagLabel = type==='all'?'🎉 Attended All':type==='some'?'✨ Partial':'🙏 Couldn\'t attend';
-    var attendedStr = attended.length ? attended.map(function(ev){return ev.split('-')[0];}).join(', ') : '—';
+    var tagInfo = {
+      all:    {color:'#1B5E20', bg:'#E8F5E9', label:'🎉 Attended All'},
+      some:   {color:'#E65100', bg:'#FFF3E0', label:'✨ Partial'},
+      missed: {color:'#B71C1C', bg:'#FFEBEE', label:'💔 Missed You'},
+      none:   {color:'#555',    bg:'#F5F5F5', label:'🙏 Couldn\'t Come'}
+    };
+    var ti = tagInfo[type] || tagInfo.none;
+    var attendedStr = attended.length ? attended.map(function(ev){return ev.split('-')[0];}).join(', ') : (g.rsvpStatus==='confirmed'?'Confirmed':'—');
 
-    var card = '<div class="ty-card" data-type="'+type+'" style="background:#fff;border:1.5px solid #E0E0E0;border-radius:12px;padding:14px;margin-bottom:10px;">'
+    // Build category change dropdown options
+    var catOpts = ['all','some','missed','none'].map(function(c){
+      return '<option value="'+c+'"'+(type===c?' selected':'')+'>'+tagInfo[c].label+'</option>';
+    }).join('');
+
+    var card = '<div class="ty-card" data-type="'+type+'" data-gname="'+encodeURIComponent(g.name||'')+'" style="background:#fff;border:1.5px solid #E0E0E0;border-radius:12px;padding:14px;margin-bottom:10px;">'
       +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px;">'
-        +'<div>'
+        +'<div style="flex:1;min-width:0;">'
           +'<div style="font-size:14px;font-weight:800;color:#1a1a1a;">'+escHtml(g.name||'')+'</div>'
-          +(attended.length?'<div style="font-size:11px;color:#666;margin-top:2px;">'+escHtml(attendedStr)+'</div>':'<div style="font-size:11px;color:#aaa;margin-top:2px;">No functions attended</div>')
+          +'<div style="font-size:11px;color:#888;margin-top:2px;">'+escHtml(attendedStr)+'</div>'
         +'</div>'
-        +'<span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;background:'+tagBg+';color:'+tagColor+';flex-shrink:0;">'+tagLabel+'</span>'
+        +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;">'
+          +'<span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;background:'+ti.bg+';color:'+ti.color+';">'+ti.label+'</span>'
+          +'<select onchange="tyChangeCategory(this)" style="font-size:10px;padding:2px 6px;border-radius:6px;border:1px solid #ccc;background:#fff;color:#333;cursor:pointer;">'+catOpts+'</select>'
+        +'</div>'
       +'</div>'
       +'<div style="background:#FAFAFA;border:1px solid #EEEEEE;border-radius:8px;padding:10px 12px;font-size:12px;white-space:pre-wrap;color:#333;line-height:1.65;max-height:160px;overflow-y:auto;font-family:inherit;">'+escHtml(msg)+'</div>'
       +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">'
@@ -5271,28 +5358,35 @@ function generateThankYouNotes() {
     cards[type].push(card);
   });
 
-  var nAll=cards.all.length, nSome=cards.some.length, nNone=cards.none.length, nTotal=nAll+nSome+nNone;
+  var nAll=cards.all.length, nSome=cards.some.length, nMissed=cards.missed.length, nNone=cards.none.length, nTotal=nAll+nSome+nMissed+nNone;
 
   // Show mode bar and update filter pill counts
   var mb = document.getElementById('tyModeBar');
   if (mb) {
     mb.style.display = '';
     var pills = mb.querySelectorAll('.ty-filter-btn');
-    var pillLabels = ['👥 All ('+nTotal+')','🎉 Attended All ('+nAll+')','✨ Partial ('+nSome+')','🙏 Couldn\'t Come ('+nNone+')'];
+    var pillLabels = ['👥 All ('+nTotal+')','🎉 Attended All ('+nAll+')','✨ Partial ('+nSome+')','💔 Missed You ('+nMissed+')','🙏 Couldn\'t Come ('+nNone+')'];
     pills.forEach(function(p, i){ if (pillLabels[i]) p.textContent = pillLabels[i]; });
   }
 
-  // Inject cards into the dedicated list container
   var listEl = document.getElementById('thankYouNotesList');
-  if (!listEl) {
-    // Fallback: use el directly (legacy)
-    listEl = el;
-  }
-  var allCards = cards.all.concat(cards.some).concat(cards.none).join('');
-  listEl.innerHTML = allCards || '<div style="padding:14px;color:#888;text-align:center;font-size:13px;">No guests with RSVP data found.</div>';
+  if (!listEl) listEl = el;
+  var allCards = cards.all.concat(cards.some).concat(cards.missed).concat(cards.none).join('');
+  listEl.innerHTML = allCards || '<div style="padding:14px;color:#888;text-align:center;font-size:13px;">No guests found.</div>';
 
-  // Default to individual send mode
   tySetMode('individual');
+}
+
+// Called when user changes a guest's category from the dropdown
+function tyChangeCategory(sel) {
+  var card = sel.closest('.ty-card');
+  if (!card) return;
+  var gname = decodeURIComponent(card.dataset.gname||'');
+  var newCat = sel.value;
+  if (!window._tyOverride) window._tyOverride = {};
+  window._tyOverride[gname] = newCat;
+  // Regenerate all notes (preserving other overrides)
+  generateThankYouNotes();
 }
 
 // Toggle individual vs bulk send mode
@@ -5320,9 +5414,10 @@ function tySetMode(mode) {
 function tyBulkOpen(group) {
   var wl = window._tyWaLinks || {};
   var links = [];
-  if (group === 'all')           links = (wl.all||[]).concat(wl.some||[]).concat(wl.none||[]);
+  if (group === 'all')           links = (wl.all||[]).concat(wl.some||[]).concat(wl.missed||[]).concat(wl.none||[]);
   else if (group === 'all-attended') links = (wl.all||[]).concat(wl.some||[]);
-  else if (group === 'none')     links = wl.none || [];
+  else if (group === 'missed')   links = wl.missed || [];
+  else if (group === 'none')     links = (wl.none||[]).concat(wl.missed||[]);
   links = links.filter(function(l){ return l && l.url; });
 
   var status = document.getElementById('tyBulkStatus');
@@ -5974,6 +6069,9 @@ function selectRangoli(el) {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+  // Set default address mode button highlight
+  tySetAddrMode('surname');
+
   // Immediately mute desktop audio on mobile — prevents it playing alongside mobile audio
   if(window.matchMedia('(max-width:767px)').matches){
     var da = document.getElementById('weddingMusic');
@@ -14744,9 +14842,14 @@ function runGlobalSearch(q, gsInput, gsResults){
         <div><span class="mob-dc-stat" id="mobDC1">—</span><span class="mob-dc-stat" id="mobDC2"></span></div>
         <span class="mob-dc-arr">→</span>
       </div>
-      <div class="mob-dash-card mob-cEP" onclick="mobShowSec('eventplanner')" style="grid-column:span 2;">
+      <div class="mob-dash-card mob-cEP" onclick="mobShowSec('eventplanner')" style="grid-column:span 1;">
         <span class="mob-dc-icon">🌺</span><div class="mob-dc-name">Event Planner</div>
         <div><span class="mob-dc-stat" id="mobDEP1">—</span><span class="mob-dc-stat" id="mobDEP2"></span></div>
+        <span class="mob-dc-arr">→</span>
+      </div>
+      <div class="mob-dash-card" onclick="mobShowSec('thankyou')" style="grid-column:span 2;background:linear-gradient(135deg,#1B4D2E,#2E7D52);">
+        <span class="mob-dc-icon">💌</span><div class="mob-dc-name">Thank-You Notes</div>
+        <div><span class="mob-dc-stat" id="mobDTY">Generate &amp; send WhatsApp notes</span></div>
         <span class="mob-dc-arr">→</span>
       </div>
     </div>
@@ -14767,6 +14870,10 @@ function runGlobalSearch(q, gsInput, gsResults){
       <div class="mob-sec-title">💰 Budget & Payment Tracking</div>
       <div class="mob-sec-sub">Total spend, advances and outstanding dues</div>
       <div class="mob-sec-badges" id="mobBudBadges"></div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button onclick="mobOpenVendorForm(null)" style="flex:1;padding:9px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.6);background:rgba(255,255,255,0.15);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">➕ Add Vendor</button>
+        <button onclick="mobOpenPaymentPicker()" style="flex:1;padding:9px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.6);background:rgba(255,255,255,0.15);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">💳 Record Payment</button>
+      </div>
     </div>
     <div class="mob-bud-cards" id="mobBudCards"></div>
     <div class="mob-acc-wrap" id="mobBudList"></div>
@@ -14776,11 +14883,35 @@ function runGlobalSearch(q, gsInput, gsResults){
   <div class="mob-view" id="mobVVendor">
     <div class="mob-sec-head" style="background:linear-gradient(135deg,#1A3A8A,#2952C4);">
       <div class="mob-sec-title">🏪 Vendor Management</div>
-      <div class="mob-sec-sub">Tap any vendor to call, WhatsApp or view payments</div>
+      <div class="mob-sec-sub">Tap any vendor to edit, record payment or delete</div>
       <div class="mob-sec-badges" id="mobVendBadges"></div>
+      <button onclick="mobOpenVendorForm(null)" style="margin-top:10px;width:100%;padding:9px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.6);background:rgba(255,255,255,0.15);color:#fff;font-size:13px;font-weight:700;cursor:pointer;">➕ Add New Vendor</button>
     </div>
     <div class="mob-srch"><input id="mobVendSearch" placeholder="Search vendor or category…" oninput="mobRenderVendors()"></div>
     <div class="mob-acc-wrap" id="mobVendList"></div>
+  </div>
+
+  <!-- THANK-YOU NOTES VIEW -->
+  <div class="mob-view" id="mobVThankyou">
+    <div class="mob-sec-head" style="background:linear-gradient(135deg,#1B4D2E,#2E7D52);">
+      <div class="mob-sec-title">💌 Thank-You Note Generator</div>
+      <div class="mob-sec-sub">Personalised messages · Send via WhatsApp</div>
+      <div style="display:flex;gap:6px;margin-top:10px;align-items:center;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:3px;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.4);border-radius:20px;padding:3px 4px;">
+          <button id="mobTyAddrFull" onclick="mobTySetAddr('full')" style="padding:4px 10px;border-radius:16px;border:none;background:transparent;color:#fff;font-size:11px;font-weight:700;cursor:pointer;opacity:0.7;">Full Name</button>
+          <button id="mobTyAddrSurname" onclick="mobTySetAddr('surname')" style="padding:4px 10px;border-radius:16px;border:none;background:rgba(255,255,255,0.3);color:#fff;font-size:11px;font-weight:700;cursor:pointer;">Surname Family</button>
+        </div>
+        <button onclick="mobGenerateTY()" style="flex:1;padding:9px 14px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.6);background:rgba(255,255,255,0.15);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">✨ Generate Notes</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:5px;padding:8px 12px;overflow-x:auto;background:#F1F8E9;border-bottom:1px solid #C8E6C9;" id="mobTyFilterBar">
+      <button class="mob-ty-fp active" data-f="show-all" onclick="mobTyFilter('show-all')" style="padding:4px 10px;border-radius:20px;border:1.5px solid #1B5E20;background:#1B5E20;color:#fff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">👥 All</button>
+      <button class="mob-ty-fp" data-f="all"    onclick="mobTyFilter('all')"    style="padding:4px 10px;border-radius:20px;border:1.5px solid #1B5E20;background:#fff;color:#1B5E20;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">🎉 Attended</button>
+      <button class="mob-ty-fp" data-f="some"   onclick="mobTyFilter('some')"   style="padding:4px 10px;border-radius:20px;border:1.5px solid #E65100;background:#fff;color:#E65100;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">✨ Partial</button>
+      <button class="mob-ty-fp" data-f="missed" onclick="mobTyFilter('missed')" style="padding:4px 10px;border-radius:20px;border:1.5px solid #B71C1C;background:#fff;color:#B71C1C;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">💔 Missed</button>
+      <button class="mob-ty-fp" data-f="none"   onclick="mobTyFilter('none')"   style="padding:4px 10px;border-radius:20px;border:1.5px solid #555;background:#fff;color:#555;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">🙏 Couldn't Come</button>
+    </div>
+    <div id="mobTyList" style="padding:10px 12px 80px;"></div>
   </div>
 
   <!-- GUEST VIEW -->
@@ -14981,6 +15112,78 @@ function runGlobalSearch(q, gsInput, gsResults){
       <div class="mob-detail-sub" id="mobVdSub">—</div>
       <div id="mobVdRows"></div>
       <div class="mob-d-actions" id="mobVdActions"></div>
+    </div>
+  </div>
+
+  <!-- MOBILE VENDOR ADD/EDIT FORM OVERLAY -->
+  <div class="mob-detail-overlay" id="mobVendFormOverlay" onclick="if(event.target===this)mobCloseVendorForm()" style="z-index:9100;">
+    <div class="mob-detail-sheet" style="max-height:92vh;overflow-y:auto;padding-bottom:20px;">
+      <div class="mob-detail-handle"></div>
+      <div class="mob-detail-title" id="mobVFTitle">Add Vendor</div>
+      <input type="hidden" id="mobVFId">
+      <div style="padding:0 16px;">
+        <div style="margin-bottom:10px;">
+          <label style="font-size:11px;font-weight:700;color:#555;display:block;margin-bottom:4px;">Vendor Name *</label>
+          <input id="mobVFName" placeholder="e.g. Ramesh Photography" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:8px;border:1.5px solid #ccc;font-size:14px;">
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="font-size:11px;font-weight:700;color:#555;display:block;margin-bottom:4px;">Category</label>
+          <input id="mobVFCat" placeholder="e.g. Photography, Catering…" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:8px;border:1.5px solid #ccc;font-size:14px;">
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="font-size:11px;font-weight:700;color:#555;display:block;margin-bottom:4px;">Phone</label>
+          <input id="mobVFPhone" type="tel" placeholder="e.g. 9876543210" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:8px;border:1.5px solid #ccc;font-size:14px;">
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="font-size:11px;font-weight:700;color:#555;display:block;margin-bottom:4px;">Quoted Amount (₹)</label>
+          <input id="mobVFQuoted" type="number" placeholder="0" min="0" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:8px;border:1.5px solid #ccc;font-size:14px;">
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="font-size:11px;font-weight:700;color:#555;display:block;margin-bottom:4px;">Initial Advance Paid (₹) <span style="color:#aaa;font-weight:400;">— optional</span></label>
+          <input id="mobVFAdvance" type="number" placeholder="0" min="0" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:8px;border:1.5px solid #ccc;font-size:14px;">
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="font-size:11px;font-weight:700;color:#555;display:block;margin-bottom:4px;">Notes</label>
+          <textarea id="mobVFNotes" placeholder="Any notes…" rows="2" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:8px;border:1.5px solid #ccc;font-size:13px;resize:none;"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button onclick="mobCloseVendorForm()" style="flex:1;padding:11px;border-radius:10px;border:1.5px solid #ccc;background:#fff;color:#555;font-size:14px;font-weight:700;cursor:pointer;">Cancel</button>
+          <button onclick="mobSaveVendorForm()" style="flex:2;padding:11px;border-radius:10px;border:none;background:#1A3A8A;color:#fff;font-size:14px;font-weight:700;cursor:pointer;">💾 Save Vendor</button>
+        </div>
+        <div id="mobVFDeleteWrap" style="margin-top:10px;display:none;">
+          <button onclick="mobDeleteVendorMob()" style="width:100%;padding:10px;border-radius:10px;border:1.5px solid #C62828;background:#FFEBEE;color:#C62828;font-size:13px;font-weight:700;cursor:pointer;">🗑️ Delete This Vendor</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBILE PAYMENT RECORD OVERLAY -->
+  <div class="mob-detail-overlay" id="mobPayOverlay" onclick="if(event.target===this)mobClosePayOverlay()" style="z-index:9100;">
+    <div class="mob-detail-sheet" style="padding-bottom:20px;">
+      <div class="mob-detail-handle"></div>
+      <div class="mob-detail-title">💳 Record Payment</div>
+      <div style="padding:0 16px;">
+        <div style="margin-bottom:10px;">
+          <label style="font-size:11px;font-weight:700;color:#555;display:block;margin-bottom:4px;">Vendor</label>
+          <select id="mobPayVendor" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:8px;border:1.5px solid #ccc;font-size:14px;background:#fff;"></select>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="font-size:11px;font-weight:700;color:#555;display:block;margin-bottom:4px;">Amount (₹) *</label>
+          <input id="mobPayAmt" type="number" placeholder="0" min="1" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:8px;border:1.5px solid #ccc;font-size:14px;">
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="font-size:11px;font-weight:700;color:#555;display:block;margin-bottom:4px;">Date</label>
+          <input id="mobPayDate" type="date" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:8px;border:1.5px solid #ccc;font-size:14px;">
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="font-size:11px;font-weight:700;color:#555;display:block;margin-bottom:4px;">Note <span style="color:#aaa;font-weight:400;">— optional</span></label>
+          <input id="mobPayNote" placeholder="e.g. Final payment" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:8px;border:1.5px solid #ccc;font-size:14px;">
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button onclick="mobClosePayOverlay()" style="flex:1;padding:11px;border-radius:10px;border:1.5px solid #ccc;background:#fff;color:#555;font-size:14px;font-weight:700;cursor:pointer;">Cancel</button>
+          <button onclick="mobSavePayment()" style="flex:2;padding:11px;border-radius:10px;border:none;background:#2E7D32;color:#fff;font-size:14px;font-weight:700;cursor:pointer;">✅ Save Payment</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -16008,13 +16211,220 @@ window.mobOpenVendor=function(id){
     '<div style="margin-top:10px;font-size:11px;font-weight:600;color:#888;margin-bottom:4px;">Payment History</div>'+
     (pmts||mobDrow('No payments yet',''));
   var ph=(v.phone||'').replace(/\D/g,'');
+  var curVid = id;
   document.getElementById('mobVdActions').innerHTML=
-    (ph?'<a href="tel:+'+ph+'" class="mob-dbtn mob-dbtn-call">📞 Call</a>':'')+
-    (ph?'<a href="https://wa.me/'+ph+'" target="_blank" class="mob-dbtn mob-dbtn-wa">💬 WhatsApp</a>':'')+
-    '<button class="mob-dbtn mob-dbtn-close" onclick="mobCloseVendor()" style="flex:2;">Close</button>';
+    (ph?'<a href="tel:+91'+ph+'" class="mob-dbtn mob-dbtn-call">📞 Call</a>':'')+
+    (ph?'<a href="https://wa.me/91'+ph+'" target="_blank" class="mob-dbtn mob-dbtn-wa">💬 WA</a>':'')+
+    '<button class="mob-dbtn" onclick="mobOpenPaymentPicker(\''+id+'\')" style="background:#E8F5E9;color:#2E7D32;border:1.5px solid #2E7D32;flex:2;">💳 Pay</button>'+
+    '<button class="mob-dbtn" onclick="mobOpenVendorForm(\''+id+'\')" style="background:#E3F2FD;color:#1565C0;border:1.5px solid #1565C0;flex:2;">✏️ Edit</button>';
   document.getElementById('mobVendorOverlay').classList.add('show');
 };
 window.mobCloseVendor=function(){document.getElementById('mobVendorOverlay').classList.remove('show');_mobCurVendorId=null;};
+
+// ── Mobile Vendor Add/Edit ────────────────────────────────────────
+window.mobOpenVendorForm = function(id) {
+  var v = id ? (getVendors().find(function(x){return x.id===id;})||null) : null;
+  document.getElementById('mobVFId').value = v ? v.id : '';
+  document.getElementById('mobVFTitle').textContent = v ? '✏️ Edit Vendor' : '➕ Add Vendor';
+  document.getElementById('mobVFName').value   = v ? (v.name||'')     : '';
+  document.getElementById('mobVFCat').value    = v ? (v.category||'') : '';
+  document.getElementById('mobVFPhone').value  = v ? (v.phone||'')    : '';
+  document.getElementById('mobVFQuoted').value = v ? (v.quoted||'')   : '';
+  document.getElementById('mobVFAdvance').value= '';
+  document.getElementById('mobVFNotes').value  = v ? (v.notes||'')    : '';
+  document.getElementById('mobVFDeleteWrap').style.display = v ? '' : 'none';
+  // Close vendor detail if open
+  document.getElementById('mobVendorOverlay').classList.remove('show');
+  document.getElementById('mobVendFormOverlay').classList.add('show');
+};
+window.mobCloseVendorForm = function(){
+  document.getElementById('mobVendFormOverlay').classList.remove('show');
+};
+window.mobSaveVendorForm = function(){
+  var id      = document.getElementById('mobVFId').value;
+  var name    = (document.getElementById('mobVFName').value||'').trim();
+  var cat     = (document.getElementById('mobVFCat').value||'').trim();
+  var phone   = (document.getElementById('mobVFPhone').value||'').trim();
+  var quoted  = Number(document.getElementById('mobVFQuoted').value)||0;
+  var advance = Number(document.getElementById('mobVFAdvance').value)||0;
+  var notes   = (document.getElementById('mobVFNotes').value||'').trim();
+  if (!name) { alert('Please enter a vendor name.'); return; }
+  if (id) {
+    var v = vendors.find(function(x){return x.id===id;});
+    if (v) { v.name=name; v.category=cat; v.phone=phone; v.quoted=quoted; v.notes=notes; }
+  } else {
+    var newV = {id:uid(), name:name, category:cat, phone:phone, quoted:quoted, notes:notes, payments:
+      advance>0 ? [{id:uid(), date:new Date().toISOString().slice(0,10), amount:advance, note:'Initial advance'}] : []};
+    vendors.push(newV);
+  }
+  saveData();
+  if (typeof renderTable === 'function') renderTable();
+  mobCloseVendorForm();
+  mobRenderVendors();
+  mobRenderBudget();
+  mobUpdateDash && mobUpdateDash();
+  showToast && showToast('Vendor saved ✅');
+};
+window.mobDeleteVendorMob = function(){
+  var id = document.getElementById('mobVFId').value;
+  if (!id) return;
+  var v = vendors.find(function(x){return x.id===id;});
+  if (!v) return;
+  if (!confirm('Delete ' + (v.name||'this vendor') + '? This cannot be undone.')) return;
+  vendors = vendors.filter(function(x){return x.id!==id;});
+  saveData();
+  if (typeof renderTable === 'function') renderTable();
+  mobCloseVendorForm();
+  mobRenderVendors();
+  mobRenderBudget();
+  mobUpdateDash && mobUpdateDash();
+  showToast && showToast('Vendor deleted');
+};
+
+// ── Mobile Payment Recording ──────────────────────────────────────
+window.mobOpenPaymentPicker = function(preselectedId) {
+  var vs = getVendors();
+  var sel = document.getElementById('mobPayVendor');
+  sel.innerHTML = vs.map(function(v){
+    return '<option value="'+v.id+'"'+(v.id===preselectedId?' selected':'')+'>'+
+      (v.name||'—')+' (due: ₹'+Number(vDue(v)).toLocaleString('en-IN')+')</option>';
+  }).join('');
+  document.getElementById('mobPayAmt').value = '';
+  document.getElementById('mobPayDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('mobPayNote').value = '';
+  document.getElementById('mobPayOverlay').classList.add('show');
+};
+window.mobClosePayOverlay = function(){
+  document.getElementById('mobPayOverlay').classList.remove('show');
+};
+window.mobSavePayment = function(){
+  var vid  = document.getElementById('mobPayVendor').value;
+  var amt  = Number(document.getElementById('mobPayAmt').value)||0;
+  var date = document.getElementById('mobPayDate').value || new Date().toISOString().slice(0,10);
+  var note = (document.getElementById('mobPayNote').value||'').trim();
+  if (!vid) { alert('Please select a vendor.'); return; }
+  if (!amt || amt<=0) { alert('Please enter a valid amount.'); return; }
+  var v = vendors.find(function(x){return x.id===vid;});
+  if (!v) return;
+  if (!v.payments) v.payments=[];
+  v.payments.push({id:uid(), date:date, amount:amt, note:note});
+  saveData();
+  if (typeof renderTable === 'function') renderTable();
+  mobClosePayOverlay();
+  mobRenderVendors();
+  mobRenderBudget();
+  mobRenderBudgetChart && mobRenderBudgetChart();
+  mobUpdateDash && mobUpdateDash();
+  showToast && showToast('Payment recorded ✅');
+};
+
+// ── Mobile Thank-You Notes ─────────────────────────────────────────
+window._mobTyAddrMode = 'surname';
+window.mobTySetAddr = function(mode) {
+  window._mobTyAddrMode = mode;
+  // Sync with desktop toggle too
+  window._tyAddrMode = mode;
+  var fb = document.getElementById('mobTyAddrFull');
+  var sb = document.getElementById('mobTyAddrSurname');
+  if (fb && sb) {
+    fb.style.background = mode==='full'    ? 'rgba(255,255,255,0.3)' : 'transparent';
+    fb.style.opacity    = mode==='full'    ? '1' : '0.7';
+    sb.style.background = mode==='surname' ? 'rgba(255,255,255,0.3)' : 'transparent';
+    sb.style.opacity    = mode==='surname' ? '1' : '0.7';
+  }
+};
+window.mobTyFilter = function(f) {
+  document.querySelectorAll('.mob-ty-fp').forEach(function(b){
+    var active = b.dataset.f === f;
+    b.classList.toggle('active', active);
+    b.style.background = active ? (
+      f==='all'?'#1B5E20':f==='some'?'#E65100':f==='missed'?'#B71C1C':f==='none'?'#555':'#1B5E20'
+    ) : '#fff';
+    b.style.color = active ? '#fff' : (
+      f==='all'?'#1B5E20':f==='some'?'#E65100':f==='missed'?'#B71C1C':'#555'
+    );
+  });
+  document.querySelectorAll('#mobTyList .mob-ty-card').forEach(function(c){
+    c.style.display = (f==='show-all' || c.dataset.type===f) ? '' : 'none';
+  });
+};
+window.mobGenerateTY = function() {
+  var listEl = document.getElementById('mobTyList');
+  if (!listEl) return;
+  // Sync addr mode with desktop
+  window._tyAddrMode = window._mobTyAddrMode;
+  var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
+  var familyName = (typeof branding!=='undefined'&&branding&&branding.familyName) ? branding.familyName : 'Shah Family';
+  if (!window._tyOverride) window._tyOverride = {};
+  var allGuests = (guests||[]).filter(function(g){ return g.name && g.name.trim(); });
+  if (!allGuests.length) {
+    listEl.innerHTML='<div style="padding:20px;text-align:center;color:#888;">No guests found.</div>';
+    return;
+  }
+  var html = '';
+  var counts = {all:0, some:0, missed:0, none:0};
+  allGuests.forEach(function(g, idx) {
+    var override = window._tyOverride[g.name];
+    var fr = g.funcRsvp;
+    var attended = fr&&fr.functions ? Object.keys(fr.functions).filter(function(ev){return fr.functions[ev]&&fr.functions[ev].attending;}) : [];
+    var totalFuncs = fr&&fr.functions ? Object.keys(fr.functions).length : 0;
+    var type;
+    if (override) { type = override; }
+    else if (fr && totalFuncs>0) { type = attended.length===0?'none':(attended.length===totalFuncs?'all':'some'); }
+    else if (g.rsvpStatus==='confirmed') { type='all'; }
+    else if (g.rsvpStatus==='declined')  { type='none'; }
+    else { type='none'; }
+    counts[type]=(counts[type]||0)+1;
+    var msg = (typeof _buildThankYouMsg === 'function') ? _buildThankYouMsg(g, type, coupleName, familyName, idx) : '';
+    var ph = (g.phone||'').replace(/\D/g,'');
+    var knownPfx=['91','65','971','974','966','968','973','965','44','1','61','64','60','852','81','49','33','39','41','31','46','27','254'];
+    var hasCode = ph.length>=10&&knownPfx.some(function(p){return ph.startsWith(p);});
+    var waLink = ph ? 'https://wa.me/'+(hasCode?ph:'91'+ph)+'?text='+encodeURIComponent(msg) : '';
+    var tagInfo = {all:{c:'#1B5E20',bg:'#E8F5E9',l:'🎉 Attended All'},some:{c:'#E65100',bg:'#FFF3E0',l:'✨ Partial'},missed:{c:'#B71C1C',bg:'#FFEBEE',l:'💔 Missed You'},none:{c:'#555',bg:'#F5F5F5',l:'🙏 Couldn\'t Come'}};
+    var ti = tagInfo[type]||tagInfo.none;
+    var catOpts = ['all','some','missed','none'].map(function(c){return '<option value="'+c+'"'+(type===c?' selected':'')+'>'+tagInfo[c].l+'</option>';}).join('');
+    var salutation = (typeof _tyGetSalutation==='function') ? _tyGetSalutation(g.name) : g.name;
+    html += '<div class="mob-ty-card" data-type="'+type+'" data-gname="'+encodeURIComponent(g.name||'')+'" style="background:#fff;border:1.5px solid #E0E0E0;border-radius:12px;padding:12px;margin-bottom:10px;">'
+      +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">'
+        +'<div style="flex:1;min-width:0;">'
+          +'<div style="font-size:13px;font-weight:800;color:#1a1a1a;">'+mobEsc(salutation)+'</div>'
+          +'<div style="font-size:10px;color:#888;margin-top:1px;">'+mobEsc(g.name||'')+'</div>'
+        +'</div>'
+        +'<select onchange="mobTyChangeCategory(this)" style="font-size:10px;padding:3px 6px;border-radius:6px;border:1px solid #ccc;background:'+ti.bg+';color:'+ti.c+';font-weight:700;cursor:pointer;">'+catOpts+'</select>'
+      +'</div>'
+      +'<div style="background:#FAFAFA;border:1px solid #EEE;border-radius:8px;padding:8px 10px;font-size:11px;white-space:pre-wrap;color:#333;line-height:1.6;max-height:120px;overflow-y:auto;font-family:inherit;">'+mobEsc(msg)+'</div>'
+      +'<div style="display:flex;gap:6px;margin-top:8px;">'
+        +'<button onclick="mobTyCopy(this)" data-msg="'+encodeURIComponent(msg)+'" style="flex:1;padding:7px;border-radius:8px;border:1px solid #1565C0;background:#E3F2FD;color:#1565C0;font-size:11px;font-weight:700;cursor:pointer;">📋 Copy</button>'
+        +(waLink?'<a href="'+waLink+'" target="_blank" style="flex:2;padding:7px;border-radius:8px;background:#25D366;color:#fff;font-size:11px;font-weight:700;text-decoration:none;display:flex;align-items:center;justify-content:center;">📲 Send WhatsApp</a>':'<span style="font-size:10px;color:#aaa;padding:7px 0;">No phone</span>')
+      +'</div>'
+    +'</div>';
+  });
+  listEl.innerHTML = html || '<div style="padding:20px;text-align:center;color:#888;">No guests found.</div>';
+  // Update filter pill counts
+  var pills = document.querySelectorAll('.mob-ty-fp');
+  var total = counts.all+counts.some+counts.missed+counts.none;
+  var labels = ['👥 All ('+total+')','🎉 Attended ('+counts.all+')','✨ Partial ('+counts.some+')','💔 Missed ('+counts.missed+')','🙏 Couldn\'t ('+counts.none+')'];
+  pills.forEach(function(p,i){ if(labels[i]) p.textContent=labels[i]; });
+};
+window.mobTyChangeCategory = function(sel) {
+  var card = sel.closest('.mob-ty-card');
+  if (!card) return;
+  var gname = decodeURIComponent(card.dataset.gname||'');
+  if (!window._tyOverride) window._tyOverride={};
+  window._tyOverride[gname] = sel.value;
+  mobGenerateTY();
+};
+window.mobTyCopy = function(btn) {
+  var msg = decodeURIComponent(btn.dataset.msg||'');
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(msg).then(function(){btn.textContent='✅ Copied!';setTimeout(function(){btn.textContent='📋 Copy';},2000);});
+  } else {
+    var ta = document.createElement('textarea'); ta.value=msg;
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta); btn.textContent='✅ Copied!';
+    setTimeout(function(){btn.textContent='📋 Copy';},2000);
+  }
+};
 
 // ── Navigation ────────────────────────────────────────────────────
 var MOB_SECS={
@@ -16027,7 +16437,8 @@ var MOB_SECS={
   notes:    {title:'📝 Notes',     nav:null,         render:mobRenderNotes},
   catering: {title:'🍽️ Catering', nav:null,         render:mobRenderCatering},
   eventplanner: {title:'Event Planner', nav:null, render:mobRenderEP},
-  rsvp: {title:'📲 RSVP Tracker', nav:'mobNavRsvp', render:function(){if(typeof mobRenderRsvpMobile==='function')mobRenderRsvpMobile();}}
+  rsvp: {title:'📲 RSVP Tracker', nav:'mobNavRsvp', render:function(){if(typeof mobRenderRsvpMobile==='function')mobRenderRsvpMobile();}},
+  thankyou: {title:'💌 Thank-You Notes', nav:null, render:function(){ /* view already has content; just ensure addr mode set */ window._tyAddrMode=window._mobTyAddrMode||'surname'; }}
 };
 
 window.mobShowDash=function(){
