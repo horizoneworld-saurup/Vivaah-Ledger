@@ -592,7 +592,7 @@
 
   /* ---------- Voice control ---------- */
   .voice-fab{
-    position:fixed; bottom:24px; right:24px; width:56px; height:56px; border-radius:50%;
+    position:fixed; bottom:24px; right:88px; width:56px; height:56px; border-radius:50%;
     background:var(--maroon); color:var(--ivory); border:none; cursor:pointer; font-size:22px;
     box-shadow:0 10px 28px -6px rgba(92,26,43,0.5); z-index:60; display:flex; align-items:center; justify-content:center;
     transition:transform .15s, background .15s;
@@ -2690,7 +2690,7 @@ saasInit();
       <!-- Mode toggle — shown after generate is clicked -->
       <div id="tyModeBar" style="display:none;margin-bottom:14px;">
 
-        <!-- Individual / Bulk toggle -->
+        <!-- Individual / Bulk / Send50 toggle -->
         <div style="display:flex;gap:0;border:1.5px solid #1B5E20;border-radius:8px;overflow:hidden;width:fit-content;margin-bottom:12px;">
           <button id="tyModeIndBtn" onclick="tySetMode('individual')"
             style="padding:7px 18px;border:none;background:#1B5E20;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">
@@ -2700,16 +2700,32 @@ saasInit();
             style="padding:7px 18px;border:none;background:#fff;color:#1B5E20;font-size:12px;font-weight:700;cursor:pointer;border-left:1.5px solid #1B5E20;">
             📢 Send to All
           </button>
+          <button id="tyMode50Btn" onclick="tySetMode('send50')"
+            style="padding:7px 18px;border:none;background:#fff;color:#E65100;font-size:12px;font-weight:700;cursor:pointer;border-left:1.5px solid #1B5E20;">
+            📦 Send 50
+          </button>
         </div>
+        <!-- Sent progress bar -->
+        <div id="tySentProgress" style="display:none;background:#E8F5E9;border:1px solid #A5D6A7;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#1B5E20;font-weight:700;"></div>
 
-        <!-- Bulk action bar — only visible in bulk mode -->
+        <!-- Bulk action bar — only visible in bulk/send50 mode -->
         <div id="tyBulkBar" style="display:none;background:#E8F5E9;border:1.5px solid #A5D6A7;border-radius:10px;padding:12px 14px;margin-bottom:12px;">
-          <div style="font-size:13px;font-weight:700;color:#1B5E20;margin-bottom:6px;">📢 Bulk Send</div>
-          <div style="font-size:11px;color:#555;margin-bottom:10px;">Select which group to send to, then open each WhatsApp link one by one — or use "Open All" to queue them together.</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button onclick="tyBulkOpen('all')"    style="padding:7px 14px;border-radius:8px;border:1px solid #1B5E20;background:#1B5E20;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">📲 Open All WA</button>
-            <button onclick="tyBulkOpen('all-attended')"  style="padding:7px 14px;border-radius:8px;border:1px solid #1B5E20;background:#fff;color:#1B5E20;font-size:12px;font-weight:700;cursor:pointer;">🎉 Attended Only</button>
-            <button onclick="tyBulkOpen('none')"   style="padding:7px 14px;border-radius:8px;border:1px solid #555;background:#fff;color:#555;font-size:12px;font-weight:700;cursor:pointer;">🙏 Couldn't Come</button>
+          <!-- Bulk Send section -->
+          <div id="tyBulkSection">
+            <div style="font-size:13px;font-weight:700;color:#1B5E20;margin-bottom:6px;">📢 Bulk Send</div>
+            <div style="font-size:11px;color:#555;margin-bottom:10px;">Select which group to send to, then open each WhatsApp link one by one — or use "Open All" to queue them together.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button onclick="tyBulkOpen('all')"    style="padding:7px 14px;border-radius:8px;border:1px solid #1B5E20;background:#1B5E20;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">📲 Open All WA</button>
+              <button onclick="tyBulkOpen('all-attended')"  style="padding:7px 14px;border-radius:8px;border:1px solid #1B5E20;background:#fff;color:#1B5E20;font-size:12px;font-weight:700;cursor:pointer;">🎉 Attended Only</button>
+              <button onclick="tyBulkOpen('none')"   style="padding:7px 14px;border-radius:8px;border:1px solid #555;background:#fff;color:#555;font-size:12px;font-weight:700;cursor:pointer;">🙏 Couldn't Come</button>
+            </div>
+          </div>
+          <!-- Send 50 section -->
+          <div id="ty50Section" style="display:none;">
+            <div style="font-size:13px;font-weight:700;color:#E65100;margin-bottom:6px;">📦 Send 50 — Batch Slots</div>
+            <div style="font-size:11px;color:#555;margin-bottom:10px;">We've split all unsent guests into batches of 50. Click a slot to load that batch, send WhatsApp to each — they're automatically marked ✅ done. Wait 15–30 min between batches to avoid WhatsApp blocks.</div>
+            <div id="ty50SlotBar" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"></div>
+            <div id="ty50SlotInfo" style="font-size:11px;color:#E65100;font-weight:700;"></div>
           </div>
           <div id="tyBulkStatus" style="margin-top:8px;font-size:11px;color:#555;"></div>
         </div>
@@ -2725,6 +2741,8 @@ saasInit();
           <button class="ty-filter-btn" data-f="some"     onclick="_tyFilterGuests('some')"     style="padding:5px 12px;border-radius:20px;border:1.5px solid #E65100;background:#fff;color:#E65100;font-size:11px;font-weight:700;cursor:pointer;">✨ Partial</button>
           <button class="ty-filter-btn" data-f="missed"   onclick="_tyFilterGuests('missed')"   style="padding:5px 12px;border-radius:20px;border:1.5px solid #B71C1C;background:#fff;color:#B71C1C;font-size:11px;font-weight:700;cursor:pointer;">💔 Missed You</button>
           <button class="ty-filter-btn" data-f="none"     onclick="_tyFilterGuests('none')"     style="padding:5px 12px;border-radius:20px;border:1.5px solid #555;background:#fff;color:#555;font-size:11px;font-weight:700;cursor:pointer;">🙏 Couldn't Come</button>
+          <button class="ty-filter-btn" data-f="unsent"   onclick="_tyFilterGuests('unsent')"   style="padding:5px 12px;border-radius:20px;border:1.5px solid #1565C0;background:#fff;color:#1565C0;font-size:11px;font-weight:700;cursor:pointer;">📤 Unsent</button>
+          <button class="ty-filter-btn" data-f="sent"     onclick="_tyFilterGuests('sent')"     style="padding:5px 12px;border-radius:20px;border:1.5px solid #2E7D32;background:#fff;color:#2E7D32;font-size:11px;font-weight:700;cursor:pointer;">✅ Sent</button>
         </div>
       </div>
 
@@ -5040,6 +5058,8 @@ function renderFuncRsvpDashboard() {
   }
 
   el.innerHTML = html;
+  // Update sent/unsent progress after rendering
+  setTimeout(_tyUpdateSentProgress, 50);
 }
 
 // Render the adults-only config chips in the RSVP section
@@ -5321,16 +5341,21 @@ function _buildThankYouMsg(g, type, coupleName, familyName, idx) {
 }
 
 function _tyFilterGuests(filter) {
+  var colorMap = {some:'#E65100',missed:'#B71C1C',none:'#555',unsent:'#1565C0',sent:'#2E7D32'};
   document.querySelectorAll('.ty-filter-btn').forEach(function(b){
     var active = b.dataset.f===filter;
-    b.style.background = active ? '#1B5E20' : '#fff';
-    b.style.color = active ? '#fff' : (b.dataset.f==='some'?'#E65100':b.dataset.f==='none'?'#555':'#1B5E20');
-    b.style.borderColor = b.dataset.f==='some'?'#E65100':b.dataset.f==='none'?'#555':'#1B5E20';
+    var c = colorMap[b.dataset.f]||'#1B5E20';
+    b.style.background = active ? c : '#fff';
+    b.style.color = active ? '#fff' : c;
+    b.style.borderColor = c;
   });
-  // respect active search query too
   var q = (document.getElementById('tySearchInput')||{value:''}).value.trim().toLowerCase();
   document.querySelectorAll('.ty-card').forEach(function(c){
-    var typeMatch = (filter==='show-all' || c.dataset.type===filter);
+    var sentVal = c.dataset.sent==='1';
+    var typeMatch = (filter==='show-all') ||
+      (filter==='sent' && sentVal) ||
+      (filter==='unsent' && !sentVal) ||
+      (c.dataset.type===filter);
     var gname = '';try{gname=decodeURIComponent(c.dataset.gname||'');}catch(e){gname=c.dataset.gname||'';}
     var nameMatch = !q || gname.toLowerCase().indexOf(q) !== -1;
     c.style.display = (typeMatch && nameMatch) ? '' : 'none';
@@ -5341,12 +5366,116 @@ function _tyFilterGuests(filter) {
 function _tySearchGuests(q) {
   q = (q||'').trim().toLowerCase();
   var filter = window._tyActiveFilter || 'show-all';
+  var colorMap = {some:'#E65100',missed:'#B71C1C',none:'#555',unsent:'#1565C0',sent:'#2E7D32'};
   document.querySelectorAll('.ty-card').forEach(function(c){
-    var typeMatch = (filter==='show-all' || c.dataset.type===filter);
+    var sentVal = c.dataset.sent==='1';
+    var typeMatch = (filter==='show-all') ||
+      (filter==='sent' && sentVal) ||
+      (filter==='unsent' && !sentVal) ||
+      (c.dataset.type===filter);
     var gname = '';try{gname=decodeURIComponent(c.dataset.gname||'');}catch(e){gname=c.dataset.gname||'';}
     var nameMatch = !q || gname.toLowerCase().indexOf(q) !== -1;
     c.style.display = (typeMatch && nameMatch) ? '' : 'none';
   });
+}
+
+// Mark a guest as sent when WhatsApp link is tapped
+function tyMarkSent(el) {
+  var gname = '';try{gname=decodeURIComponent(el.dataset.gname||'');}catch(e){gname=el.dataset.gname||'';}
+  var g = (guests||[]).find(function(x){return x.name===gname;});
+  if (g && !g.tySent) {
+    g.tySent = true;
+    saveGuests();
+    // Update card visually without full regenerate
+    var card = el.closest('.ty-card');
+    if (card) {
+      card.dataset.sent = '1';
+      card.style.background = '#F1F8E9';
+      card.style.borderColor = '#A5D6A7';
+      el.style.background = '#1B5E20';
+      el.textContent = '📲 Resend';
+      var nameEl = card.querySelector('div[style*="font-size:14px"]');
+      if (nameEl && !nameEl.innerHTML.includes('✅')) nameEl.innerHTML += ' <span style="font-size:11px;color:#2E7D32;font-weight:700;">✅ Sent</span>';
+    }
+    // Update progress
+    _tyUpdateSentProgress();
+    // If in send50 mode, refresh slot button label
+    if (typeof _tyActiveSlot !== 'undefined' && window._tyActiveSlot >= 0) {
+      _tyRefreshSlotBtn(window._tyActiveSlot);
+    }
+  }
+}
+
+// Refresh a single slot button's label/state after a card is marked sent
+function _tyRefreshSlotBtn(slotIdx) {
+  var BATCH = 50;
+  var unsentInOrder = Array.from(document.querySelectorAll('.ty-card')).filter(function(c){ return true; }); // all
+  // Recount sent in this slot
+  var allUnsentForSlot = Array.from(document.querySelectorAll('.ty-card')).filter(function(c){ return c.dataset.sent==='0' || c.dataset.sent==='1'; });
+  // Just rebuild all slot buttons
+  var slotBar = document.getElementById('ty50SlotBar');
+  if (!slotBar) return;
+  var allCards = Array.from(document.querySelectorAll('.ty-card'));
+  var allU = allCards.filter(function(c){ return c.dataset.sent==='0'; });
+  var btns = slotBar.querySelectorAll('button');
+  btns.forEach(function(btn) {
+    var idx = Number(btn.dataset.slot);
+    var from = idx * BATCH;
+    // Need to recalculate — use all unsent at generate time (approximate with all cards)
+    // Simpler: check if entire slot batch is now sent
+    var slotUnsent = allCards.filter(function(c,i){ return true; });
+    // Just check the visible cards in this slot based on position
+    // Recount from DOM: get all cards, slot them
+    var visibleAll = Array.from(document.querySelectorAll('.ty-card'));
+    var unsentAtGen = window._ty50BatchOrder || visibleAll;
+    var slotSet = unsentAtGen.slice(from, from+BATCH);
+    var slotDone = slotSet.length>0 && slotSet.every(function(c){ return c.dataset.sent==='1'; });
+    var sentCount = slotSet.filter(function(c){ return c.dataset.sent==='1'; }).length;
+    btn.dataset.done = slotDone?'1':'0';
+    btn.style.borderColor = slotDone?'#2E7D32':'#E65100';
+    btn.style.background  = slotDone?'#E8F5E9':'#FFF3E0';
+    btn.style.color       = slotDone?'#2E7D32':'#E65100';
+    btn.textContent = (slotDone?'✅':'📦')+' Batch '+(idx+1)+' ('+sentCount+'/'+slotSet.length+')';
+  });
+}
+
+function _tyUpdateSentProgress() {
+  var total = document.querySelectorAll('.ty-card').length;
+  var sent = document.querySelectorAll('.ty-card[data-sent="1"]').length;
+  var prog = document.getElementById('tySentProgress');
+  if (prog && prog.style.display !== 'none') {
+    prog.textContent = '✅ ' + sent + ' / ' + total + ' sent — ' + (total-sent) + ' remaining';
+  }
+  // Also update the Sent/Unsent pill labels
+  document.querySelectorAll('.ty-filter-btn').forEach(function(b){
+    if (b.dataset.f==='sent') b.textContent = '✅ Sent ('+sent+')';
+    if (b.dataset.f==='unsent') b.textContent = '📤 Unsent ('+(total-sent)+')';
+  });
+}
+
+// Open next 50 unsent WhatsApp links sequentially with delay (Send 50 mode)
+function tySend50Open() {
+  var unsentCards = Array.from(document.querySelectorAll('.ty-card[data-sent="0"]')).slice(0, 50);
+  if (unsentCards.length === 0) {
+    alert('🎉 All guests have been sent! Great job!');
+    return;
+  }
+  var idx = 0;
+  function openNext() {
+    if (idx >= unsentCards.length) {
+      var prog = document.getElementById('tySentProgress');
+      if (prog) prog.textContent = '✅ Batch of ' + unsentCards.length + ' sent! Take a break, then come back for more.';
+      return;
+    }
+    var card = unsentCards[idx];
+    var waBtn = card.querySelector('.ty-wa-btn');
+    if (waBtn) {
+      waBtn.click();
+    }
+    idx++;
+    setTimeout(openNext, 800); // 800ms delay between each
+  }
+  openNext();
 }
 
 function generateThankYouNotes() {
@@ -5417,10 +5546,11 @@ function generateThankYouNotes() {
       return '<option value="'+c+'"'+(type===c?' selected':'')+'>'+tagInfo[c].label+'</option>';
     }).join('');
 
-    var card = '<div class="ty-card" data-type="'+type+'" data-gname="'+encodeURIComponent(g.name||'')+'" style="background:#fff;border:1.5px solid #E0E0E0;border-radius:12px;padding:14px;margin-bottom:10px;">'
+    var isSent = !!g.tySent;
+    var card = '<div class="ty-card" data-type="'+type+'" data-gname="'+encodeURIComponent(g.name||'')+'" data-sent="'+(isSent?'1':'0')+'" style="background:'+(isSent?'#F1F8E9':'#fff')+';border:1.5px solid '+(isSent?'#A5D6A7':'#E0E0E0')+';border-radius:12px;padding:14px;margin-bottom:10px;">'
       +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px;">'
         +'<div style="flex:1;min-width:0;">'
-          +'<div style="font-size:14px;font-weight:800;color:#1a1a1a;">'+escHtml(g.name||'')+'</div>'
+          +'<div style="font-size:14px;font-weight:800;color:#1a1a1a;">'+escHtml(g.name||'')+(isSent?' <span style="font-size:11px;color:#2E7D32;font-weight:700;">✅ Sent</span>':'')+'</div>'
           +'<div style="font-size:11px;color:#888;margin-top:2px;">'+escHtml(attendedStr)+'</div>'
         +'</div>'
         +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;">'
@@ -5431,7 +5561,7 @@ function generateThankYouNotes() {
       +'<div style="background:#FAFAFA;border:1px solid #EEEEEE;border-radius:8px;padding:10px 12px;font-size:12px;white-space:pre-wrap;color:#333;line-height:1.65;max-height:160px;overflow-y:auto;font-family:inherit;">'+escHtml(msg)+'</div>'
       +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">'
         +'<button onclick="copyThankYouNote(this)" data-msg="'+encodeURIComponent(msg)+'" style="border:1px solid #1565C0;background:#E3F2FD;color:#1565C0;padding:6px 14px;border-radius:8px;font-size:12px;cursor:pointer;font-weight:600;">📋 Copy</button>'
-        +(waLink?'<a href="'+waLink+'" target="_blank" class="ty-wa-btn" style="padding:6px 14px;border-radius:8px;background:#25D366;color:#fff;font-size:12px;font-weight:700;text-decoration:none;display:inline-block;">📲 Send WhatsApp</a>':'<span style="font-size:11px;color:#aaa;padding:6px 0;">No phone number</span>')
+        +(waLink?'<a href="'+waLink+'" target="_blank" class="ty-wa-btn" onclick="tyMarkSent(this)" data-gname="'+encodeURIComponent(g.name||'')+'" style="padding:6px 14px;border-radius:8px;background:'+(isSent?'#1B5E20':'#25D366')+';color:#fff;font-size:12px;font-weight:700;text-decoration:none;display:inline-block;">'+(isSent?'📲 Resend':'📲 Send WhatsApp')+'</a>':'<span style="font-size:11px;color:#aaa;padding:6px 0;">No phone number</span>')
       +'</div>'
     +'</div>';
 
@@ -5473,25 +5603,105 @@ function tyChangeCategory(sel) {
   generateThankYouNotes();
 }
 
-// Toggle individual vs bulk send mode
+// Toggle individual vs bulk vs send50 mode
 function tySetMode(mode) {
   var indBtn  = document.getElementById('tyModeIndBtn');
   var bulkBtn = document.getElementById('tyModeBulkBtn');
+  var btn50   = document.getElementById('tyMode50Btn');
   var bulkBar = document.getElementById('tyBulkBar');
+  var prog    = document.getElementById('tySentProgress');
   if (!indBtn) return;
+  // Reset all buttons
+  [indBtn,bulkBtn,btn50].forEach(function(b){ if(b){b.style.background='#fff'; b.style.color=(b===btn50?'#E65100':'#1B5E20');} });
+  if (bulkBar) bulkBar.style.display = 'none';
+  if (prog) prog.style.display = 'none';
+
   if (mode === 'individual') {
-    indBtn.style.background  = '#1B5E20'; indBtn.style.color  = '#fff';
-    bulkBtn.style.background = '#fff';    bulkBtn.style.color = '#1B5E20';
-    if (bulkBar) bulkBar.style.display = 'none';
-    // Show per-card WhatsApp buttons
-    document.querySelectorAll('.ty-wa-btn').forEach(function(a){ a.style.display = ''; });
-  } else {
-    bulkBtn.style.background = '#1B5E20'; bulkBtn.style.color = '#fff';
-    indBtn.style.background  = '#fff';    indBtn.style.color  = '#1B5E20';
-    if (bulkBar) bulkBar.style.display = '';
-    // Hide per-card WhatsApp buttons in bulk mode
-    document.querySelectorAll('.ty-wa-btn').forEach(function(a){ a.style.display = 'none'; });
+    indBtn.style.background='#1B5E20'; indBtn.style.color='#fff';
+    document.querySelectorAll('.ty-wa-btn').forEach(function(a){ a.style.display=''; });
+  } else if (mode === 'bulk') {
+    bulkBtn.style.background='#1B5E20'; bulkBtn.style.color='#fff';
+    if (bulkBar) {
+      bulkBar.style.display='';
+      var bSec = document.getElementById('tyBulkSection');
+      var fSec = document.getElementById('ty50Section');
+      if (bSec) bSec.style.display=''; if (fSec) fSec.style.display='none';
+    }
+    document.querySelectorAll('.ty-wa-btn').forEach(function(a){ a.style.display='none'; });
+  } else if (mode === 'send50') {
+    if (btn50) { btn50.style.background='#E65100'; btn50.style.color='#fff'; }
+    if (prog) { prog.style.display=''; _tyUpdateSentProgress(); }
+    if (bulkBar) {
+      bulkBar.style.display='';
+      var bSec2 = document.getElementById('tyBulkSection');
+      var fSec2 = document.getElementById('ty50Section');
+      if (bSec2) bSec2.style.display='none'; if (fSec2) fSec2.style.display='';
+    }
+    _tyBuild50Slots();
+    // Load first incomplete slot by default
+    var firstSlot = document.querySelector('#ty50SlotBar button:not([data-done="1"])');
+    if (firstSlot) firstSlot.click();
   }
+}
+
+// Build batch-slot buttons for Send 50 mode
+function _tyBuild50Slots() {
+  var slotBar = document.getElementById('ty50SlotBar');
+  var slotInfo = document.getElementById('ty50SlotInfo');
+  if (!slotBar) return;
+  // Collect ALL unsent cards (across all type filters)
+  _tyFilterGuests('show-all'); // show all so we can count unsent
+  var allUnsent = Array.from(document.querySelectorAll('.ty-card[data-sent="0"]'));
+  var BATCH = 50;
+  var numSlots = Math.ceil(allUnsent.length / BATCH);
+  if (numSlots === 0) {
+    slotBar.innerHTML = '';
+    if (slotInfo) slotInfo.textContent = '🎉 All guests sent! Nothing left to do.';
+    document.querySelectorAll('.ty-wa-btn').forEach(function(a){ a.style.display='none'; });
+    return;
+  }
+  // Build slot buttons
+  var html = '';
+  for (var i = 0; i < numSlots; i++) {
+    var from = i * BATCH;
+    var to = Math.min(from + BATCH, allUnsent.length);
+    var slotSent = allUnsent.slice(from, to).filter(function(c){ return c.dataset.sent==='1'; }).length;
+    var slotTotal = to - from;
+    var done = slotSent === slotTotal;
+    html += '<button onclick="_tyLoadSlot('+i+')" data-slot="'+i+'" data-done="'+(done?'1':'0')+'" style="padding:6px 12px;border-radius:20px;border:2px solid '+(done?'#2E7D32':'#E65100')+';background:'+(done?'#E8F5E9':'#FFF3E0')+';color:'+(done?'#2E7D32':'#E65100')+';font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">'
+      +(done?'✅':'📦')+' Batch '+(i+1)+' ('+slotSent+'/'+slotTotal+')'
+    +'</button>';
+  }
+  slotBar.innerHTML = html;
+  if (slotInfo) slotInfo.textContent = numSlots + ' batch'+(numSlots>1?'es':'')+' · '+allUnsent.length+' unsent total — send one batch, take a 15–30 min break, then come back.';
+  window._ty50Batches = allUnsent; // store reference for slot refresh
+  window._ty50BatchOrder = Array.from(document.querySelectorAll('.ty-card')).filter(function(c){ return c.dataset.sent==='0'; });
+}
+
+// Load a specific slot: show only that batch's cards, with WA buttons visible
+function _tyLoadSlot(slotIdx) {
+  var BATCH = 50;
+  var allUnsent = Array.from(document.querySelectorAll('.ty-card[data-sent="0"]'));
+  // Also include already-sent cards in this slot that might need resend
+  var allCards = Array.from(document.querySelectorAll('.ty-card'));
+  // Re-collect unsent in display order
+  var unsentInOrder = Array.from(document.querySelectorAll('.ty-card')).filter(function(c){ return c.dataset.sent==='0'; });
+  var from = slotIdx * BATCH;
+  var slotCards = unsentInOrder.slice(from, from + BATCH);
+  var slotSet = new Set(slotCards);
+  // Hide all, show only this batch
+  allCards.forEach(function(c){ c.style.display = slotSet.has(c) ? '' : 'none'; });
+  // Show WA buttons for visible cards
+  slotCards.forEach(function(c){ var wa=c.querySelector('.ty-wa-btn'); if(wa) wa.style.display=''; });
+  // Highlight active slot button
+  document.querySelectorAll('#ty50SlotBar button').forEach(function(b,i){
+    var active = Number(b.dataset.slot)===slotIdx;
+    b.style.borderWidth = active ? '2.5px' : '2px';
+    b.style.boxShadow = active ? '0 0 0 2px rgba(230,81,0,0.3)' : '';
+  });
+  var slotInfo = document.getElementById('ty50SlotInfo');
+  if (slotInfo) slotInfo.textContent = 'Batch '+(slotIdx+1)+': guests '+(from+1)+' – '+(from+slotCards.length)+' of '+unsentInOrder.length+' unsent. Tap each 📲 to send.';
+  window._tyActiveSlot = slotIdx;
 }
 
 // Open WhatsApp links for a group in bulk
@@ -8402,7 +8612,8 @@ function compressGuests(guestArr){
       g.stdSent?1:0,
       g.kankWASent?1:0,
       g.waSent?1:0,
-      g.tyOverride||''
+      g.tyOverride||'',
+      g.tySent?1:0
     ];
   });
 }
@@ -8425,7 +8636,7 @@ function expandGuests(compressed){
       confirmedAdults:Number(arr[16])||0, confirmedKids:Number(arr[17])||0,
       callStatus:arr[18]||'', waCustomMsg:'',
       invitationSent:!!arr[20], stdSent:!!arr[21], kankWASent:!!arr[22], waSent:!!arr[23],
-      tyOverride:arr[24]||''
+      tyOverride:arr[24]||'', tySent:!!arr[25]
     };
   });
 }
@@ -15016,8 +15227,19 @@ function runGlobalSearch(q, gsInput, gsResults){
           <button id="mobTyAddrFull" onclick="mobTySetAddr('full')" style="padding:4px 10px;border-radius:16px;border:none;background:transparent;color:#fff;font-size:11px;font-weight:700;cursor:pointer;opacity:0.7;">Full Name</button>
           <button id="mobTyAddrSurname" onclick="mobTySetAddr('surname')" style="padding:4px 10px;border-radius:16px;border:none;background:rgba(255,255,255,0.3);color:#fff;font-size:11px;font-weight:700;cursor:pointer;">Surname Family</button>
         </div>
-        <button onclick="mobGenerateTY()" style="flex:1;padding:9px 14px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.6);background:rgba(255,255,255,0.15);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">✨ Generate Notes</button>
+        <button onclick="mobGenerateTY()" style="flex:1;padding:9px 14px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.6);background:rgba(255,255,255,0.15);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">✨ Generate</button>
       </div>
+      <!-- Send mode buttons -->
+      <div style="display:flex;gap:5px;margin-top:8px;">
+        <button onclick="mobTySetMode('individual')" id="mobTyModeInd" style="flex:1;padding:7px 6px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.8);background:rgba(255,255,255,0.3);color:#fff;font-size:10px;font-weight:700;cursor:pointer;">👤 Individual</button>
+        <button onclick="mobTySetMode('sendall')" id="mobTyModeAll" style="flex:1;padding:7px 6px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.4);background:rgba(255,255,255,0.1);color:#fff;font-size:10px;font-weight:700;cursor:pointer;opacity:0.8;">📢 Send All</button>
+        <button onclick="mobTySetMode('send50')" id="mobTyMode50" style="flex:1;padding:7px 6px;border-radius:10px;border:1.5px solid rgba(255,165,0,0.8);background:rgba(255,165,0,0.15);color:#FFD54F;font-size:10px;font-weight:700;cursor:pointer;">📦 Send 50</button>
+      </div>
+      <!-- Sent progress (shown in send50/sendall mode) -->
+      <div id="mobTySentProgress" style="display:none;margin-top:6px;background:rgba(255,255,255,0.15);border-radius:8px;padding:6px 10px;font-size:11px;color:#C8E6C9;font-weight:700;"></div>
+      <!-- Batch slot buttons (shown in send50 mode) -->
+      <div id="mobTy50SlotBar" style="display:none;margin-top:6px;display:flex;gap:5px;flex-wrap:wrap;"></div>
+      <div id="mobTy50SlotInfo" style="display:none;margin-top:4px;font-size:10px;color:#FFD54F;font-weight:700;"></div>
     </div>
     <div style="padding:8px 12px 4px;background:#F1F8E9;border-bottom:1px solid #C8E6C9;">
       <input type="text" id="mobTySearchInput" placeholder="🔍 Search guest name..." oninput="_mobTySearchGuests(this.value)" style="width:100%;box-sizing:border-box;padding:7px 14px;border-radius:20px;border:1.5px solid #ccc;font-size:12px;outline:none;color:#333;background:#fff;">
@@ -15028,6 +15250,8 @@ function runGlobalSearch(q, gsInput, gsResults){
       <button class="mob-ty-fp" data-f="some"   onclick="mobTyFilter('some')"   style="padding:4px 10px;border-radius:20px;border:1.5px solid #E65100;background:#fff;color:#E65100;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">✨ Partial</button>
       <button class="mob-ty-fp" data-f="missed" onclick="mobTyFilter('missed')" style="padding:4px 10px;border-radius:20px;border:1.5px solid #B71C1C;background:#fff;color:#B71C1C;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">💔 Missed</button>
       <button class="mob-ty-fp" data-f="none"   onclick="mobTyFilter('none')"   style="padding:4px 10px;border-radius:20px;border:1.5px solid #555;background:#fff;color:#555;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">🙏 Couldn't Come</button>
+      <button class="mob-ty-fp" data-f="unsent" onclick="mobTyFilter('unsent')" style="padding:4px 10px;border-radius:20px;border:1.5px solid #1565C0;background:#fff;color:#1565C0;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">📤 Unsent</button>
+      <button class="mob-ty-fp" data-f="sent"   onclick="mobTyFilter('sent')"   style="padding:4px 10px;border-radius:20px;border:1.5px solid #2E7D32;background:#fff;color:#2E7D32;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">✅ Sent</button>
     </div>
     <div id="mobTyList" style="padding:10px 12px 80px;"></div>
   </div>
@@ -16452,19 +16676,19 @@ window.mobTySetAddr = function(mode) {
   }
 };
 window.mobTyFilter = function(f) {
+  var colorMap={'show-all':'#1B5E20',all:'#1B5E20',some:'#E65100',missed:'#B71C1C',none:'#555',unsent:'#1565C0',sent:'#2E7D32'};
   document.querySelectorAll('.mob-ty-fp').forEach(function(b){
     var active = b.dataset.f === f;
+    var c = colorMap[b.dataset.f]||'#1B5E20';
     b.classList.toggle('active', active);
-    b.style.background = active ? (
-      f==='all'?'#1B5E20':f==='some'?'#E65100':f==='missed'?'#B71C1C':f==='none'?'#555':'#1B5E20'
-    ) : '#fff';
-    b.style.color = active ? '#fff' : (
-      f==='all'?'#1B5E20':f==='some'?'#E65100':f==='missed'?'#B71C1C':'#555'
-    );
+    b.style.background = active ? c : '#fff';
+    b.style.color = active ? '#fff' : c;
+    b.style.borderColor = c;
   });
   var q = (document.getElementById('mobTySearchInput')||{value:''}).value.trim().toLowerCase();
   document.querySelectorAll('#mobTyList .mob-ty-card').forEach(function(c){
-    var typeMatch = (f==='show-all' || c.dataset.type===f);
+    var sentVal = c.dataset.sent==='1';
+    var typeMatch = (f==='show-all')||(f==='sent'&&sentVal)||(f==='unsent'&&!sentVal)||(c.dataset.type===f);
     var gname='';try{gname=decodeURIComponent(c.dataset.gname||'');}catch(e){gname=c.dataset.gname||'';}
     var nameMatch = !q || gname.toLowerCase().indexOf(q) !== -1;
     c.style.display = (typeMatch && nameMatch) ? '' : 'none';
@@ -16475,10 +16699,130 @@ window._mobTySearchGuests = function(q) {
   q = (q||'').trim().toLowerCase();
   var f = window._mobTyActiveFilter || 'show-all';
   document.querySelectorAll('#mobTyList .mob-ty-card').forEach(function(c){
-    var typeMatch = (f==='show-all' || c.dataset.type===f);
+    var sentVal = c.dataset.sent==='1';
+    var typeMatch = (f==='show-all')||(f==='sent'&&sentVal)||(f==='unsent'&&!sentVal)||(c.dataset.type===f);
     var gname='';try{gname=decodeURIComponent(c.dataset.gname||'');}catch(e){gname=c.dataset.gname||'';}
     var nameMatch = !q || gname.toLowerCase().indexOf(q) !== -1;
     c.style.display = (typeMatch && nameMatch) ? '' : 'none';
+  });
+};
+window.mobTySetMode = function(mode) {
+  var indBtn=document.getElementById('mobTyModeInd');
+  var allBtn=document.getElementById('mobTyModeAll');
+  var btn50=document.getElementById('mobTyMode50');
+  var prog=document.getElementById('mobTySentProgress');
+  var slotBar=document.getElementById('mobTy50SlotBar');
+  var slotInfo=document.getElementById('mobTy50SlotInfo');
+  if(indBtn){indBtn.style.background='rgba(255,255,255,0.1)';indBtn.style.opacity='0.7';}
+  if(allBtn){allBtn.style.background='rgba(255,255,255,0.1)';allBtn.style.opacity='0.7';}
+  if(prog) prog.style.display='none';
+  if(slotBar) slotBar.style.display='none';
+  if(slotInfo) slotInfo.style.display='none';
+  window._mobTyMode=mode;
+  if(mode==='individual'){
+    if(indBtn){indBtn.style.background='rgba(255,255,255,0.3)';indBtn.style.opacity='1';}
+  } else if(mode==='sendall'){
+    if(allBtn){allBtn.style.background='rgba(255,255,255,0.3)';allBtn.style.opacity='1';}
+    if(prog){prog.style.display='';mobTyUpdateSentProgress();}
+  } else if(mode==='send50'){
+    if(btn50){btn50.style.background='rgba(255,165,0,0.4)';}
+    if(prog){prog.style.display='';mobTyUpdateSentProgress();}
+    _mobTyBuild50Slots();
+    // Load first incomplete slot
+    var firstBtn=slotBar&&slotBar.querySelector('button:not([data-done="1"])');
+    if(firstBtn) firstBtn.click();
+  }
+};
+window._mobTyBuild50Slots = function() {
+  var slotBar=document.getElementById('mobTy50SlotBar');
+  var slotInfo=document.getElementById('mobTy50SlotInfo');
+  if(!slotBar) return;
+  var BATCH=50;
+  var allCards=Array.from(document.querySelectorAll('#mobTyList .mob-ty-card'));
+  var allUnsent=allCards.filter(function(c){return c.dataset.sent==='0';});
+  var numSlots=Math.ceil(allUnsent.length/BATCH);
+  if(numSlots===0){
+    slotBar.innerHTML=''; slotBar.style.display='none';
+    if(slotInfo){slotInfo.style.display='';slotInfo.textContent='🎉 All guests sent!';}
+    return;
+  }
+  window._mob50BatchOrder=allUnsent;
+  var html='';
+  for(var i=0;i<numSlots;i++){
+    var from=i*BATCH;
+    var slotSet=allUnsent.slice(from,from+BATCH);
+    var sentCount=slotSet.filter(function(c){return c.dataset.sent==='1';}).length;
+    var done=sentCount===slotSet.length;
+    html+='<button onclick="_mobTyLoadSlot('+i+')" data-slot="'+i+'" data-done="'+(done?'1':'0')+'" style="padding:5px 10px;border-radius:16px;border:2px solid '+(done?'#2E7D32':'#E65100')+';background:'+(done?'rgba(46,125,50,0.3)':'rgba(230,81,0,0.2)')+';color:'+(done?'#A5D6A7':'#FFD54F')+';font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;">'
+      +(done?'✅':'📦')+' Batch '+(i+1)+' ('+sentCount+'/'+slotSet.length+')'
+    +'</button>';
+  }
+  slotBar.innerHTML=html;
+  slotBar.style.display='flex';
+  if(slotInfo){slotInfo.style.display='';slotInfo.textContent=numSlots+' batch'+(numSlots>1?'es':'')+' · '+allUnsent.length+' unsent — do one batch, rest 15–30 min, repeat.';}
+};
+window._mobTyLoadSlot = function(slotIdx) {
+  var BATCH=50;
+  var allCards=Array.from(document.querySelectorAll('#mobTyList .mob-ty-card'));
+  var allUnsent=allCards.filter(function(c){return c.dataset.sent==='0';});
+  var slotSet=new Set(allUnsent.slice(slotIdx*BATCH, slotIdx*BATCH+BATCH));
+  allCards.forEach(function(c){c.style.display=slotSet.has(c)?'':'none';});
+  // Highlight active button
+  var slotBar=document.getElementById('mobTy50SlotBar');
+  if(slotBar) slotBar.querySelectorAll('button').forEach(function(b){
+    b.style.boxShadow=Number(b.dataset.slot)===slotIdx?'0 0 0 2px rgba(255,255,255,0.6)':'';
+  });
+  var slotInfo=document.getElementById('mobTy50SlotInfo');
+  if(slotInfo) slotInfo.textContent='Batch '+(slotIdx+1)+': guests '+(slotIdx*BATCH+1)+' – '+(slotIdx*BATCH+slotSet.size)+' of '+allUnsent.length+' unsent. Tap 📲 to send each.';
+  window._mobActiveSlot=slotIdx;
+};
+window.mobTyMarkSent = function(el) {
+  var gname='';try{gname=decodeURIComponent(el.dataset.gname||'');}catch(e){gname=el.dataset.gname||'';}
+  var g=(guests||[]).find(function(x){return x.name===gname;});
+  if(g&&!g.tySent){
+    g.tySent=true; saveGuests();
+    var card=el.closest('.mob-ty-card');
+    if(card){
+      card.dataset.sent='1';
+      card.style.background='#F1F8E9';
+      card.style.borderColor='#A5D6A7';
+      el.style.background='#1B5E20';
+      el.textContent='📲 Resend';
+      var nameEl=card.querySelector('div[style*="font-weight:800"]');
+      if(nameEl&&!nameEl.innerHTML.includes('✅')) nameEl.innerHTML+=' <span style="font-size:10px;color:#2E7D32;">✅</span>';
+    }
+    mobTyUpdateSentProgress();
+    // Refresh slot button if in send50 mode
+    if(window._mobTyMode==='send50' && typeof window._mobActiveSlot!=='undefined') {
+      _mobTyRefreshSlotBtn(window._mobActiveSlot);
+    }
+  }
+};
+window._mobTyRefreshSlotBtn = function(slotIdx) {
+  var BATCH=50;
+  var slotBar=document.getElementById('mobTy50SlotBar');
+  if(!slotBar) return;
+  var allCards=Array.from(document.querySelectorAll('#mobTyList .mob-ty-card'));
+  var allU=allCards.filter(function(c){return c.dataset.sent==='0'||c.dataset.sent==='1';});
+  var slotSet=allU.slice(slotIdx*BATCH, slotIdx*BATCH+BATCH);
+  var sentCount=slotSet.filter(function(c){return c.dataset.sent==='1';}).length;
+  var done=sentCount===slotSet.length&&slotSet.length>0;
+  var btn=slotBar.querySelector('button[data-slot="'+slotIdx+'"]');
+  if(!btn) return;
+  btn.dataset.done=done?'1':'0';
+  btn.style.borderColor=done?'#2E7D32':'#E65100';
+  btn.style.background=done?'rgba(46,125,50,0.3)':'rgba(230,81,0,0.2)';
+  btn.style.color=done?'#A5D6A7':'#FFD54F';
+  btn.textContent=(done?'✅':'📦')+' Batch '+(slotIdx+1)+' ('+sentCount+'/'+slotSet.length+')';
+};
+window.mobTyUpdateSentProgress = function() {
+  var total=document.querySelectorAll('#mobTyList .mob-ty-card').length;
+  var sent=document.querySelectorAll('#mobTyList .mob-ty-card[data-sent="1"]').length;
+  var prog=document.getElementById('mobTySentProgress');
+  if(prog&&prog.style.display!=='none') prog.textContent='✅ '+sent+' / '+total+' sent — '+(total-sent)+' remaining';
+  document.querySelectorAll('.mob-ty-fp').forEach(function(b){
+    if(b.dataset.f==='sent') b.textContent='✅ Sent ('+sent+')';
+    if(b.dataset.f==='unsent') b.textContent='📤 Unsent ('+(total-sent)+')';
   });
 };
 window.mobGenerateTY = function() {
@@ -16522,10 +16866,12 @@ window.mobGenerateTY = function() {
     var ti = tagInfo[type]||tagInfo.none;
     var catOpts = ['all','some','missed','none'].map(function(c){return '<option value="'+c+'"'+(type===c?' selected':'')+'>'+tagInfo[c].l+'</option>';}).join('');
     var salutation = (typeof _tyGetSalutation==='function') ? _tyGetSalutation(g.name) : g.name;
-    html += '<div class="mob-ty-card" data-type="'+type+'" data-gname="'+encodeURIComponent(g.name||'')+'" style="background:#fff;border:1.5px solid #E0E0E0;border-radius:12px;padding:12px;margin-bottom:10px;">'
+    var isSent = !!g.tySent;
+    var genc = encodeURIComponent(g.name||'');
+    html += '<div class="mob-ty-card" data-type="'+type+'" data-gname="'+genc+'" data-sent="'+(isSent?'1':'0')+'" style="background:'+(isSent?'#F1F8E9':'#fff')+';border:1.5px solid '+(isSent?'#A5D6A7':'#E0E0E0')+';border-radius:12px;padding:12px;margin-bottom:10px;">'
       +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">'
         +'<div style="flex:1;min-width:0;">'
-          +'<div style="font-size:13px;font-weight:800;color:#1a1a1a;">'+mobEsc(salutation)+'</div>'
+          +'<div style="font-size:13px;font-weight:800;color:#1a1a1a;">'+mobEsc(salutation)+(isSent?' <span style="font-size:10px;color:#2E7D32;">✅</span>':'')+'</div>'
           +'<div style="font-size:10px;color:#888;margin-top:1px;">'+mobEsc(g.name||'')+'</div>'
         +'</div>'
         +'<select onchange="mobTyChangeCategory(this)" style="font-size:10px;padding:3px 6px;border-radius:6px;border:1px solid #ccc;background:'+ti.bg+';color:'+ti.c+';font-weight:700;cursor:pointer;">'+catOpts+'</select>'
@@ -16533,16 +16879,22 @@ window.mobGenerateTY = function() {
       +'<div style="background:#FAFAFA;border:1px solid #EEE;border-radius:8px;padding:8px 10px;font-size:11px;white-space:pre-wrap;color:#333;line-height:1.6;max-height:120px;overflow-y:auto;font-family:inherit;">'+mobEsc(msg)+'</div>'
       +'<div style="display:flex;gap:6px;margin-top:8px;">'
         +'<button onclick="mobTyCopy(this)" data-msg="'+encodeURIComponent(msg)+'" style="flex:1;padding:7px;border-radius:8px;border:1px solid #1565C0;background:#E3F2FD;color:#1565C0;font-size:11px;font-weight:700;cursor:pointer;">📋 Copy</button>'
-        +(waLink?'<a href="'+waLink+'" target="_blank" style="flex:2;padding:7px;border-radius:8px;background:#25D366;color:#fff;font-size:11px;font-weight:700;text-decoration:none;display:flex;align-items:center;justify-content:center;">📲 Send WhatsApp</a>':'<span style="font-size:10px;color:#aaa;padding:7px 0;">No phone</span>')
+        +(waLink?'<a href="'+waLink+'" target="_blank" onclick="mobTyMarkSent(this)" data-gname="'+genc+'" class="mob-ty-wa-btn" style="flex:2;padding:7px;border-radius:8px;background:'+(isSent?'#1B5E20':'#25D366')+';color:#fff;font-size:11px;font-weight:700;text-decoration:none;display:flex;align-items:center;justify-content:center;">'+(isSent?'📲 Resend':'📲 Send WhatsApp')+'</a>':'<span style="font-size:10px;color:#aaa;padding:7px 0;">No phone</span>')
       +'</div>'
     +'</div>';
   });
   listEl.innerHTML = html || '<div style="padding:20px;text-align:center;color:#888;">No guests found.</div>';
   // Update filter pill counts
-  var pills = document.querySelectorAll('.mob-ty-fp');
   var total = counts.all+counts.some+counts.missed+counts.none;
-  var labels = ['👥 All ('+total+')','🎉 Attended ('+counts.all+')','✨ Partial ('+counts.some+')','💔 Missed ('+counts.missed+')','🙏 Couldn\'t ('+counts.none+')'];
-  pills.forEach(function(p,i){ if(labels[i]) p.textContent=labels[i]; });
+  document.querySelectorAll('.mob-ty-fp').forEach(function(p){
+    var f=p.dataset.f;
+    if(f==='show-all') p.textContent='👥 All ('+total+')';
+    else if(f==='all') p.textContent='🎉 Attended ('+counts.all+')';
+    else if(f==='some') p.textContent='✨ Partial ('+counts.some+')';
+    else if(f==='missed') p.textContent='💔 Missed ('+counts.missed+')';
+    else if(f==='none') p.textContent="🙏 Couldn't ("+counts.none+')';
+  });
+  setTimeout(mobTyUpdateSentProgress, 50);
 };
 window.mobTyChangeCategory = function(sel) {
   var card = sel.closest('.mob-ty-card');
