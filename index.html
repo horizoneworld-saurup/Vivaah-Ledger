@@ -6075,6 +6075,17 @@ document.addEventListener('DOMContentLoaded', function() {
     var da = document.getElementById('weddingMusic');
     if(da){ da.muted = true; da.volume = 0; }
   }
+  // Auto-fill display name as bride & groom names are typed
+  window.autoFillDisplayName = function() {
+    var bride = (document.getElementById('setupBrideName')||{value:''}).value.trim();
+    var groom = (document.getElementById('setupGroomName')||{value:''}).value.trim();
+    var surname = (document.getElementById('setupFamilySurname')||{value:''}).value.trim();
+    var dn = document.getElementById('setupDisplayName');
+    var tl = document.getElementById('setupTagline');
+    if (dn && bride && groom) dn.value = bride + ' & ' + groom;
+    if (tl && surname && !tl.value) tl.value = 'Together we celebrate · ' + surname + ' Family';
+  };
+
   var btn = document.getElementById('btnCompleteSetup');
   if (!btn) return;
   btn.addEventListener('click', async function() {
@@ -6082,6 +6093,9 @@ document.addEventListener('DOMContentLoaded', function() {
     var groom = document.getElementById('setupGroomName').value.trim();
     var date = document.getElementById('setupWeddingDate').value;
     var venue = document.getElementById('setupVenue').value.trim();
+    var familySurname = (document.getElementById('setupFamilySurname')||{value:''}).value.trim();
+    var displayName = (document.getElementById('setupDisplayName')||{value:''}).value.trim() || (bride && groom ? bride+' & '+groom : '');
+    var tagline = (document.getElementById('setupTagline')||{value:''}).value.trim();
     var adminPin = document.getElementById('setupAdminPin').value.trim();
     var editorPin = document.getElementById('setupEditorPin').value.trim();
     var viewerPin = document.getElementById('setupViewerPin').value.trim();
@@ -6109,7 +6123,7 @@ document.addEventListener('DOMContentLoaded', function() {
       var rangoli = (document.getElementById('setupRangoli')||{value:'mandala'}).value || 'mandala';
       await fetch('https://vivaah-auth.rms-d21.workers.dev/save-branding', {method:'POST',
         headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({email, brideName:bride, groomName:groom, weddingDate:date, venue, musicUrl:musicDirect, rangoli:rangoli})});
+        body: JSON.stringify({email, brideName:bride, groomName:groom, weddingDate:date, venue, musicUrl:musicDirect, rangoli:rangoli, familyName:familySurname ? familySurname+' Family' : '', title:displayName, tagline:tagline})});
       // Save PINs
       var pr = await fetch('https://vivaah-auth.rms-d21.workers.dev/setup-pins', {method:'POST',
         headers:{'Content-Type':'application/json'},
@@ -14582,11 +14596,11 @@ function runGlobalSearch(q, gsInput, gsResults){
         <div class="setup-row">
           <div class="setup-f">
             <label>👰 BRIDE'S NAME</label>
-            <input type="text" id="setupBrideName" placeholder="e.g. Priya">
+            <input type="text" id="setupBrideName" placeholder="e.g. Priya" oninput="autoFillDisplayName()">
           </div>
           <div class="setup-f">
             <label>🤵 GROOM'S NAME</label>
-            <input type="text" id="setupGroomName" placeholder="e.g. Rahul">
+            <input type="text" id="setupGroomName" placeholder="e.g. Rahul" oninput="autoFillDisplayName()">
           </div>
         </div>
         <div class="setup-row">
@@ -14598,6 +14612,21 @@ function runGlobalSearch(q, gsInput, gsResults){
             <label>🏛️ VENUE (OPTIONAL)</label>
             <input type="text" id="setupVenue" placeholder="e.g. Oreva Farm">
           </div>
+        </div>
+        <div class="setup-row">
+          <div class="setup-f">
+            <label>🏠 FAMILY SURNAME</label>
+            <input type="text" id="setupFamilySurname" placeholder="e.g. Shah" oninput="autoFillDisplayName()">
+          </div>
+          <div class="setup-f">
+            <label>✨ APP DISPLAY NAME</label>
+            <input type="text" id="setupDisplayName" placeholder="e.g. Priya & Rahul">
+          </div>
+        </div>
+        <div class="setup-f" style="margin-bottom:12px;">
+          <label>💬 TAGLINE (OPTIONAL)</label>
+          <input type="text" id="setupTagline" placeholder="e.g. Together we celebrate · Shah Family" style="width:100%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:11px 14px;font-size:13px;color:#fff;outline:none;">
+          <div style="font-size:10px;color:rgba(255,255,255,0.3);margin-top:4px;">Shown in the app header and on the Kankotri invite</div>
         </div>
         <!-- Music Link -->
         <div class="setup-f" style="margin-bottom:16px;">
