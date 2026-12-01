@@ -5308,12 +5308,10 @@ function generateThankYouNotes() {
       type = override;
     } else if (fr && totalFuncs > 0) {
       type = attended.length===0 ? 'none' : (attended.length===totalFuncs) ? 'all' : 'some';
-    } else if (g.rsvpStatus === 'confirmed') {
-      type = 'all';  // Confirmed RSVP → assumed attended all
-    } else if (g.rsvpStatus === 'declined') {
-      type = 'none';
+    } else if (g.callStatus === 'declined') {
+      type = 'none'; // Explicitly said not coming
     } else {
-      type = 'none'; // No data, no attendance assumed
+      type = 'all';  // Default: assumed attended (confirmed, maybe, no reply — all were invited)
     }
 
     var msg = _buildThankYouMsg(g, type, coupleName, familyName, idx);
@@ -5330,7 +5328,7 @@ function generateThankYouNotes() {
       none:   {color:'#555',    bg:'#F5F5F5', label:'🙏 Couldn\'t Come'}
     };
     var ti = tagInfo[type] || tagInfo.none;
-    var attendedStr = attended.length ? attended.map(function(ev){return ev.split('-')[0];}).join(', ') : (g.rsvpStatus==='confirmed'?'Confirmed':'—');
+    var attendedStr = attended.length ? attended.map(function(ev){return ev.split('-')[0];}).join(', ') : (g.callStatus==='declined'?'Declined':'Attended');
 
     // Build category change dropdown options
     var catOpts = ['all','some','missed','none'].map(function(c){
@@ -16371,9 +16369,8 @@ window.mobGenerateTY = function() {
     var type;
     if (override) { type = override; }
     else if (fr && totalFuncs>0) { type = attended.length===0?'none':(attended.length===totalFuncs?'all':'some'); }
-    else if (g.rsvpStatus==='confirmed') { type='all'; }
-    else if (g.rsvpStatus==='declined')  { type='none'; }
-    else { type='none'; }
+    else if (g.callStatus==='declined') { type='none'; }
+    else { type='all'; } // default: assumed attended
     counts[type]=(counts[type]||0)+1;
     var msg = (typeof _buildThankYouMsg === 'function') ? _buildThankYouMsg(g, type, coupleName, familyName, idx) : '';
     var ph = (g.phone||'').replace(/\D/g,'');
