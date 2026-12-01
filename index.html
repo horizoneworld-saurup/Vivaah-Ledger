@@ -5253,8 +5253,8 @@ function _buildThankYouMsg(g, type, coupleName, familyName, idx) {
   }
   var name = g.name || 'Guest';
   var salutation = _tyGetSalutation(name);
-  // Use override category if set, else use passed type
-  var cat = (window._tyOverride && window._tyOverride[g.name]) || type;
+  // Use override category if set on guest object, else use passed type
+  var cat = g.tyOverride || type;
 
   var msg = 'Dear 🌸 *' + salutation + '* 🌸\n\n';
 
@@ -5363,17 +5363,15 @@ function generateThankYouNotes() {
     return;
   }
 
-  if (!window._tyOverride) window._tyOverride = {};
-
   var cards = { all:[], some:[], missed:[], none:[] };
   window._tyWaLinks = { all:[], some:[], missed:[], none:[] };
 
   eligibleGuests.forEach(function(g, idx) {
     // Determine attendance type:
-    // 1. If manual override set, use that
+    // 1. If manual override set on guest object (persisted), use that
     // 2. If funcRsvp data exists, use it to detect all/some
     // 3. Otherwise fall back to rsvpStatus: confirmed→all, declined→none, else none
-    var override = window._tyOverride[g.name];
+    var override = g.tyOverride;
     var fr = g.funcRsvp;
     // Invited functions from guest list (g.events)
     var _fnOrder = ['Ganesh-Grahshanti','Mosalu','Mehendi','Sangeet','Haldi','Marriage','Reception'];
@@ -5465,8 +5463,12 @@ function tyChangeCategory(sel) {
   if (!card) return;
   var gname = decodeURIComponent(card.dataset.gname||'');
   var newCat = sel.value;
-  if (!window._tyOverride) window._tyOverride = {};
-  window._tyOverride[gname] = newCat;
+  // Save override on the guest object so it persists with saveGuests()
+  var g = (guests||[]).find(function(x){ return x.name === gname; });
+  if (g) {
+    g.tyOverride = newCat;
+    saveGuests();
+  }
   // Regenerate all notes (preserving other overrides)
   generateThankYouNotes();
 }
@@ -16484,7 +16486,6 @@ window.mobGenerateTY = function() {
   window._tyAddrMode = window._mobTyAddrMode;
   var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
   var familyName = (typeof branding!=='undefined'&&branding&&branding.familyName) ? branding.familyName : 'Shah Family';
-  if (!window._tyOverride) window._tyOverride = {};
   var allGuests = (guests||[]).filter(function(g){ return g.name && g.name.trim(); });
   if (!allGuests.length) {
     listEl.innerHTML='<div style="padding:20px;text-align:center;color:#888;">No guests found.</div>';
@@ -16493,7 +16494,7 @@ window.mobGenerateTY = function() {
   var html = '';
   var counts = {all:0, some:0, missed:0, none:0};
   allGuests.forEach(function(g, idx) {
-    var override = window._tyOverride[g.name];
+    var override = g.tyOverride;
     var fr = g.funcRsvp;
     // Invited functions from guest list events
     var _fnOrderM = ['Ganesh-Grahshanti','Mosalu','Mehendi','Sangeet','Haldi','Marriage','Reception'];
@@ -16545,8 +16546,12 @@ window.mobTyChangeCategory = function(sel) {
   var card = sel.closest('.mob-ty-card');
   if (!card) return;
   var gname = decodeURIComponent(card.dataset.gname||'');
-  if (!window._tyOverride) window._tyOverride={};
-  window._tyOverride[gname] = sel.value;
+  // Save override on the guest object so it persists with saveGuests()
+  var g = (guests||[]).find(function(x){ return x.name === gname; });
+  if (g) {
+    g.tyOverride = sel.value;
+    saveGuests();
+  }
   mobGenerateTY();
 };
 window.mobTyCopy = function(btn) {
