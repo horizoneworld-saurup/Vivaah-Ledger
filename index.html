@@ -5141,8 +5141,15 @@ var THANKYOU_QUOTES = {
   'Haldi': 'Every drop of haldi felt like a blessing with you by our side — golden moments we will hold onto forever.',
   'Marriage': 'Having you witness our forever will always be one of the most treasured moments of our lives. You were there when it truly began.',
   'Reception': 'The glow of the Reception was brighter because of your presence and warmth — the perfect way to end the most beautiful chapter.',
-  'Kankotri': 'You were among the very first to know — and your blessings from that very first moment carried us all the way through.'
+  'Kankotri': 'You were among the very first to know — and your blessings from that very first moment carried us all the way through.',
+  'Tilak': 'Your presence at the Tilak ceremony made this beautiful tradition even more meaningful — a memory we will always treasure.',
+  'Griha-Pravesh': 'Having you bless our new beginning at the Griha Pravesh filled our hearts with warmth and gratitude beyond words.',
+  '_default': 'Your presence at every celebration was a blessing that made each moment more joyful, more complete, and more ours.'
 };
+// Helper: get quote for any function name, with fallback
+function _getTyQuote(ev) {
+  return THANKYOU_QUOTES[ev] || THANKYOU_QUOTES['_default'];
+}
 
 var THANKYOU_QUOTES_ALL = [
   '"A wedding is not just two people coming together — it is every loved one who shows up, again and again, that makes it truly complete."',
@@ -5199,9 +5206,31 @@ function _tyGetSalutation(name) {
 
 function _buildThankYouMsg(g, type, coupleName, familyName, idx) {
   var fr = g.funcRsvp || {};
-  var allFuncs = Object.keys(fr.functions||{});
-  var attended = allFuncs.filter(function(ev){ return fr.functions[ev]&&fr.functions[ev].attending; });
-  var missedFns = allFuncs.filter(function(ev){ return fr.functions[ev]&&!fr.functions[ev].attending; });
+  // invited = functions where guest was actually invited (from guest list events data)
+  var ALL_FN_ORDER = ['Ganesh-Grahshanti','Mosalu','Mehendi','Sangeet','Haldi','Marriage','Reception'];
+  var invited = ALL_FN_ORDER.filter(function(ev){
+    var e = g.events && g.events[ev];
+    return e && (Number(e.adults||0)+Number(e.kids||0)+Number(e.ladies||0)) > 0;
+  });
+  // Total active wedding functions (functions the couple is actually having)
+  var totalWeddingFns = ALL_FN_ORDER.filter(function(ev){
+    var tl = typeof eventTimeline!=='undefined' ? eventTimeline : {};
+    // A function is "active" if it has guests invited OR has a date set
+    var hasGuests = (guests||[]).some(function(gg){ var e=gg.events&&gg.events[ev]; return e&&(Number(e.adults||0)+Number(e.kids||0))>0; });
+    var hasDate = tl[ev] && tl[ev].date;
+    return hasGuests || hasDate;
+  }).length || 5; // fallback: 5 functions
+  var invitedAllFunctions = invited.length >= totalWeddingFns; // guest invited to every function
+  // attended = from funcRsvp if they clicked RSVP link; otherwise assume all invited
+  var attended, missedFns;
+  if (fr && fr.functions && Object.keys(fr.functions).length > 0) {
+    attended = invited.filter(function(ev){ return fr.functions[ev]&&fr.functions[ev].attending; });
+    missedFns = invited.filter(function(ev){ return fr.functions[ev]&&!fr.functions[ev].attending; });
+  } else {
+    // No funcRsvp data — if type is 'all', assume attended all invited; else empty
+    attended = (type==='all'||type==='some') ? invited : [];
+    missedFns = [];
+  }
   var name = g.name || 'Guest';
   var salutation = _tyGetSalutation(name);
   // Use override category if set, else use passed type
@@ -5213,16 +5242,24 @@ function _buildThankYouMsg(g, type, coupleName, familyName, idx) {
     // Attended every function — warm, grateful, full of love
     msg += 'As our wedding celebrations come to a beautiful close, our hearts are overflowing with love and gratitude — and your name sits at the very top of that list.\n\n';
     if (attended.length) {
-      // We have specific function data — mention them
-      msg += 'You were with us through *every single moment* — ';
-      msg += attended.map(function(ev){ return ev.split('-')[0]; }).join(', ');
-      msg += '. Every function felt more joyful, more complete, more *ours* because you were there.\n\n';
-      var q1 = THANKYOU_QUOTES[attended[0]] || '';
-      var q2 = attended.length>1 ? (THANKYOU_QUOTES[attended[attended.length-1]] || '') : '';
+      if (invitedAllFunctions) {
+        // Invited to every function — "every single moment"
+        var allFnNames = invited.map(function(ev){return ev.split('-')[0];}).join(', ');
+        msg += 'You were with us through *every single moment* — ' + allFnNames + ' — every ritual, every laugh, every tear of joy. Every function felt more complete, more *ours* because you were there.\n\n';
+      } else {
+        // Invited to specific functions only — name them
+        msg += 'You were with us for *' + attended.map(function(ev){ return ev.split('-')[0]; }).join(', ') + '* — and every moment you were there felt more joyful, more complete because of your presence.\n\n';
+      }
+      var q1 = _getTyQuote(attended[0]);
+      var q2 = attended.length>1 ? _getTyQuote(attended[attended.length-1]) : '';
       if (q1) msg += q1 + (q2 && q2!==q1 ? '\n\n' + q2 : '') + '\n\n';
     } else {
       // No fn-level data — keep it warm and general
-      msg += 'You were with us through every celebration, every ritual, every moment of joy. Your presence made each memory richer, warmer, and more beautiful than we could have ever imagined.\n\n';
+      if (invitedAllFunctions) {
+        msg += 'You were with us through every celebration, every ritual, every moment of joy. Your presence made each memory richer, warmer, and more beautiful than we could have ever imagined.\n\n';
+      } else {
+        msg += 'You were with us for ' + (invited.length ? '*' + invited.map(function(ev){return ev.split('-')[0];}).join(', ') + '*' : 'our celebrations') + ' — and your presence made every moment more meaningful and beautiful.\n\n';
+      }
     }
     msg += THANKYOU_QUOTES_ALL[idx % THANKYOU_QUOTES_ALL.length] + '\n\n';
     msg += 'You didn\'t just *attend* our wedding — you lived every moment of it with us, and that is something we will carry in our hearts for the rest of our lives. The photographs will fade, but the feeling of having you beside us never will.\n\n';
@@ -5232,8 +5269,9 @@ function _buildThankYouMsg(g, type, coupleName, familyName, idx) {
     // Attended some functions
     msg += 'As our wedding celebrations draw to a close, we find ourselves going back to every memory — and yours are among the ones that make us smile the widest.\n\n';
     if (attended.length) {
-      msg += 'Even though you could join us only for *' + attended.map(function(ev){ return ev.split('-')[0]; }).join(', ') + '*, the warmth and love you brought to those moments was felt deeply by all of us.\n\n';
-      var qS = THANKYOU_QUOTES[attended[0]] || '';
+      var missedNames = missedFns.length ? ' (we missed you at ' + missedFns.map(function(ev){return ev.split('-')[0];}).join(', ') + '!)' : '';
+      msg += 'Even though you could join us only for *' + attended.map(function(ev){ return ev.split('-')[0]; }).join(', ') + '*' + missedNames + ', the warmth and love you brought to those moments was felt deeply by all of us.\n\n';
+      var qS = _getTyQuote(attended[0]);
       if (qS) msg += qS + '\n\n';
     }
     msg += THANKYOU_QUOTES_SOME[idx % THANKYOU_QUOTES_SOME.length] + '\n\n';
@@ -5300,18 +5338,27 @@ function generateThankYouNotes() {
     // 3. Otherwise fall back to rsvpStatus: confirmed→all, declined→none, else none
     var override = window._tyOverride[g.name];
     var fr = g.funcRsvp;
-    var attended = fr && fr.functions ? Object.keys(fr.functions).filter(function(ev){ return fr.functions[ev]&&fr.functions[ev].attending; }) : [];
-    var totalFuncs = fr && fr.functions ? Object.keys(fr.functions).length : 0;
+    // Invited functions from guest list (g.events)
+    var _fnOrder = ['Ganesh-Grahshanti','Mosalu','Mehendi','Sangeet','Haldi','Marriage','Reception'];
+    var invitedFns = _fnOrder.filter(function(ev){
+      var e = g.events && g.events[ev];
+      return e && (Number(e.adults||0)+Number(e.kids||0)+Number(e.ladies||0)) > 0;
+    });
+    var totalInvited = invitedFns.length;
+    // Attended from funcRsvp (only those in invited list)
+    var attended = (fr && fr.functions) ? invitedFns.filter(function(ev){ return fr.functions[ev]&&fr.functions[ev].attending; }) : [];
+    var totalFuncs = (fr && fr.functions) ? Object.keys(fr.functions).length : 0;
 
     var type;
     if (override) {
       type = override;
     } else if (fr && totalFuncs > 0) {
-      type = attended.length===0 ? 'none' : (attended.length===totalFuncs) ? 'all' : 'some';
+      // We have RSVP data — use it precisely against invited functions
+      type = attended.length===0 ? 'none' : (attended.length===totalInvited||attended.length===totalFuncs) ? 'all' : 'some';
     } else if (g.callStatus === 'declined') {
       type = 'none'; // Explicitly said not coming
     } else {
-      type = 'all';  // Default: assumed attended (confirmed, maybe, no reply — all were invited)
+      type = 'all';  // Default: assumed attended all invited functions
     }
 
     var msg = _buildThankYouMsg(g, type, coupleName, familyName, idx);
@@ -5328,7 +5375,7 @@ function generateThankYouNotes() {
       none:   {color:'#555',    bg:'#F5F5F5', label:'🙏 Couldn\'t Come'}
     };
     var ti = tagInfo[type] || tagInfo.none;
-    var attendedStr = attended.length ? attended.map(function(ev){return ev.split('-')[0];}).join(', ') : (g.callStatus==='declined'?'Declined':'Attended');
+    var attendedStr = attended.length ? attended.map(function(ev){return ev.split('-')[0];}).join(', ') : (invitedFns.length ? 'Invited: '+invitedFns.map(function(ev){return ev.split('-')[0];}).join(', ') : (g.callStatus==='declined'?'Declined':'Attended'));
 
     // Build category change dropdown options
     var catOpts = ['all','some','missed','none'].map(function(c){
@@ -16393,13 +16440,20 @@ window.mobGenerateTY = function() {
   allGuests.forEach(function(g, idx) {
     var override = window._tyOverride[g.name];
     var fr = g.funcRsvp;
-    var attended = fr&&fr.functions ? Object.keys(fr.functions).filter(function(ev){return fr.functions[ev]&&fr.functions[ev].attending;}) : [];
+    // Invited functions from guest list events
+    var _fnOrderM = ['Ganesh-Grahshanti','Mosalu','Mehendi','Sangeet','Haldi','Marriage','Reception'];
+    var invitedFnsM = _fnOrderM.filter(function(ev){
+      var e = g.events && g.events[ev];
+      return e && (Number(e.adults||0)+Number(e.kids||0)+Number(e.ladies||0)) > 0;
+    });
+    var totalInvitedM = invitedFnsM.length;
+    var attended = (fr&&fr.functions) ? invitedFnsM.filter(function(ev){return fr.functions[ev]&&fr.functions[ev].attending;}) : [];
     var totalFuncs = fr&&fr.functions ? Object.keys(fr.functions).length : 0;
     var type;
     if (override) { type = override; }
-    else if (fr && totalFuncs>0) { type = attended.length===0?'none':(attended.length===totalFuncs?'all':'some'); }
+    else if (fr && totalFuncs>0) { type = attended.length===0?'none':(attended.length>=totalInvitedM||attended.length===totalFuncs?'all':'some'); }
     else if (g.callStatus==='declined') { type='none'; }
-    else { type='all'; } // default: assumed attended
+    else { type='all'; } // default: assumed attended all invited
     counts[type]=(counts[type]||0)+1;
     var msg = (typeof _buildThankYouMsg === 'function') ? _buildThankYouMsg(g, type, coupleName, familyName, idx) : '';
     var ph = (g.phone||'').replace(/\D/g,'');
