@@ -2714,6 +2714,10 @@ saasInit();
           <div id="tyBulkStatus" style="margin-top:8px;font-size:11px;color:#555;"></div>
         </div>
 
+        <!-- Search box -->
+        <div style="margin-bottom:8px;">
+          <input type="text" id="tySearchInput" placeholder="🔍 Search guest name..." oninput="_tySearchGuests(this.value)" style="width:100%;box-sizing:border-box;padding:8px 14px;border-radius:20px;border:1.5px solid #ccc;font-size:13px;outline:none;color:#333;background:#f9f9f9;" onfocus="this.style.borderColor='#1B5E20'" onblur="this.style.borderColor='#ccc'">
+        </div>
         <!-- Filter pills -->
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="ty-filter-btn" data-f="show-all" onclick="_tyFilterGuests('show-all')" style="padding:5px 12px;border-radius:20px;border:1.5px solid #1B5E20;background:#1B5E20;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">👥 All</button>
@@ -5307,8 +5311,25 @@ function _tyFilterGuests(filter) {
     b.style.color = active ? '#fff' : (b.dataset.f==='some'?'#E65100':b.dataset.f==='none'?'#555':'#1B5E20');
     b.style.borderColor = b.dataset.f==='some'?'#E65100':b.dataset.f==='none'?'#555':'#1B5E20';
   });
+  // respect active search query too
+  var q = (document.getElementById('tySearchInput')||{value:''}).value.trim().toLowerCase();
   document.querySelectorAll('.ty-card').forEach(function(c){
-    c.style.display = (filter==='show-all' || c.dataset.type===filter) ? '' : 'none';
+    var typeMatch = (filter==='show-all' || c.dataset.type===filter);
+    var gname = '';try{gname=decodeURIComponent(c.dataset.gname||'');}catch(e){gname=c.dataset.gname||'';}
+    var nameMatch = !q || gname.toLowerCase().indexOf(q) !== -1;
+    c.style.display = (typeMatch && nameMatch) ? '' : 'none';
+  });
+  window._tyActiveFilter = filter;
+}
+
+function _tySearchGuests(q) {
+  q = (q||'').trim().toLowerCase();
+  var filter = window._tyActiveFilter || 'show-all';
+  document.querySelectorAll('.ty-card').forEach(function(c){
+    var typeMatch = (filter==='show-all' || c.dataset.type===filter);
+    var gname = '';try{gname=decodeURIComponent(c.dataset.gname||'');}catch(e){gname=c.dataset.gname||'';}
+    var nameMatch = !q || gname.toLowerCase().indexOf(q) !== -1;
+    c.style.display = (typeMatch && nameMatch) ? '' : 'none';
   });
 }
 
@@ -14978,6 +14999,9 @@ function runGlobalSearch(q, gsInput, gsResults){
         <button onclick="mobGenerateTY()" style="flex:1;padding:9px 14px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.6);background:rgba(255,255,255,0.15);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">✨ Generate Notes</button>
       </div>
     </div>
+    <div style="padding:8px 12px 4px;background:#F1F8E9;border-bottom:1px solid #C8E6C9;">
+      <input type="text" id="mobTySearchInput" placeholder="🔍 Search guest name..." oninput="_mobTySearchGuests(this.value)" style="width:100%;box-sizing:border-box;padding:7px 14px;border-radius:20px;border:1.5px solid #ccc;font-size:12px;outline:none;color:#333;background:#fff;">
+    </div>
     <div style="display:flex;gap:5px;padding:8px 12px;overflow-x:auto;background:#F1F8E9;border-bottom:1px solid #C8E6C9;" id="mobTyFilterBar">
       <button class="mob-ty-fp active" data-f="show-all" onclick="mobTyFilter('show-all')" style="padding:4px 10px;border-radius:20px;border:1.5px solid #1B5E20;background:#1B5E20;color:#fff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">👥 All</button>
       <button class="mob-ty-fp" data-f="all"    onclick="mobTyFilter('all')"    style="padding:4px 10px;border-radius:20px;border:1.5px solid #1B5E20;background:#fff;color:#1B5E20;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">🎉 Attended</button>
@@ -16418,8 +16442,23 @@ window.mobTyFilter = function(f) {
       f==='all'?'#1B5E20':f==='some'?'#E65100':f==='missed'?'#B71C1C':'#555'
     );
   });
+  var q = (document.getElementById('mobTySearchInput')||{value:''}).value.trim().toLowerCase();
   document.querySelectorAll('#mobTyList .mob-ty-card').forEach(function(c){
-    c.style.display = (f==='show-all' || c.dataset.type===f) ? '' : 'none';
+    var typeMatch = (f==='show-all' || c.dataset.type===f);
+    var gname='';try{gname=decodeURIComponent(c.dataset.gname||'');}catch(e){gname=c.dataset.gname||'';}
+    var nameMatch = !q || gname.toLowerCase().indexOf(q) !== -1;
+    c.style.display = (typeMatch && nameMatch) ? '' : 'none';
+  });
+  window._mobTyActiveFilter = f;
+};
+window._mobTySearchGuests = function(q) {
+  q = (q||'').trim().toLowerCase();
+  var f = window._mobTyActiveFilter || 'show-all';
+  document.querySelectorAll('#mobTyList .mob-ty-card').forEach(function(c){
+    var typeMatch = (f==='show-all' || c.dataset.type===f);
+    var gname='';try{gname=decodeURIComponent(c.dataset.gname||'');}catch(e){gname=c.dataset.gname||'';}
+    var nameMatch = !q || gname.toLowerCase().indexOf(q) !== -1;
+    c.style.display = (typeMatch && nameMatch) ? '' : 'none';
   });
 };
 window.mobGenerateTY = function() {
