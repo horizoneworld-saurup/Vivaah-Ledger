@@ -17468,32 +17468,47 @@ function renderRsvpList() {
       +'</td>'
       +'<td style="padding:8px 10px;text-align:center;"><span style="background:'+statusBg+';color:'+statusColor+';padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700;">'+statusLabel+'</span></td>'
       +'<td style="padding:8px 10px;text-align:center;font-size:13px;font-weight:600;color:#2E7D32;">'+confNum+'</td>'
-      +'<td style="padding:8px 10px;text-align:center;min-width:140px;">'
+      +'<td style="padding:8px 10px;min-width:200px;">'
+        // ── Status badge ──
         +(g.funcRsvp && g.funcRsvp.functions
-          ? '<div style="font-size:10px;color:#6A1B9A;font-weight:700;margin-bottom:2px;">✅ Received</div>'
-            +'<div style="font-size:10px;color:#555;margin-bottom:3px;">'+Object.entries(g.funcRsvp.functions).filter(function(kv){return kv[1].attending;}).map(function(kv){var k=Number(kv[1].kids||0);return kv[0].split('-')[0]+':'+(kv[1].adults||0)+(k>0?'+'+k+'k':'');}).join(', ')+'</div>'
-          : '<div style="font-size:11px;color:#aaa;margin-bottom:3px;">No link response yet</div>')
-        // Manual hotel/pickup override (admin can tick for verbal confirmations)
-        +'<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:3px;">'
-        +'<label style="display:flex;align-items:center;gap:3px;font-size:10px;color:#555;cursor:pointer;white-space:nowrap;">'
-        +'<input type="checkbox" onchange="guestSetLogistics(\''+g.id+'\',\'hotel\',this.checked)" '+(g.needsHotel||g.funcRsvp&&g.funcRsvp.needHotel?'checked':'')+' style="accent-color:#6A1B9A;"> 🏨 Hotel</label>'
-        +'<label style="display:flex;align-items:center;gap:3px;font-size:10px;color:#555;cursor:pointer;white-space:nowrap;">'
-        +'<input type="checkbox" onchange="guestSetLogistics(\''+g.id+'\',\'pickup\',this.checked)" '+(g.needsPickup||g.funcRsvp&&g.funcRsvp.needPickup?'checked':'')+' style="accent-color:#1565C0;"> 🚐 Pickup</label>'
+          ? (function(){
+              var fns = g.funcRsvp.functions;
+              var attending = Object.entries(fns).filter(function(kv){return kv[1].attending;});
+              var fnSummary = attending.map(function(kv){
+                var k=Number(kv[1].kids6||kv[1].kids||0)+Number(kv[1].kids12||0);
+                return '<span style="display:inline-block;background:#EDE7F6;color:#4A148C;border-radius:5px;padding:1px 5px;font-size:10px;font-weight:600;white-space:nowrap;">'+kv[0].split('-')[0]+' '+kv[1].adults+(k>0?'+'+k+'k':'')+'</span>';
+              }).join(' ');
+              var pk = g.funcRsvp.pickup||{};
+              var dp = g.funcRsvp.drop||{};
+              var locLbl = function(v,o){return v==='airport'?'✈️':v==='railway'?'🚂':v==='bus'?'🚌':o?'📍 '+o:'📍';};
+              var travelLine = '';
+              if(pk.type==='host'){ travelLine += '<div style="font-size:10px;color:#1565C0;margin-top:3px;">🚐 Pickup: '+(pk.date||'')+(pk.time?' '+pk.time:'')+(pk.from?' '+locLbl(pk.from,pk.otherLoc):'')+(pk.flightNo?' · '+pk.flightNo:'')+'</div>'; }
+              if(dp.type==='host'){ travelLine += '<div style="font-size:10px;color:#6A1B9A;margin-top:1px;">🏁 Drop: '+(dp.date||'')+(dp.time?' '+dp.time:'')+(dp.to?' '+locLbl(dp.to,dp.otherLoc):'')+'</div>'; }
+              return '<div style="font-size:10px;color:#2E7D32;font-weight:700;margin-bottom:4px;">✅ RSVP received</div>'
+                +'<div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:4px;">'+fnSummary+'</div>'
+                +travelLine;
+            })()
+          : '<div style="font-size:11px;color:#aaa;margin-bottom:4px;font-style:italic;">No response yet</div>')
+        // ── Hotel / Pickup flags ──
+        +'<div style="display:flex;gap:8px;margin-top:5px;padding-top:5px;border-top:1px solid #F0F0F0;">'
+        +'<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:#555;cursor:pointer;white-space:nowrap;">'
+        +'<input type="checkbox" onchange="guestSetLogistics(\''+g.id+'\',\'hotel\',this.checked)" '+(g.needsHotel||g.funcRsvp&&g.funcRsvp.needHotel?'checked':'')+' style="accent-color:#6A1B9A;width:13px;height:13px;"> 🏨 Hotel</label>'
+        +'<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:#555;cursor:pointer;white-space:nowrap;">'
+        +'<input type="checkbox" onchange="guestSetLogistics(\''+g.id+'\',\'pickup\',this.checked)" '+(g.needsPickup||g.funcRsvp&&g.funcRsvp.needPickup?'checked':'')+' style="accent-color:#1565C0;width:13px;height:13px;"> 🚐 Pickup</label>'
         +'</div>'
-        // Per-function caps: compact editable row
-        +'<div style="margin-top:5px;border-top:1px dashed #E8E0F0;padding-top:4px;">'
-        +'<div style="font-size:9px;color:#9E9E9E;margin-bottom:3px;text-align:left;">Guest limits per event (0 = no limit):</div>'
-        +'<div style="display:flex;flex-wrap:wrap;gap:4px;">'
+        // ── Guest caps (collapsed by default) ──
+        +'<details style="margin-top:5px;">'
+        +'<summary style="font-size:10px;color:#9E9E9E;cursor:pointer;list-style:none;">⚙️ Guest limits per event</summary>'
+        +'<div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:4px;">'
         +ALL_EVENTS.map(function(ev){
           var capVal = (g.funcCaps && g.funcCaps[ev]) || 0;
           return '<div style="display:flex;align-items:center;gap:2px;background:#F5F5F5;border-radius:5px;padding:2px 5px;">'
             +'<span style="font-size:9px;color:#555;white-space:nowrap;">'+ev.split('-')[0]+'</span>'
-            +'<input type="number" min="0" max="99" value="'+capVal+'" onchange="setGuestFuncCap(\''+g.id+'\',\''+ev+'\',+this.value)" style="width:30px;padding:1px 2px;border:1px solid #ddd;border-radius:4px;font-size:10px;text-align:center;">'
+            +'<input type="number" min="0" max="99" value="'+capVal+'" onchange="setGuestFuncCap(\''+g.id+'\',\''+ev+'\',+this.value)" style="width:28px;padding:1px 2px;border:1px solid #ddd;border-radius:4px;font-size:10px;text-align:center;">'
             +'</div>';
         }).join('')
-        +'</div>'
-        +'</div>'
-        +'<button onclick="event.stopPropagation();sendFuncRsvpLink(\''+g.id+'\')" style="margin-top:5px;border:none;background:#F3E5F5;color:#6A1B9A;padding:2px 8px;border-radius:5px;font-size:10px;cursor:pointer;font-weight:700;">📋 '+(g.funcRsvp?'Resend':'Send link')+'</button>'
+        +'</div></details>'
+        +'<button onclick="event.stopPropagation();sendFuncRsvpLink(\''+g.id+'\')" style="margin-top:6px;border:none;background:#F3E5F5;color:#6A1B9A;padding:3px 10px;border-radius:5px;font-size:10px;cursor:pointer;font-weight:700;">📋 '+(g.funcRsvp?'Resend':'Send link')+'</button>'
       +'</td>'
       +'<td style="padding:8px 10px;text-align:center;">'
         +'<select onchange="rsvpSetStatus(\''+g.id+'\',this.value)" style="padding:4px 8px;border-radius:6px;border:1px solid #ccc;font-size:12px;cursor:pointer;">'
@@ -17741,8 +17756,9 @@ function mobRsvpSubTab(tab) {
 function mobRenderHotelCar() {
   var el = document.getElementById('mobHotelCarContent');
   if (!el) return;
-  var guestsNeedHotel = (guests||[]).filter(function(g){ return (g.funcRsvp&&g.funcRsvp.needHotel)||g.needsHotel; });
-  var guestsNeedPickup = (guests||[]).filter(function(g){ return (g.funcRsvp&&g.funcRsvp.needPickup)||g.needsPickup; });
+  // Only guests who submitted RSVP and explicitly requested hotel/pickup
+  var guestsNeedHotel = (guests||[]).filter(function(g){ return g.funcRsvp && g.funcRsvp.needHotel; });
+  var guestsNeedPickup = (guests||[]).filter(function(g){ return g.funcRsvp && g.funcRsvp.needPickup; });
   var html = '';
 
   // ── Summary stats ──
@@ -17786,13 +17802,13 @@ function mobRenderHotelCar() {
       +'</div></div>';
   }
 
-  // ── Assign Hotel & Car cards (guests already flagged — same layout as desktop) ──
+  // ── Assign Hotel & Car cards — only RSVP-confirmed guests ──
   var assignable = (guests||[]).filter(function(g){
-    return ((g.funcRsvp&&g.funcRsvp.needHotel)||g.needsHotel)||((g.funcRsvp&&g.funcRsvp.needPickup)||g.needsPickup);
+    return g.funcRsvp && (g.funcRsvp.needHotel || g.funcRsvp.needPickup);
   });
 
   html += '<div style="font-size:13px;font-weight:800;color:#333;margin:14px 0 2px;">📌 Assign Hotel &amp; Car to Guests</div>'
-    +'<div style="font-size:11px;color:#777;margin-bottom:10px;">Fill in confirmed details once booked — then send each guest their travel info on WhatsApp</div>';
+    +'<div style="font-size:11px;color:#777;margin-bottom:10px;">Only guests who requested hotel/pickup via their RSVP link appear here</div>';
 
   var inp = function(gid,label,field,placeholder,val){
     return '<div style="margin-bottom:10px;">'
@@ -17804,23 +17820,63 @@ function mobRenderHotelCar() {
   };
 
   if (!assignable.length) {
-    html += '<div style="background:#FFF8E1;border:1px solid #F9A825;border-radius:10px;padding:14px;font-size:12px;color:#555;line-height:1.6;margin-bottom:12px;">'
-      +'No guests flagged yet. Use the <b>➕ Add Guest</b> buttons below to flag guests for hotel or pickup.'
+    html += '<div style="background:#E3F2FD;border:1px solid #90CAF9;border-radius:10px;padding:16px;font-size:12px;color:#1565C0;line-height:1.7;margin-bottom:12px;">'
+      +'<b>No RSVP requests yet.</b><br>Guests who request hotel or pickup via their RSVP link will appear here automatically — with their confirmed headcount and travel details.'
       +'</div>';
   } else {
     html += assignable.map(function(g){
       var la = g.logisticsAssign||{};
       var fr = g.funcRsvp||{};
-      var needH = !!(fr.needHotel||g.needsHotel);
-      var needP = !!(fr.needPickup||g.needsPickup);
+      var needH = !!fr.needHotel;
+      var needP = !!fr.needPickup;
       var gid = g.id||'';
       var gname = escHtml(g.name||'');
-      var tags = [needH?'🏨 Hotel':'', needP?'🚐 Pickup':''].filter(Boolean).join(', ');
-      var arrDate = fr.arrivalDate||'';
       var pk = fr.pickup||{};
       var dp = fr.drop||{};
-      var locLbl = function(v,o){return v==='airport'?'Airport':v==='railway'?'Railway Stn':v==='bus'?'Bus Stand':o||v||'';};
-      // Build guest-submitted travel banner
+      var locLbl = function(v,o){return v==='airport'?'✈️ Airport':v==='railway'?'🚂 Railway Stn':v==='bus'?'🚌 Bus Stand':o?'📍 '+o:'';};
+
+      // Confirmed pax from RSVP functions
+      var maxAdults = 0, maxKids = 0;
+      Object.values(fr.functions||{}).forEach(function(f){
+        if(f.attending){
+          if(Number(f.adults||0)>maxAdults) maxAdults=Number(f.adults||0);
+          var k=Number(f.kids6||f.kids||0)+Number(f.kids12||0);
+          if(k>maxKids) maxKids=k;
+        }
+      });
+      if(!maxAdults) maxAdults = Number(fr.confirmedAdults||0);
+      var totalPax = maxAdults + maxKids;
+      var paxBadge = totalPax>0
+        ? '<div style="display:flex;gap:6px;margin:5px 0 10px;flex-wrap:wrap;">'
+          +'<span style="background:#1B5E20;color:#fff;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:700;">👥 '+maxAdults+' adults'+(maxKids?' + '+maxKids+' kids':'')+'</span>'
+          +(needP?'<span style="background:#0D47A1;color:#fff;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:700;">🚗 car for '+totalPax+'</span>':'')
+          +'</div>'
+        : '';
+
+      // Auto-build pickup/drop text from RSVP data if admin hasn't filled it yet
+      var autoPickup = '', autoDrop = '';
+      if(needP && pk.type==='host') {
+        var pParts = [];
+        if(pk.date) pParts.push(pk.date);
+        if(pk.time) pParts.push(pk.time);
+        var pFrom = locLbl(pk.from, pk.otherLoc).replace(/^[^\s]+\s/,''); // strip emoji for text field
+        if(pFrom) pParts.push('— '+pFrom+' → Hotel');
+        if(pk.flightNo) pParts.push('('+pk.flightNo+')');
+        autoPickup = pParts.join(', ');
+      }
+      if(needP && dp.type==='host') {
+        var dParts = [];
+        if(dp.date) dParts.push(dp.date);
+        if(dp.time) dParts.push(dp.time);
+        var dTo = locLbl(dp.to, dp.otherLoc).replace(/^[^\s]+\s/,'');
+        if(dTo) dParts.push('— Hotel → '+dTo);
+        autoDrop = dParts.join(', ');
+      }
+      // Use admin-saved value if present, otherwise show RSVP-derived suggestion
+      var pickupVal = la.pickupTime || autoPickup;
+      var dropVal = la.dropInfo || autoDrop;
+
+      // Guest-submitted travel banner
       var guestLines = [];
       if(needP && pk.type==='host') {
         var pl = [pk.date, pk.time].filter(Boolean).join(' ');
@@ -17837,59 +17893,33 @@ function mobRenderHotelCar() {
       }
       var guestBanner = needP ? (guestLines.length
         ? '<div style="background:#E8F5E9;border:1px solid #A5D6A7;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:11px;color:#2E7D32;line-height:1.7;">'
-          +'<b>📋 Guest submitted:</b><br>'+guestLines.join('<br>')+'</div>'
-        : '<div style="background:#FFF8E1;border:1px solid #FFE082;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:11px;color:#795548;">⏳ Travel details not yet shared — guest can update via their RSVP link</div>'
+          +'<b>📋 Guest travel details:</b><br>'+guestLines.join('<br>')+'</div>'
+        : '<div style="background:#FFF8E1;border:1px solid #FFE082;border-radius:8px;padding:7px 10px;margin-bottom:10px;font-size:11px;color:#795548;">⏳ Flight/train not shared yet — guest can update via their RSVP link</div>'
       ) : '';
+
       var fields = '';
       if(needH) fields += inp(gid,'🏨 Hotel name','hotelName','e.g. Marriott',la.hotelName);
       if(needH) fields += inp(gid,'🚪 Room number','roomNum','e.g. 302',la.roomNum);
       if(needP) fields += inp(gid,'🚗 Car / driver','carDriver','e.g. Ramesh - Innova',la.carDriver);
       if(needP) fields += inp(gid,'🔢 Car / taxi number','taxiNum','e.g. GJ01AB1234',la.taxiNum);
       if(needP) fields += inp(gid,'📞 Driver phone','driverPhone','e.g. 98765 43210',la.driverPhone);
-      if(needP) fields += inp(gid,'🚐 Pickup — From → To (date & time)','pickupTime','e.g. 8 Dec, 10:30 AM — Railway St. → Hotel',la.pickupTime);
-      if(needP) fields += inp(gid,'🏁 Drop — From → To (date & time)','dropInfo','e.g. 10 Dec, 9:00 AM — Hotel → Airport',la.dropInfo);
-      var manageH = '<button onclick="mobFlagLogistics(\''+gid+'\',\'hotel\','+(needH?'false':'true')+')" '
-        +'style="padding:3px 8px;border-radius:12px;border:1px solid '+(needH?'#6A1B9A':'#CCC')+';background:'+(needH?'#EDE7F6':'#F5F5F5')+';color:'+(needH?'#4A148C':'#999')+';font-size:10px;cursor:pointer;">'
-        +(needH?'🏨 ✓ Hotel':'🏨 Add Hotel')+'</button>';
-      var manageP = '<button onclick="mobFlagLogistics(\''+gid+'\',\'pickup\','+(needP?'false':'true')+')" '
-        +'style="padding:3px 8px;border-radius:12px;border:1px solid '+(needP?'#1565C0':'#CCC')+';background:'+(needP?'#E3F2FD':'#F5F5F5')+';color:'+(needP?'#0D47A1':'#999')+';font-size:10px;cursor:pointer;">'
-        +(needP?'🚐 ✓ Pickup':'🚐 Add Pickup')+'</button>';
+      if(needP) fields += inp(gid,'🚐 Pickup — From → To (date & time)','pickupTime','e.g. 8 Dec, 10:30 AM — Railway St. → Hotel',pickupVal);
+      if(needP) fields += inp(gid,'🏁 Drop — From → To (date & time)','dropInfo','e.g. 10 Dec, 9:00 AM — Hotel → Airport',dropVal);
+
+      var tags = [needH?'🏨 Hotel':'', needP?'🚐 Pickup':''].filter(Boolean).join(' · ');
       return '<div style="background:#fff;border:1px solid #E0E0E0;border-radius:12px;padding:14px;margin-bottom:14px;">'
-        +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px;">'
+        +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:2px;">'
         +'<div style="min-width:0;flex:1;">'
         +'<div style="font-size:15px;font-weight:700;line-height:1.4;">'+gname+'</div>'
-        +'<div style="font-size:11px;color:#888;margin-top:3px;">'+(arrDate?'Arrival: '+arrDate+' · ':'')+tags+'</div>'
+        +'<div style="font-size:11px;color:#888;margin-top:2px;">'+tags+'</div>'
         +'</div>'
         +'<button onclick="sendLogisticsWA(\''+gid+'\')" style="flex-shrink:0;padding:9px 14px;border-radius:8px;background:#25D366;color:#fff;border:none;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;">📲 Send Details</button>'
         +'</div>'
-        +'<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">'+manageH+manageP+'</div>'
+        +paxBadge
         +guestBanner
         +fields
         +'</div>';
     }).join('');
-  }
-
-  // ── Add guests section ──
-  var unflagged = (guests||[]).filter(function(g){
-    return g.name&&g.name.trim() && !((g.funcRsvp&&g.funcRsvp.needHotel)||g.needsHotel) && !((g.funcRsvp&&g.funcRsvp.needPickup)||g.needsPickup);
-  });
-  if (unflagged.length) {
-    html += '<details style="margin-top:8px;">'
-      +'<summary style="font-size:13px;font-weight:800;color:#1B5E20;cursor:pointer;padding:10px 12px;background:#E8F5E9;border-radius:10px;list-style:none;display:flex;justify-content:space-between;align-items:center;">'
-      +'<span>➕ Add More Guests ('+unflagged.length+')</span><span style="font-size:16px;">▼</span></summary>'
-      +'<div style="margin-top:6px;">'
-      +unflagged.map(function(g){
-        var gid = g.id||'';
-        return '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#fff;border:1px solid #E0E0E0;border-radius:10px;margin-bottom:6px;gap:8px;">'
-          +'<div style="font-size:13px;font-weight:600;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+escHtml(g.name||'')+'</div>'
-          +'<div style="display:flex;gap:5px;flex-shrink:0;">'
-          +'<button onclick="mobFlagLogistics(\''+gid+'\',\'hotel\')" style="padding:6px 9px;border-radius:7px;border:1.5px solid #6A1B9A;background:#EDE7F6;color:#4A148C;font-size:11px;font-weight:700;cursor:pointer;">🏨</button>'
-          +'<button onclick="mobFlagLogistics(\''+gid+'\',\'pickup\')" style="padding:6px 9px;border-radius:7px;border:1.5px solid #1565C0;background:#E3F2FD;color:#0D47A1;font-size:11px;font-weight:700;cursor:pointer;">🚐</button>'
-          +'<button onclick="mobFlagLogistics(\''+gid+'\',\'both\')" style="padding:6px 9px;border-radius:7px;border:1.5px solid #2E7D32;background:#E8F5E9;color:#1B5E20;font-size:11px;font-weight:700;cursor:pointer;">🏨+🚐</button>'
-          +'</div>'
-          +'</div>';
-      }).join('')
-      +'</div></details>';
   }
 
   el.innerHTML = html;
