@@ -4998,25 +4998,187 @@ function renderFuncRsvpDashboard() {
       var estCars = Math.ceil(totalPickupPax / 6);
       var estVans = totalPickupPax > 18 ? Math.ceil(totalPickupPax / 10) : 0;
 
-      html += '<div style="flex:1;min-width:220px;background:#E3F2FD;border-radius:10px;padding:14px;">'
-        +'<div style="font-size:13px;font-weight:800;color:#0D47A1;margin-bottom:8px;">🚐 Transport / Pickup Needed</div>'
-        +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">'
-        +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:22px;font-weight:800;color:#1565C0;">'+guestsNeedPickup.length+'</div><div style="font-size:10px;color:#777;">families</div></div>'
-        +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:22px;font-weight:800;color:#1565C0;">'+totalPickupPax+'</div><div style="font-size:10px;color:#777;">total pax</div></div>'
-        +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:18px;font-weight:800;color:#1565C0;">~'+estCars+'</div><div style="font-size:10px;color:#777;">cars (6-seat)</div></div>'
-        +(estVans>0?'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:18px;font-weight:800;color:#1565C0;">~'+estVans+'</div><div style="font-size:10px;color:#777;">vans (10-seat)</div></div>':'<div></div>')
-        +'</div>'
-        +'<div style="font-size:11px;color:#555;font-weight:600;margin-bottom:4px;">Guests requesting pickup:</div>'
-        +'<div style="font-size:11px;color:#555;max-height:100px;overflow-y:auto;">'
-        +guestsNeedPickup.map(function(g){
-          var fr = g.funcRsvp||{};
-          var mx=0; Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0));});
-          if(mx===0 && g.events){Object.values(g.events).forEach(function(ev){var p=Number(ev.adults||0)+Number(ev.kids||0)+Number(ev.ladies||0);if(p>mx)mx=p;});}
-          var ar = fr.arrivalDate ? ' (arr: '+fr.arrivalDate+')' : '';
-          return '<div>• '+escHtml(g.name||'')+(mx?' — '+mx+' pax':'')+(g.needsPickup&&!fr.needPickup?' <span style="color:#888;">(manual)</span>':'')+ar+'</div>';
-        }).join('')
-        +'</div>'
-        +'</div>';
+      // ── Full Transport Report ─────────────────────────────────────────────
+      (function(){
+        // Helper: get pax count for a guest
+        function gPax(g){ var fr=g.funcRsvp||{}; var mx=0; Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0));}); if(mx===0&&g.events){Object.values(g.events).forEach(function(ev){var p=Number(ev.adults||0)+Number(ev.kids||0)+Number(ev.ladies||0);if(p>mx)mx=p;});} if(mx===0&&(g.funcRsvp&&g.funcRsvp.confirmedAdults||g.confirmedAdults))mx=Number((g.funcRsvp&&g.funcRsvp.confirmedAdults)||g.confirmedAdults||0); return mx||1; }
+        // Helper: format date nicely
+        function fmtDate(d){ if(!d)return ''; try{var dt=new Date(d+'T00:00:00'); return dt.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});}catch(e){return d;} }
+        // Helper: location label
+        function locLbl(from,other){ if(!from||from==='no')return ''; if(from==='airport')return '✈️ Airport'; if(from==='railway')return '🚂 Railway'; if(from==='bus')return '🚌 Bus Stand'; return other||from; }
+        function dropLbl(to,other){ if(!to||to==='no')return ''; if(to==='airport')return '✈️ Airport'; if(to==='railway')return '🚂 Railway'; if(to==='bus')return '🚌 Bus Stand'; return other||to; }
+        // Helper: is airport/railway (needs 6-seater for luggage)
+        function needsBig(loc){ return loc==='airport'||loc==='railway'||loc==='bus'; }
+
+        // Build pickup slots
+        var pickupSlots = {}; // key: date+time
+        var dropSlots = {};
+        guestsNeedPickup.forEach(function(g){
+          var fr=g.funcRsvp||{}; var pk=fr.pickup||{}; var dp=fr.drop||{};
+          var pax=gPax(g);
+          // Pickup
+          if(pk.type==='host'&&pk.date){
+            var key=pk.date+'|'+(pk.time||'00:00');
+            if(!pickupSlots[key]) pickupSlots[key]={date:pk.date,time:pk.time||'',from:pk.from||'',guests:[]};
+            pickupSlots[key].guests.push({g:g,pax:pax,flightNo:pk.flightNo||'',fr:fr});
+          } else if(fr.needPickup&&fr.arrivalDate){
+            var key2=fr.arrivalDate+'|00:00';
+            if(!pickupSlots[key2]) pickupSlots[key2]={date:fr.arrivalDate,time:'',from:'',guests:[]};
+            pickupSlots[key2].guests.push({g:g,pax:pax,flightNo:'',fr:fr});
+          } else if(g.needsPickup){
+            var key3='unscheduled|';
+            if(!pickupSlots[key3]) pickupSlots[key3]={date:'',time:'',from:'',guests:[]};
+            pickupSlots[key3].guests.push({g:g,pax:pax,flightNo:'',fr:fr});
+          }
+          // Drop
+          var dp2=fr.drop||{};
+          if(dp2.type==='host'&&dp2.date){
+            var dkey=dp2.date+'|'+(dp2.time||'00:00');
+            if(!dropSlots[dkey]) dropSlots[dkey]={date:dp2.date,time:dp2.time||'',to:dp2.to||'',guests:[]};
+            dropSlots[dkey].guests.push({g:g,pax:pax,fr:fr,drop:dp2});
+          }
+        });
+
+        // Sort slots by date+time
+        function sortedSlots(obj){ return Object.values(obj).sort(function(a,b){ var ka=(a.date||'9999')+'|'+(a.time||'99:99'); var kb=(b.date||'9999')+'|'+(b.time||'99:99'); return ka>kb?1:-1; }); }
+        var pSlots=sortedSlots(pickupSlots);
+        var dSlots=sortedSlots(dropSlots);
+
+        // Count totals
+        var totalAirportPax=0,totalLocalPax=0,totalDropAirportPax=0,totalDropLocalPax=0;
+        var totalAirportCars=0,totalLocalCars=0,totalDropAirportCars=0,totalDropLocalCars=0;
+        pSlots.forEach(function(sl){ var slPax=sl.guests.reduce(function(s,x){return s+x.pax;},0); if(needsBig(sl.from)){totalAirportPax+=slPax;totalAirportCars+=Math.ceil(slPax/6);}else{totalLocalPax+=slPax;totalLocalCars+=Math.ceil(slPax/4);} });
+        dSlots.forEach(function(sl){ var slPax=sl.guests.reduce(function(s,x){return s+x.pax;},0); if(needsBig(sl.to)){totalDropAirportPax+=slPax;totalDropAirportCars+=Math.ceil(slPax/6);}else{totalDropLocalPax+=slPax;totalDropLocalCars+=Math.ceil(slPax/4);} });
+        var totalCars6=totalAirportCars+totalDropAirportCars, totalCars4=totalLocalCars+totalDropLocalCars;
+
+        var uid='tr'+Date.now();
+
+        // Render slot cards
+        function slotCard(sl,isPickup){
+          var slPax=sl.guests.reduce(function(s,x){return s+x.pax;},0);
+          var loc=isPickup?sl.from:sl.to;
+          var big=needsBig(loc); var carCap=big?6:4;
+          var cars=Math.ceil(slPax/carCap);
+          var bgColor=big?'linear-gradient(135deg,#1565C0,#1976D2)':'linear-gradient(135deg,#2E7D32,#388E3C)';
+          var slotTitle=isPickup?(locLbl(sl.from,'')||'📍 Pickup'):(dropLbl(sl.to,'')||'📍 Drop');
+          var timeStr=sl.time?sl.time:'Time TBD';
+          var dateStr=sl.date?fmtDate(sl.date):'Date TBD';
+          var carLabel=big?'Innova/6-seater':'4-seater';
+          return '<div style="background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);margin-bottom:12px;">'
+            // Slot header
+            +'<div style="background:'+bgColor+';padding:12px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">'
+            +'<div>'
+            +'<div style="color:#fff;font-size:13px;font-weight:800;">'+slotTitle+'</div>'
+            +'<div style="color:rgba(255,255,255,0.85);font-size:11px;margin-top:2px;">📅 '+dateStr+' &nbsp;⏰ '+timeStr+'</div>'
+            +'</div>'
+            +'<div style="display:flex;gap:8px;align-items:center;">'
+            +'<div style="background:rgba(255,255,255,0.2);border-radius:8px;padding:5px 10px;text-align:center;">'
+            +'<div style="color:#fff;font-size:16px;font-weight:900;">'+slPax+'</div>'
+            +'<div style="color:rgba(255,255,255,0.8);font-size:9px;">PAX</div>'
+            +'</div>'
+            +'<div style="background:rgba(255,255,255,0.9);border-radius:8px;padding:5px 10px;text-align:center;">'
+            +'<div style="color:'+( big?'#1565C0':'#2E7D32' )+';font-size:16px;font-weight:900;">~'+cars+'</div>'
+            +'<div style="color:#555;font-size:9px;">'+carLabel+'</div>'
+            +'</div>'
+            +'</div>'
+            +'</div>'
+            // Guest list
+            +'<div style="padding:10px 14px;">'
+            +sl.guests.map(function(x){
+              var fr=x.fr||{}; var pk=fr.pickup||{}; var dp2=fr.drop||{}; var stay=fr.stay||{};
+              var statusOk=isPickup?(pk.date&&pk.type==='host'):(dp2.date&&dp2.type==='host');
+              var statusDot=statusOk?'🟢':'🟡';
+              var flightLine=x.flightNo?'<span style="background:#E3F2FD;color:#1565C0;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:700;">✈️ '+escHtml(x.flightNo)+'</span>':'';
+              var stayLine=(stay.type==='host'&&stay.checkin)?'<span style="background:#E8F5E9;color:#2E7D32;border-radius:4px;padding:1px 5px;font-size:10px;">🏨 '+stay.checkin+' → '+(stay.checkout||'?')+'</span>':'';
+              var la=x.g.logisticsAssign||{};
+              var assignedCar=la.carPlate||la.car||'';
+              var assignLine=assignedCar?'<span style="background:#FFF3E0;color:#E65100;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:700;">🚗 '+escHtml(assignedCar)+'</span>':'';
+              return '<div style="padding:8px 0;border-bottom:1px solid #f0f0f0;display:flex;align-items:flex-start;gap:8px;">'
+                +'<div style="font-size:14px;margin-top:1px;">'+statusDot+'</div>'
+                +'<div style="flex:1;min-width:0;">'
+                +'<div style="font-size:12px;font-weight:700;color:#222;">'+escHtml(x.g.name||'Guest')+'</div>'
+                +'<div style="font-size:11px;color:#555;margin-top:2px;">👥 '+x.pax+' pax'+(x.g.phone?' &nbsp;📞 '+escHtml(x.g.phone):'')+'</div>'
+                +(flightLine||stayLine||assignLine?'<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">'+flightLine+stayLine+assignLine+'</div>':'')
+                +'</div>'
+                +'</div>';
+            }).join('')
+            +'</div>'
+            +'</div>';
+        }
+
+        // Tab IDs
+        var tabPk=uid+'_pk', tabDp=uid+'_dp', tabSm=uid+'_sm';
+
+        html += '<div style="width:100%;margin-top:4px;">'
+          // Summary tiles row
+          +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:12px;">'
+          +'<div style="background:linear-gradient(135deg,#1565C0,#1976D2);border-radius:12px;padding:10px;text-align:center;">'
+          +'<div style="font-size:11px;color:rgba(255,255,255,0.8);font-weight:700;">PICKUP FAMILIES</div>'
+          +'<div style="font-size:24px;font-weight:900;color:#fff;">'+guestsNeedPickup.length+'</div>'
+          +'</div>'
+          +(totalAirportCars>0?'<div style="background:linear-gradient(135deg,#1565C0,#42A5F5);border-radius:12px;padding:10px;text-align:center;">'
+          +'<div style="font-size:11px;color:rgba(255,255,255,0.8);font-weight:700;">✈️ AIRPORT CARS</div>'
+          +'<div style="font-size:24px;font-weight:900;color:#fff;">~'+totalAirportCars+'</div>'
+          +'<div style="font-size:9px;color:rgba(255,255,255,0.7);">6-seater (Innova)</div>'
+          +'</div>':'')
+          +(totalLocalCars>0?'<div style="background:linear-gradient(135deg,#2E7D32,#43A047);border-radius:12px;padding:10px;text-align:center;">'
+          +'<div style="font-size:11px;color:rgba(255,255,255,0.8);font-weight:700;">🚗 LOCAL CARS</div>'
+          +'<div style="font-size:24px;font-weight:900;color:#fff;">~'+totalLocalCars+'</div>'
+          +'<div style="font-size:9px;color:rgba(255,255,255,0.7);">4-seater</div>'
+          +'</div>':'')
+          +(totalDropAirportCars>0?'<div style="background:linear-gradient(135deg,#6A1B9A,#8E24AA);border-radius:12px;padding:10px;text-align:center;">'
+          +'<div style="font-size:11px;color:rgba(255,255,255,0.8);font-weight:700;">✈️ DROP CARS</div>'
+          +'<div style="font-size:24px;font-weight:900;color:#fff;">~'+totalDropAirportCars+'</div>'
+          +'<div style="font-size:9px;color:rgba(255,255,255,0.7);">6-seater (Innova)</div>'
+          +'</div>':'')
+          +'</div>'
+          // Tabs
+          +'<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">'
+          +'<button onclick="(function(){[\''+tabPk+'\',\''+tabDp+'\',\''+tabSm+'\'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=\'none\';}); var t=document.getElementById(\''+tabPk+'\');if(t)t.style.display=\'block\'; [\''+tabPk+'btn\',\''+tabDpbtn=tabDp+\'btn\',\''+tabSm+'btn\'].forEach(function(id){var el=document.getElementById(id);if(el){el.style.background=\'#e0e0e0\';el.style.color=\'#555\';}}); var ab=document.getElementById(\''+tabPk+'btn\');if(ab){ab.style.background=\'#1565C0\';ab.style.color=\'#fff\';}})()" id="'+tabPk+'btn" style="background:#1565C0;color:#fff;border:none;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;">🚐 Pickups ('+pSlots.length+')</button>'
+          +'<button onclick="(function(){[\''+tabPk+'\',\''+tabDp+'\',\''+tabSm+'\'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=\'none\';}); var t=document.getElementById(\''+tabDp+'\');if(t)t.style.display=\'block\'; [\''+tabPk+'btn\',\''+tabDp+'btn\',\''+tabSm+'btn\'].forEach(function(id){var el=document.getElementById(id);if(el){el.style.background=\'#e0e0e0\';el.style.color=\'#555\';}}); var ab=document.getElementById(\''+tabDp+'btn\');if(ab){ab.style.background=\'#6A1B9A\';ab.style.color=\'#fff\';}})()" id="'+tabDp+'btn" style="background:#e0e0e0;color:#555;border:none;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;">🏁 Drops ('+dSlots.length+')</button>'
+          +'<button onclick="(function(){[\''+tabPk+'\',\''+tabDp+'\',\''+tabSm+'\'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=\'none\';}); var t=document.getElementById(\''+tabSm+'\');if(t)t.style.display=\'block\'; [\''+tabPk+'btn\',\''+tabDp+'btn\',\''+tabSm+'btn\'].forEach(function(id){var el=document.getElementById(id);if(el){el.style.background=\'#e0e0e0\';el.style.color=\'#555\';}}); var ab=document.getElementById(\''+tabSm+'btn\');if(ab){ab.style.background=\'#E65100\';ab.style.color=\'#fff\';}})()" id="'+tabSm+'btn" style="background:#e0e0e0;color:#555;border:none;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;">📋 Summary</button>'
+          +'</div>'
+          // Tab: Pickups
+          +'<div id="'+tabPk+'" style="display:block;">'
+          +(pSlots.length===0?'<div style="text-align:center;color:#888;padding:20px;font-size:13px;">No pickup requests yet</div>':pSlots.map(function(sl){return slotCard(sl,true);}).join(''))
+          +'</div>'
+          // Tab: Drops
+          +'<div id="'+tabDp+'" style="display:none;">'
+          +(dSlots.length===0?'<div style="text-align:center;color:#888;padding:20px;font-size:13px;">No drop requests yet</div>':dSlots.map(function(sl){return slotCard(sl,false);}).join(''))
+          +'</div>'
+          // Tab: Summary
+          +'<div id="'+tabSm+'" style="display:none;">'
+          +'<div style="background:linear-gradient(135deg,#E65100,#F57C00);border-radius:14px;padding:14px;color:#fff;margin-bottom:10px;">'
+          +'<div style="font-size:13px;font-weight:800;margin-bottom:10px;">📋 Final Transport Order for Vendor</div>'
+          +(totalAirportCars>0?'<div style="background:rgba(255,255,255,0.15);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12px;">✈️ <b>'+totalAirportCars+' × Innova / 6-seater</b> for airport pickups &amp; drops<br><span style="opacity:0.8;font-size:11px;">'+totalAirportPax+' pax pickup + '+totalDropAirportPax+' pax drop</span></div>':'')
+          +(totalLocalCars>0?'<div style="background:rgba(255,255,255,0.15);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12px;">🚗 <b>'+totalLocalCars+' × 4-seater</b> for local pickups &amp; drops<br><span style="opacity:0.8;font-size:11px;">'+totalLocalPax+' pax</span></div>':'')
+          +'<div style="font-size:11px;opacity:0.75;margin-top:6px;">Based on 6-seat for airport (luggage), 4-seat for local. Adjust if you prefer only Innovas.</div>'
+          +'</div>'
+          // Day-wise breakdown table
+          +'<div style="background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e0e0e0;">'
+          +'<div style="background:#37474F;color:#fff;padding:10px 14px;font-size:12px;font-weight:800;">📅 Day-wise Breakdown</div>'
+          +[].concat(
+            pSlots.map(function(sl){ var slPax=sl.guests.reduce(function(s,x){return s+x.pax;},0); var big=needsBig(sl.from); return {date:sl.date,time:sl.time,type:'🚐 Pickup',from:locLbl(sl.from,'')||'—',pax:slPax,cars:Math.ceil(slPax/(big?6:4)),carType:big?'Innova':'4-seat',color:big?'#1565C0':'#2E7D32',names:sl.guests.map(function(x){return x.g.name;}).join(', ')}; }),
+            dSlots.map(function(sl){ var slPax=sl.guests.reduce(function(s,x){return s+x.pax;},0); var big=needsBig(sl.to); return {date:sl.date,time:sl.time,type:'🏁 Drop',from:dropLbl(sl.to,'')||'—',pax:slPax,cars:Math.ceil(slPax/(big?6:4)),carType:big?'Innova':'4-seat',color:big?'#6A1B9A':'#2E7D32',names:sl.guests.map(function(x){return x.g.name;}).join(', ')}; })
+          ).sort(function(a,b){return ((a.date||'9999')+(a.time||'99:99'))>((b.date||'9999')+(b.time||'99:99'))?1:-1;}).map(function(row){
+            return '<div style="padding:10px 14px;border-bottom:1px solid #f0f0f0;">'
+              +'<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">'
+              +'<div>'
+              +'<span style="font-size:12px;font-weight:700;color:'+row.color+';">'+row.type+'</span>'
+              +'<span style="font-size:11px;color:#555;margin-left:8px;">'+fmtDate(row.date)+(row.time?' · '+row.time:'')+'</span>'
+              +'</div>'
+              +'<div style="display:flex;gap:6px;align-items:center;">'
+              +'<span style="background:#f5f5f5;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;">'+row.pax+' pax</span>'
+              +'<span style="background:'+row.color+';color:#fff;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;">~'+row.cars+' '+row.carType+'</span>'
+              +'</div>'
+              +'</div>'
+              +'<div style="font-size:11px;color:#777;margin-top:3px;">'+row.from+' &nbsp;·&nbsp; '+escHtml(row.names)+'</div>'
+              +'</div>';
+          }).join('')
+          +'</div>'
+          +'</div>'
+          +'</div>';
+      })();
     }
     html += '</div>'; // end logistics flex row
 
@@ -5046,13 +5208,22 @@ function renderFuncRsvpDashboard() {
       if(mx===0 && (fr.confirmedAdults||g.confirmedAdults)) mx=Number(fr.confirmedAdults||g.confirmedAdults||0);
       return sum+mx;
     }, 0);
-    var estCars2 = Math.ceil(totalPickupPax2 / 6);
+    var estCars2Airport = 0, estCars2Local = 0;
+    guestsNeedPickup.forEach(function(g){
+      var fr=g.funcRsvp||{}; var pk=fr.pickup||{}; var pax=0;
+      Object.values(fr.functions||{}).forEach(function(f){if(f.attending)pax=Math.max(pax,Number(f.adults||0)+Number(f.kids||0));});
+      if(pax===0&&g.events){Object.values(g.events).forEach(function(ev){var p=Number(ev.adults||0)+Number(ev.kids||0)+Number(ev.ladies||0);if(p>pax)pax=p;});}
+      if(pax===0)pax=Number((fr.confirmedAdults||g.confirmedAdults)||1);
+      var isAirport=(pk.from==='airport'||pk.from==='railway'||pk.from==='bus');
+      if(isAirport) estCars2Airport+=Math.ceil(pax/6); else estCars2Local+=Math.ceil(pax/4);
+    });
 
     html += '<div style="background:#FFFDE7;border:1px solid #F9A825;border-radius:8px;padding:12px;font-size:12px;color:#333;line-height:1.7;">'
       +'<b>📋 Summary for hotel & transport booking:</b><br>'
       +(guestsNeedHotel.length>0?'• Hotel: Book approximately <b>'+estRooms2+' rooms</b> for '+guestsNeedHotel.length+' families ('+totalAdultsH2+' adults'+(totalKidsH2>0?', '+totalKidsH2+' children':'')+')<br>':'')
-      +(guestsNeedPickup.length>0?'• Transport: Arrange approximately <b>'+estCars2+' cars</b> for '+guestsNeedPickup.length+' families ('+totalPickupPax2+' passengers)<br>':'')
-      +'<span style="color:#888;font-size:11px;">Based on 2 adults per room, 6 per car. Adjust as per your venue setup.</span>'
+      +(estCars2Airport>0?'• Airport/Station transport: <b>~'+estCars2Airport+' Innova/6-seater</b> (with luggage space)<br>':'')
+      +(estCars2Local>0?'• Local transport: <b>~'+estCars2Local+' 4-seater</b><br>':'')
+      +'<span style="color:#888;font-size:11px;">6-seat for airport (luggage), 4-seat for local. See Transport Report above for day-wise breakdown.</span>'
       +'</div>';
 
     // ── Guest Logistics Assignment Cards ─────────────────────────────────
