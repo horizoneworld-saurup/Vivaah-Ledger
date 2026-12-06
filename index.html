@@ -4739,6 +4739,15 @@ function copyFuncRsvpLink(guestId) {
   }
 }
 
+// HTML-escape helper used by both mobile and desktop render paths
+// Defined early so it's available even during page-load KV fetches
+if (typeof mobEsc === 'undefined') {
+  window.mobEsc = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+}
+if (typeof escHtml === 'undefined') {
+  window.escHtml = function(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+}
+
 // Admin: pull func-RSVP data from KV and merge into local guests
 var _lastFuncRsvpFetch = 0;
 async function pullFuncRsvpsFromKV(force) {
@@ -4794,13 +4803,15 @@ async function pullFuncRsvpsFromKV(force) {
     if (matched > 0) {
       storageSet('wedding-guests', JSON.stringify(guests));
       if (typeof queueCloudSave==='function') queueCloudSave();
-      renderFuncRsvpDashboard();
+      try { renderFuncRsvpDashboard(); } catch(re){}
       // Refresh mobile Hotel & Car if currently visible
-      if (typeof mobRenderHotelCar === 'function') {
-        var hotelPanel = document.getElementById('mobHotelCarPanel');
-        if (hotelPanel && hotelPanel.style.display !== 'none') mobRenderHotelCar();
-      }
-      if (typeof mobRenderRsvpList === 'function') mobRenderRsvpList();
+      try {
+        if (typeof mobRenderHotelCar === 'function') {
+          var hotelPanel = document.getElementById('mobHotelCarPanel');
+          if (hotelPanel && hotelPanel.style.display !== 'none') mobRenderHotelCar();
+        }
+        if (typeof mobRenderRsvpList === 'function') mobRenderRsvpList();
+      } catch(re2){}
     }
   } catch(e) {
     if (dbg) { dbg.style.display=''; dbg.textContent='⚠️ Fetch error: '+e.message+'\nCheck network / Worker URL.'; }
@@ -15789,7 +15800,7 @@ var _mobCurVendorId = null;
 var _mobAccN = 0;
 
 // ── Utility ──────────────────────────────────────────────────────
-function mobEsc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function mobEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function mobFmt(n){
   n=Number(n)||0;
   if(n>=100000) return '₹'+(n/100000).toFixed(1)+'L';
