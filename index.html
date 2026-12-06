@@ -5382,13 +5382,38 @@ function sendLogisticsWA(guestId) {
     msg += '\n';
   }
   if (fr.arrivalDate) msg += '📅 *Arrival:* ' + fr.arrivalDate + '\n';
-  if (needP) {
+
+  // Pickup details
+  var pk = fr.pickup || {};
+  var dp = fr.drop || {};
+  var hasPickup = needP || (pk.type==='host' && pk.date);
+  var hasDrop = !!(dp.type==='host' && dp.date) || !!la.dropInfo;
+
+  if (hasPickup || hasDrop) {
     msg += '\n🚐 *Transport details:*\n';
     if (la.carDriver) msg += '• Car / Driver: ' + la.carDriver + (la.taxiNum?' ('+la.taxiNum+')':'') + '\n';
     if (la.taxiNum && !la.carDriver) msg += '• Vehicle: ' + la.taxiNum + '\n';
     if (la.driverPhone) msg += '• Driver contact: ' + la.driverPhone + '\n';
-    if (la.pickupTime) msg += '• Pickup: ' + la.pickupTime + '\n';
-    if (la.dropInfo) msg += '• Drop: ' + la.dropInfo + '\n';
+  }
+  if (hasPickup) {
+    var pkFrom = pk.from ? (pk.from==='airport'?'Airport':pk.from==='railway'?'Railway Station':pk.from==='bus'?'Bus Stand':pk.from) : '';
+    var pkTime = pk.time || la.pickupTime || '';
+    var pkDate = pk.date || fr.arrivalDate || '';
+    msg += '\n🛬 *Pickup:*\n';
+    if (pkDate) msg += '• Date: ' + pkDate + '\n';
+    if (pkTime) msg += '• Time: ' + pkTime + '\n';
+    if (pkFrom) msg += '• From: ' + pkFrom + '\n';
+    if (pk.flightNo) msg += '• Flight: ' + pk.flightNo + '\n';
+  }
+  if (hasDrop) {
+    var dpTo = dp.to ? (dp.to==='airport'?'Airport':dp.to==='railway'?'Railway Station':dp.to==='bus'?'Bus Stand':dp.to) : '';
+    var dpTime = dp.time || '';
+    var dpDate = dp.date || '';
+    msg += '\n🛫 *Drop:*\n';
+    if (dpDate) msg += '• Date: ' + dpDate + '\n';
+    if (dpTime) msg += '• Time: ' + dpTime + '\n';
+    if (dpTo) msg += '• To: ' + dpTo + '\n';
+    if (la.dropInfo) msg += '• Details: ' + la.dropInfo + '\n';
   }
   msg += '\nWe look forward to celebrating with you! 🙏\n'
     + 'If you need anything, please feel free to call us.';
@@ -7405,12 +7430,14 @@ function printSection(section) {
         '<td>'+(t.date||'—')+'</td>' +
         '<td>'+(t.startTime||'')+(t.endTime?' – '+t.endTime:'')+'</td>' +
         '<td>'+escapeHtml(t.venue||'—')+'</td>' +
+        '<td>'+escapeHtml(t.brideDressCode||'—')+'</td>' +
+        '<td>'+escapeHtml(t.groomDressCode||'—')+'</td>' +
         '<td>'+escapeHtml(t.notes||'—')+'</td>' +
         '</tr>';
     }).join('');
     bodyHTML = '<table><thead><tr>' +
-      '<th>Event</th><th>Date</th><th>Time</th><th>Venue</th><th>Notes</th>' +
-      '</tr></thead><tbody>'+(evRows||'<tr><td colspan="5">No events added yet.</td></tr>')+'</tbody></table>';
+      '<th>Event</th><th>Date</th><th>Time</th><th>Venue</th><th>Bride Dress Code</th><th>Groom Dress Code</th><th>Notes</th>' +
+      '</tr></thead><tbody>'+(evRows||'<tr><td colspan="7">No events added yet.</td></tr>')+'</tbody></table>';
 
   } else if (section === 'reminders') {
     // reminders is {trial:[], clothes:[], guest:[]} — not a flat array
@@ -11504,15 +11531,114 @@ document.getElementById('printPanelCloseBtn').onclick=()=>{
 
 function printPageSection(mode,eventFilter){
   document.getElementById('printPanelOverlay').classList.remove('show');
-  document.getElementById('printDate').textContent='Generated '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'});
-  document.body.dataset.printMode=mode;
-  if(eventFilter) document.body.dataset.printEvent=eventFilter;
-  document.querySelectorAll('tr.detail-row,tr.guest-detail-row').forEach(r=>r.classList.add('open'));
-  if(mode==='timeline'||mode==='all') WEDDING_EVENTS.forEach(ev=>{eventTimeline[ev]=eventTimeline[ev]||{};eventTimeline[ev]._open=true;});
-  renderTimeline();
-  window.print();
-  delete document.body.dataset.printMode;
-  delete document.body.dataset.printEvent;
+
+  // Build a combined overlay with all sections instead of printing the main page directly
+  var couple=(branding&&branding.coupleName)?branding.coupleName:'the Wedding';
+  var dateStr=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'});
+
+  var sections=[];
+
+  // Timeline section
+  if(mode==='all'||mode==='timeline'){
+    var evRows2=Object.keys(eventTimeline).map(function(ev){
+      var t=eventTimeline[ev]||{};
+      return '<tr><td><strong>'+escapeHtml(ev)+'</strong></td>'
+        +'<td>'+(t.date||'—')+'</td>'
+        +'<td>'+(t.startTime||'')+(t.endTime?' – '+t.endTime:'')+'</td>'
+        +'<td>'+escapeHtml(t.venue||'—')+'</td>'
+        +'<td>'+escapeHtml(t.brideDressCode||'—')+'</td>'
+        +'<td>'+escapeHtml(t.groomDressCode||'—')+'</td>'
+        +'<td>'+escapeHtml(t.notes||'—')+'</td>'
+        +'</tr>';
+    }).join('');
+    sections.push('<h2 style="color:#5C1A2B;border-bottom:2px solid #5C1A2B;padding-bottom:6px;margin-top:32px;">📅 Event Timeline</h2>'
+      +'<table style="width:100%;border-collapse:collapse;font-size:12px;">'
+      +'<thead><tr style="background:#5C1A2B;color:#fff;">'
+      +'<th style="padding:6px 8px;text-align:left;">Event</th>'
+      +'<th style="padding:6px 8px;text-align:left;">Date</th>'
+      +'<th style="padding:6px 8px;text-align:left;">Time</th>'
+      +'<th style="padding:6px 8px;text-align:left;">Venue</th>'
+      +'<th style="padding:6px 8px;text-align:left;">Bride Dress Code</th>'
+      +'<th style="padding:6px 8px;text-align:left;">Groom Dress Code</th>'
+      +'<th style="padding:6px 8px;text-align:left;">Notes</th>'
+      +'</tr></thead><tbody>'
+      +(evRows2||'<tr><td colspan="7" style="padding:8px;text-align:center;color:#888;">No events added yet.</td></tr>')
+      +'</tbody></table>');
+  }
+
+  // Guest summary section
+  if(mode==='all'||mode==='guests'){
+    var totalG=(guests||[]).length;
+    var totalPax=(guests||[]).reduce(function(s,g){return s+((g.funcRsvp&&g.funcRsvp.adults)||1)+((g.funcRsvp&&g.funcRsvp.children)||0);},0);
+    sections.push('<h2 style="color:#5C1A2B;border-bottom:2px solid #5C1A2B;padding-bottom:6px;margin-top:32px;">👥 Guest Summary</h2>'
+      +'<p style="font-size:13px;">Total Families: <strong>'+totalG+'</strong> &nbsp;|&nbsp; Total Pax: <strong>'+totalPax+'</strong></p>');
+  }
+
+  // Budget section
+  if(mode==='all'||mode==='vendor'){
+    var budgetRows=(vendors||[]).map(function(v,i){
+      var quoted=parseFloat(v.quoted||0);
+      var paid=(v.payments||[]).reduce(function(s,p){return s+parseFloat(p.amount||0);},0);
+      var due=quoted-paid;
+      return '<tr style="'+(i%2===0?'background:#fdf6f8;':'background:#fff;')+'">'
+        +'<td style="padding:5px 8px;">'+escapeHtml(v.name||'—')+'</td>'
+        +'<td style="padding:5px 8px;">'+escapeHtml(v.category||'—')+'</td>'
+        +'<td style="padding:5px 8px;text-align:right;">'+fmtAmt(quoted)+'</td>'
+        +'<td style="padding:5px 8px;text-align:right;color:#1a7a1a;">'+fmtAmt(paid)+'</td>'
+        +'<td style="padding:5px 8px;text-align:right;color:#c0392b;">'+fmtAmt(due)+'</td>'
+        +'</tr>';
+    }).join('');
+    sections.push('<h2 style="color:#5C1A2B;border-bottom:2px solid #5C1A2B;padding-bottom:6px;margin-top:32px;">💰 Vendor Budget</h2>'
+      +'<table style="width:100%;border-collapse:collapse;font-size:12px;">'
+      +'<thead><tr style="background:#5C1A2B;color:#fff;">'
+      +'<th style="padding:6px 8px;text-align:left;">Vendor</th>'
+      +'<th style="padding:6px 8px;text-align:left;">Category</th>'
+      +'<th style="padding:6px 8px;text-align:right;">Quoted</th>'
+      +'<th style="padding:6px 8px;text-align:right;">Paid</th>'
+      +'<th style="padding:6px 8px;text-align:right;">Due</th>'
+      +'</tr></thead><tbody>'
+      +(budgetRows||'<tr><td colspan="5" style="padding:8px;text-align:center;color:#888;">No vendors added yet.</td></tr>')
+      +'</tbody></table>');
+  }
+
+  if(sections.length===0){
+    sections.push('<p style="color:#888;text-align:center;padding:40px;">Nothing to print for this selection.</p>');
+  }
+
+  var bodyHTML='<div style="font-family:Arial,sans-serif;padding:20px;max-width:1100px;margin:0 auto;">'
+    +'<div style="text-align:center;margin-bottom:24px;">'
+    +'<h1 style="color:#5C1A2B;margin:0 0 4px;">'+escapeHtml(couple)+'</h1>'
+    +'<div style="color:#888;font-size:12px;">Complete Summary &nbsp;·&nbsp; Generated '+dateStr+'</div>'
+    +'</div>'
+    +sections.join('')
+    +'</div>';
+
+  var styleId='vivaahPrintStyle';
+  var oldSt=document.getElementById(styleId); if(oldSt) oldSt.remove();
+  var st=document.createElement('style'); st.id=styleId;
+  st.textContent=
+    '#vivaahPrintOverlay{position:fixed;inset:0;background:#fff;z-index:99999;overflow:auto;padding:0;}'
+    +'#vivaahPrintClose{position:fixed;top:16px;right:20px;background:rgba(0,0,0,0.5);color:#fff;border:none;border-radius:50%;width:36px;height:36px;font-size:20px;cursor:pointer;z-index:100000;line-height:36px;text-align:center;}'
+    +'@media print{'
+      +'#vivaahPrintClose,#vivaahPrintActions{display:none!important;}'
+      +'@page{margin:8mm;}'
+      +'body>*:not(#vivaahPrintOverlay):not(style){display:none!important;}'
+      +'#vivaahPrintOverlay{position:static!important;top:auto!important;left:auto!important;width:100%!important;height:auto!important;overflow:visible!important;}'
+    +'}';
+  document.head.appendChild(st);
+
+  var oldOv=document.getElementById('vivaahPrintOverlay'); if(oldOv) oldOv.remove();
+  var ov=document.createElement('div'); ov.id='vivaahPrintOverlay';
+  var closeScript='var o=document.getElementById(&quot;vivaahPrintOverlay&quot;);var s=document.getElementById(&quot;vivaahPrintStyle&quot;);if(o)o.remove();if(s)s.remove();';
+  ov.innerHTML=
+    '<button id="vivaahPrintClose" onclick="'+closeScript+'">✕</button>'
+    +'<div id="vivaahPrintActions" style="position:fixed;bottom:24px;right:24px;display:flex;gap:10px;z-index:100001;">'
+      +'<button onclick="'+closeScript+'" style="background:#888;color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:13px;cursor:pointer;">✕ Close</button>'
+      +'<button onclick="window.print();" style="background:#5C1A2B;color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:13px;cursor:pointer;font-weight:600;">🖨️ Print / Save PDF</button>'
+    +'</div>'
+    +bodyHTML;
+  document.body.appendChild(ov);
+  ov.scrollTop=0;
 }
 
 document.getElementById('printOptAll').onclick=()=>printPageSection('all');
@@ -11911,7 +12037,7 @@ function doPrintFunctionWise(filterEv){
     '#vivaahPrintOverlay{position:fixed;inset:0;background:#fff;z-index:99999;overflow:auto;padding:0;}'
     +'#vivaahPrintClose{position:fixed;top:16px;right:20px;background:rgba(0,0,0,0.5);color:#fff;border:none;border-radius:50%;width:36px;height:36px;font-size:20px;cursor:pointer;z-index:100000;line-height:36px;text-align:center;}'
     +'@media print{'
-      +'#vivaahPrintClose{display:none!important;}'
+      +'#vivaahPrintClose,#vivaahPrintActions{display:none!important;}'
       +'@page{margin:8mm;}'
       +'body{margin:0!important;}'
       +'body>*:not(#vivaahPrintOverlay):not(style){display:none!important;}'
@@ -11921,17 +12047,17 @@ function doPrintFunctionWise(filterEv){
   document.head.appendChild(st);
   var oldOv=document.getElementById('vivaahPrintOverlay'); if(oldOv) oldOv.remove();
   var ov=document.createElement('div'); ov.id='vivaahPrintOverlay';
-  ov.innerHTML='<button id="vivaahPrintClose" onclick="var o=document.getElementById(&quot;vivaahPrintOverlay&quot;);var s=document.getElementById(&quot;vivaahPrintStyle&quot;);if(o)o.remove();if(s)s.remove();">✕</button>'+bodyHTML;
+  var closeScript='var o=document.getElementById(&quot;vivaahPrintOverlay&quot;);var s=document.getElementById(&quot;vivaahPrintStyle&quot;);if(o)o.remove();if(s)s.remove();';
+  ov.innerHTML=
+    '<button id="vivaahPrintClose" onclick="'+closeScript+'">✕</button>'
+    +'<div id="vivaahPrintActions" style="position:fixed;bottom:24px;right:24px;display:flex;gap:10px;z-index:100001;">'
+      +'<button onclick="'+closeScript+'" style="background:#888;color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:13px;cursor:pointer;">✕ Close</button>'
+      +'<button onclick="window.print();" style="background:#5C1A2B;color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:13px;cursor:pointer;font-weight:600;">🖨️ Print / Save PDF</button>'
+    +'</div>'
+    +bodyHTML;
   document.body.appendChild(ov);
-  setTimeout(function(){
-    document.body.classList.add('vl-printing');
-    window.print();
-    setTimeout(function(){
-      document.body.classList.remove('vl-printing');
-      var o=document.getElementById('vivaahPrintOverlay'),s=document.getElementById('vivaahPrintStyle');
-      if(o)o.remove(); if(s)s.remove();
-    },1000);
-  },1500);
+  // Scroll to top so preview starts from the header
+  ov.scrollTop=0;
 }
 // Function-wise print: show filter row on click, Print button triggers actual print
 document.getElementById('printOptFunctionWise').onclick=function(){
@@ -14876,11 +15002,17 @@ function epPrint(){
     +sec('Clothes','&#128087;',clothHtml)
     +'</body></html>';
 
+  // Insert a Print button so user clicks after page fully renders — avoids blank first page
+  var printBtn='<div style="text-align:center;margin-bottom:16px;" class="no-print">'
+    +'<button onclick="window.print()" style="background:#5C1A2B;color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:14px;cursor:pointer;font-weight:600;">🖨️ Print / Save PDF</button>'
+    +'<button onclick="window.close()" style="background:#888;color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:14px;cursor:pointer;margin-left:10px;">✕ Close</button>'
+    +'</div>';
+  html=html.replace('<body>','<body>'+printBtn);
   var w=window.open('','_blank','width=900,height=700');
+  if(!w){alert('Allow pop-ups to use Print EP.');return;}
   w.document.write(html);
   w.document.close();
   w.focus();
-  setTimeout(function(){w.print();},600);
 }
 window.epPrint=epPrint;
 
@@ -17852,40 +17984,40 @@ function exportTransportExcel() {
   function carsNeeded(pax,loc){ return Math.ceil(pax/(needsBig(loc)?6:4)); }
 
   // Sheet 1: Pickups
-  var pkRows = [['#','Guest / Family Name','Phone','Pax','Pickup Date','Pickup Time','From','Car Type','Cars Needed','Flight No','Hotel Room','Car Plate','Driver Name','Driver Phone','Notes']];
+  var pkRows = [['#','Guest / Family Name','Phone','Pax','Pickup Date','Pickup Time','From','Car Type','Cars Needed','Flight No','Hotel Name','Hotel Room','Vehicle No','Driver Name','Driver Phone','Food Preference','Notes']];
   var rowNum = 1;
   list.forEach(function(g){
     var fr=g.funcRsvp||{}; var pk=fr.pickup||{}; var stay=fr.stay||{}; var la=g.logisticsAssign||{};
     if(pk.type==='host'&&pk.date || (fr.needPickup&&fr.arrivalDate) || g.needsPickup){
       var pax=gPax(g);
       var from=pk.from||''; var date=pk.date||fr.arrivalDate||''; var time=pk.time||'';
-      pkRows.push([rowNum++, g.name||'', g.phone||'', pax, date, time, locLabel(from), carType(from), carsNeeded(pax,from), pk.flightNo||'', stay.room||la.room||'', la.carPlate||la.car||'', la.driverName||'', la.driverPhone||'', pk.notes||fr.notes||'']);
+      pkRows.push([rowNum++, g.name||'', g.phone||'', pax, date, time, locLabel(from), carType(from), carsNeeded(pax,from), pk.flightNo||'', la.hotelName||'', la.roomNum||stay.room||'', la.taxiNum||'', la.carDriver||'', la.driverPhone||'', fr.foodPref||'', pk.notes||fr.notes||'']);
     }
   });
 
   // Sheet 2: Drops
-  var dpRows = [['#','Guest / Family Name','Phone','Pax','Drop Date','Drop Time','To','Car Type','Cars Needed','Hotel Room','Car Plate','Driver Name','Driver Phone','Notes']];
+  var dpRows = [['#','Guest / Family Name','Phone','Pax','Drop Date','Drop Time','To','Car Type','Cars Needed','Hotel Name','Hotel Room','Vehicle No','Driver Name','Driver Phone','Food Preference','Drop Info','Notes']];
   rowNum = 1;
   list.forEach(function(g){
     var fr=g.funcRsvp||{}; var dp=fr.drop||{}; var stay=fr.stay||{}; var la=g.logisticsAssign||{};
     if(dp.type==='host'&&dp.date){
       var pax=gPax(g);
       var to=dp.to||'';
-      dpRows.push([rowNum++, g.name||'', g.phone||'', pax, dp.date||'', dp.time||'', locLabel(to), carType(to), carsNeeded(pax,to), stay.room||la.room||'', la.carPlate||la.car||'', la.driverName||'', la.driverPhone||'', dp.notes||fr.notes||'']);
+      dpRows.push([rowNum++, g.name||'', g.phone||'', pax, dp.date||'', dp.time||'', locLabel(to), carType(to), carsNeeded(pax,to), la.hotelName||'', la.roomNum||stay.room||'', la.taxiNum||'', la.carDriver||'', la.driverPhone||'', fr.foodPref||'', la.dropInfo||'', dp.notes||fr.notes||'']);
     }
   });
 
   // Sheet 3: Consolidated (all guests, hotel + transport)
-  var allRows = [['#','Guest / Family Name','Side','Phone','Pax','Hotel Room','Pickup Date','Pickup Time','Pickup From','Car Type','Cars (Pickup)','Drop Date','Drop Time','Drop To','Cars (Drop)','Car Plate','Driver Name','Driver Phone']];
+  var allRows = [['#','Guest / Family Name','Side','Phone','Pax','Hotel Name','Hotel Room','Food Preference','Pickup Date','Pickup Time','Pickup From','Car Type','Cars (Pickup)','Drop Date','Drop Time','Drop To','Cars (Drop)','Vehicle No','Driver Name','Driver Phone','Drop Info']];
   rowNum = 1;
   list.forEach(function(g){
     var fr=g.funcRsvp||{}; var pk=fr.pickup||{}; var dp=fr.drop||{}; var stay=fr.stay||{}; var la=g.logisticsAssign||{};
     var pax=gPax(g);
     allRows.push([rowNum++, g.name||'', g.side||'', g.phone||'', pax,
-      stay.room||la.room||'',
+      la.hotelName||'', la.roomNum||stay.room||'', fr.foodPref||'',
       pk.date||fr.arrivalDate||'', pk.time||'', locLabel(pk.from||''), carType(pk.from||'local'), carsNeeded(pax,pk.from||'local'),
       dp.date||'', dp.time||'', locLabel(dp.to||''), carsNeeded(pax,dp.to||'local'),
-      la.carPlate||la.car||'', la.driverName||'', la.driverPhone||''
+      la.taxiNum||'', la.carDriver||'', la.driverPhone||'', la.dropInfo||''
     ]);
   });
 
@@ -17893,15 +18025,15 @@ function exportTransportExcel() {
     var wb = XLSX.utils.book_new();
 
     var wsPk = XLSX.utils.aoa_to_sheet(pkRows);
-    wsPk['!cols'] = [{wch:4},{wch:24},{wch:14},{wch:5},{wch:12},{wch:10},{wch:16},{wch:14},{wch:12},{wch:12},{wch:10},{wch:12},{wch:16},{wch:14},{wch:20}];
+    wsPk['!cols'] = [{wch:4},{wch:24},{wch:14},{wch:5},{wch:12},{wch:10},{wch:16},{wch:14},{wch:12},{wch:12},{wch:20},{wch:12},{wch:14},{wch:16},{wch:14},{wch:14},{wch:20}];
     XLSX.utils.book_append_sheet(wb, wsPk, 'Pickups');
 
     var wsDp = XLSX.utils.aoa_to_sheet(dpRows);
-    wsDp['!cols'] = [{wch:4},{wch:24},{wch:14},{wch:5},{wch:12},{wch:10},{wch:16},{wch:14},{wch:12},{wch:10},{wch:12},{wch:16},{wch:14},{wch:20}];
+    wsDp['!cols'] = [{wch:4},{wch:24},{wch:14},{wch:5},{wch:12},{wch:10},{wch:16},{wch:14},{wch:12},{wch:20},{wch:12},{wch:14},{wch:16},{wch:14},{wch:14},{wch:20},{wch:20}];
     XLSX.utils.book_append_sheet(wb, wsDp, 'Drops');
 
     var wsAll = XLSX.utils.aoa_to_sheet(allRows);
-    wsAll['!cols'] = [{wch:4},{wch:24},{wch:8},{wch:14},{wch:5},{wch:10},{wch:12},{wch:10},{wch:16},{wch:14},{wch:12},{wch:12},{wch:10},{wch:16},{wch:12},{wch:12},{wch:16},{wch:14}];
+    wsAll['!cols'] = [{wch:4},{wch:24},{wch:8},{wch:14},{wch:5},{wch:20},{wch:12},{wch:14},{wch:12},{wch:10},{wch:16},{wch:14},{wch:12},{wch:12},{wch:10},{wch:16},{wch:12},{wch:14},{wch:16},{wch:14},{wch:20}];
     XLSX.utils.book_append_sheet(wb, wsAll, 'Consolidated');
 
     XLSX.writeFile(wb, 'Transport_Report.xlsx');
