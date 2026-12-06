@@ -5137,6 +5137,10 @@ function renderFuncRsvpDashboard() {
           +'<button onclick="(function(){[\''+tabPk+'\',\''+tabDp+'\',\''+tabSm+'\'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=\'none\';}); var t=document.getElementById(\''+tabPk+'\');if(t)t.style.display=\'block\'; [\''+tabPk+'btn\',\''+tabDp+'btn\',\''+tabSm+'btn\'].forEach(function(id){var el=document.getElementById(id);if(el){el.style.background=\'#e0e0e0\';el.style.color=\'#555\';}}); var ab=document.getElementById(\''+tabPk+'btn\');if(ab){ab.style.background=\'#1565C0\';ab.style.color=\'#fff\';}})()" id="'+tabPk+'btn" style="background:#1565C0;color:#fff;border:none;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;">🚐 Pickups ('+pSlots.length+')</button>'
           +'<button onclick="(function(){[\''+tabPk+'\',\''+tabDp+'\',\''+tabSm+'\'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=\'none\';}); var t=document.getElementById(\''+tabDp+'\');if(t)t.style.display=\'block\'; [\''+tabPk+'btn\',\''+tabDp+'btn\',\''+tabSm+'btn\'].forEach(function(id){var el=document.getElementById(id);if(el){el.style.background=\'#e0e0e0\';el.style.color=\'#555\';}}); var ab=document.getElementById(\''+tabDp+'btn\');if(ab){ab.style.background=\'#6A1B9A\';ab.style.color=\'#fff\';}})()" id="'+tabDp+'btn" style="background:#e0e0e0;color:#555;border:none;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;">🏁 Drops ('+dSlots.length+')</button>'
           +'<button onclick="(function(){[\''+tabPk+'\',\''+tabDp+'\',\''+tabSm+'\'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=\'none\';}); var t=document.getElementById(\''+tabSm+'\');if(t)t.style.display=\'block\'; [\''+tabPk+'btn\',\''+tabDp+'btn\',\''+tabSm+'btn\'].forEach(function(id){var el=document.getElementById(id);if(el){el.style.background=\'#e0e0e0\';el.style.color=\'#555\';}}); var ab=document.getElementById(\''+tabSm+'btn\');if(ab){ab.style.background=\'#E65100\';ab.style.color=\'#fff\';}})()" id="'+tabSm+'btn" style="background:#e0e0e0;color:#555;border:none;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;">📋 Summary</button>'
+          +'<div style="margin-left:auto;display:flex;gap:6px;">'
+          +'<button onclick="exportTransportExcel()" style="background:#217346;color:#fff;border:none;border-radius:20px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer;">📊 Excel</button>'
+          +'<button onclick="printTransportReport(\''+uid+'\')" style="background:#37474F;color:#fff;border:none;border-radius:20px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer;">🖨 Print</button>'
+          +'</div>'
           +'</div>'
           // Tab: Pickups
           +'<div id="'+tabPk+'" style="display:block;">'
@@ -6242,9 +6246,20 @@ async function loadAdminReviews() {
   try {
     var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/admin-reviews?owner=' + encodeURIComponent(ownerEmail));
     var data = await resp.json();
-    if (!data.success) { content.innerHTML = '<div style="color:var(--rust);padding:12px;">'+( data.error||'Unauthorized')+'</div>'; return; }
+    if (data.error) { content.innerHTML = '<div style="color:var(--rust);padding:12px;">'+(data.error||'Unauthorized')+'</div>'; return; }
 
-    var vendors_data = data.vendors || [];
+    // Worker returns flat { reviews: [...] } — group by vendorName
+    var flatReviews = data.reviews || [];
+    var vendorMap = {};
+    flatReviews.forEach(function(r) {
+      var vname = r.vendorName || r.vendor || 'Unknown Vendor';
+      if (!vendorMap[vname]) vendorMap[vname] = { name: vname, category: r.category||'', phone: r.phone||'', reviews: [] };
+      vendorMap[vname].reviews.push(r);
+    });
+    var vendors_data = Object.values(vendorMap).map(function(vd) {
+      var avgRating = vd.reviews.length ? vd.reviews.reduce(function(s,r){return s+(r.rating||0);},0)/vd.reviews.length : 0;
+      return Object.assign(vd, { avgRating: avgRating });
+    });
     if (summary) summary.textContent = vendors_data.length + ' vendors · ' +
       vendors_data.reduce(function(s,v){return s+v.reviews.length;},0) + ' total reviews · ' +
       vendors_data.reduce(function(s,v){return s+v.reviews.filter(function(r){return r.approved;}).length;},0) + ' approved';
@@ -6258,15 +6273,18 @@ async function loadAdminReviews() {
       var avgStr = vd.avgRating ? vd.avgRating.toFixed(1) : '—';
       var reviewsHtml = (vd.reviews||[]).map(function(r) {
         var dateStr = r.submittedAt ? new Date(r.submittedAt).toLocaleDateString('en-IN') : '—';
+        var reviewText = r.comment || r.review || '';
+        var reviewerName = r.reviewer || r.submittedBy || '—';
+        var rKey = r.key || '';
         return '<div class="admin-review-item ' + (r.approved ? 'admin-review-approved' : 'admin-review-pending') + '">' +
           '<div style="flex:1;">' +
-            '<div style="font-size:12px;font-weight:600;">' + '⭐'.repeat(r.rating) + ' &nbsp; ' + (r.review ? escapeHtml(r.review) : '<em style="color:var(--ink-soft)">No review text</em>') + '</div>' +
-            '<div style="font-size:11px;color:var(--ink-soft);margin-top:4px;">📧 ' + escapeHtml(r.submittedBy) + ' &nbsp;·&nbsp; ' + dateStr + (r.weddingMonth ? ' &nbsp;·&nbsp; ' + r.weddingMonth : '') + '</div>' +
+            '<div style="font-size:12px;font-weight:600;">' + '⭐'.repeat(r.rating||0) + ' &nbsp; ' + (reviewText ? escapeHtml(reviewText) : '<em style="color:var(--ink-soft)">No review text</em>') + '</div>' +
+            '<div style="font-size:11px;color:var(--ink-soft);margin-top:4px;">👤 ' + escapeHtml(reviewerName) + ' &nbsp;·&nbsp; ' + dateStr + (r.weddingMonth ? ' &nbsp;·&nbsp; ' + r.weddingMonth : '') + '</div>' +
             '<div style="font-size:10px;margin-top:4px;color:' + (r.approved ? '#2E7D32' : '#856404') + ';">' + (r.approved ? '✅ Approved — visible to all clients' : '⏳ Pending — only you can see this') + '</div>' +
           '</div>' +
           '<div class="admin-review-actions">' +
-            (!r.approved ? '<button class="btn-approve" data-av="'+encodeURIComponent(vd.name)+'" data-as="'+encodeURIComponent(r.submittedBy)+'" data-aa="1" onclick="adminApproveFromBtn(this)">✅ Approve</button>' : '') +
-            (r.approved ? '<button class="btn-reject-r" data-av="'+encodeURIComponent(vd.name)+'" data-as="'+encodeURIComponent(r.submittedBy)+'" data-aa="0" onclick="adminApproveFromBtn(this)">↩ Unpublish</button>' : '') +
+            (!r.approved ? '<button class="btn-approve" data-rkey="'+encodeURIComponent(rKey)+'" data-aa="approve" onclick="adminApproveFromBtn(this)">✅ Approve</button>' : '') +
+            (r.approved ? '<button class="btn-reject-r" data-rkey="'+encodeURIComponent(rKey)+'" data-aa="unpublish" onclick="adminApproveFromBtn(this)">↩ Unpublish</button>' : '') +
           '</div>' +
         '</div>';
       }).join('');
@@ -6283,25 +6301,26 @@ async function loadAdminReviews() {
 }
 
 function adminApproveFromBtn(btn) {
-  var vendorName = decodeURIComponent(btn.dataset.av||'');
-  var submittedBy = decodeURIComponent(btn.dataset.as||'');
-  var approved = btn.dataset.aa === '1';
-  adminApproveReview(vendorName, submittedBy, approved);
+  var rKey = decodeURIComponent(btn.dataset.rkey||'');
+  var action = btn.dataset.aa || 'approve'; // 'approve' or 'unpublish' or 'delete'
+  adminApproveReview(rKey, action);
 }
 
-async function adminApproveReview(vendorName, submittedBy, approved) {
-  var ownerEmail = googleUserEmail || egEmail || '';
+async function adminApproveReview(rKey, action) {
+  var ownerEmail = googleUserEmail || window._vivaahUserEmail || 'horizoneworld@gmail.com';
   try {
     var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/admin-approve-review', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ ownerEmail, vendorName, submittedBy, approved })
+      body: JSON.stringify({ ownerEmail: ownerEmail, key: rKey, action: action })
     });
     var data = await resp.json();
     if (data.success) {
-      showToast(approved ? '✅ Review approved — now visible to all clients!' : '↩ Review unpublished');
+      showToast(action === 'approve' ? '✅ Review approved — now visible to all clients!' : '↩ Review unpublished');
       loadAdminReviews();
-      if (approved) loadCommunityRatings();
+      if (action === 'approve') loadCommunityRatings();
+    } else {
+      showToast('Error: ' + (data.error || 'Failed'));
     }
   } catch(e) { showToast('Error: ' + e.message); }
 }
@@ -17811,6 +17830,104 @@ function exportRsvpExcel() {
     a.download = 'RSVP_Tracker.csv'; a.click();
     showToast('CSV exported ✅');
   }
+}
+
+// ═══════════════════════════════════════════════════════
+// TRANSPORT REPORT EXCEL / PRINT EXPORT
+// ═══════════════════════════════════════════════════════
+function exportTransportExcel() {
+  // Build data from guests who need pickup/drop
+  var list = (guests||[]).filter(function(g){ return g.needsPickup || (g.funcRsvp && (g.funcRsvp.needPickup || (g.funcRsvp.pickup && g.funcRsvp.pickup.type==='host') || (g.funcRsvp.drop && g.funcRsvp.drop.type==='host'))); });
+
+  function gPax(g){ var fr=g.funcRsvp||{}; var mx=0; Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0));}); if(mx===0&&g.events){Object.values(g.events).forEach(function(ev){var p=Number(ev.adults||0)+Number(ev.kids||0)+Number(ev.ladies||0);if(p>mx)mx=p;});} if(mx===0&&(fr.confirmedAdults||g.confirmedAdults))mx=Number((fr.confirmedAdults||g.confirmedAdults)||0); return mx||1; }
+  function needsBig(loc){ return loc==='airport'||loc==='railway'||loc==='bus'; }
+  function locLabel(loc){ if(loc==='airport')return 'Airport'; if(loc==='railway')return 'Railway Station'; if(loc==='bus')return 'Bus Stand'; return loc||'—'; }
+  function carType(loc){ return needsBig(loc)?'Innova/6-seater':'4-seater'; }
+  function carsNeeded(pax,loc){ return Math.ceil(pax/(needsBig(loc)?6:4)); }
+
+  // Sheet 1: Pickups
+  var pkRows = [['#','Guest / Family Name','Phone','Pax','Pickup Date','Pickup Time','From','Car Type','Cars Needed','Flight No','Hotel Room','Car Plate','Driver Name','Driver Phone','Notes']];
+  var rowNum = 1;
+  list.forEach(function(g){
+    var fr=g.funcRsvp||{}; var pk=fr.pickup||{}; var stay=fr.stay||{}; var la=g.logisticsAssign||{};
+    if(pk.type==='host'&&pk.date || (fr.needPickup&&fr.arrivalDate) || g.needsPickup){
+      var pax=gPax(g);
+      var from=pk.from||''; var date=pk.date||fr.arrivalDate||''; var time=pk.time||'';
+      pkRows.push([rowNum++, g.name||'', g.phone||'', pax, date, time, locLabel(from), carType(from), carsNeeded(pax,from), pk.flightNo||'', stay.room||la.room||'', la.carPlate||la.car||'', la.driverName||'', la.driverPhone||'', pk.notes||fr.notes||'']);
+    }
+  });
+
+  // Sheet 2: Drops
+  var dpRows = [['#','Guest / Family Name','Phone','Pax','Drop Date','Drop Time','To','Car Type','Cars Needed','Hotel Room','Car Plate','Driver Name','Driver Phone','Notes']];
+  rowNum = 1;
+  list.forEach(function(g){
+    var fr=g.funcRsvp||{}; var dp=fr.drop||{}; var stay=fr.stay||{}; var la=g.logisticsAssign||{};
+    if(dp.type==='host'&&dp.date){
+      var pax=gPax(g);
+      var to=dp.to||'';
+      dpRows.push([rowNum++, g.name||'', g.phone||'', pax, dp.date||'', dp.time||'', locLabel(to), carType(to), carsNeeded(pax,to), stay.room||la.room||'', la.carPlate||la.car||'', la.driverName||'', la.driverPhone||'', dp.notes||fr.notes||'']);
+    }
+  });
+
+  // Sheet 3: Consolidated (all guests, hotel + transport)
+  var allRows = [['#','Guest / Family Name','Side','Phone','Pax','Hotel Room','Pickup Date','Pickup Time','Pickup From','Car Type','Cars (Pickup)','Drop Date','Drop Time','Drop To','Cars (Drop)','Car Plate','Driver Name','Driver Phone']];
+  rowNum = 1;
+  list.forEach(function(g){
+    var fr=g.funcRsvp||{}; var pk=fr.pickup||{}; var dp=fr.drop||{}; var stay=fr.stay||{}; var la=g.logisticsAssign||{};
+    var pax=gPax(g);
+    allRows.push([rowNum++, g.name||'', g.side||'', g.phone||'', pax,
+      stay.room||la.room||'',
+      pk.date||fr.arrivalDate||'', pk.time||'', locLabel(pk.from||''), carType(pk.from||'local'), carsNeeded(pax,pk.from||'local'),
+      dp.date||'', dp.time||'', locLabel(dp.to||''), carsNeeded(pax,dp.to||'local'),
+      la.carPlate||la.car||'', la.driverName||'', la.driverPhone||''
+    ]);
+  });
+
+  if (typeof XLSX !== 'undefined') {
+    var wb = XLSX.utils.book_new();
+
+    var wsPk = XLSX.utils.aoa_to_sheet(pkRows);
+    wsPk['!cols'] = [{wch:4},{wch:24},{wch:14},{wch:5},{wch:12},{wch:10},{wch:16},{wch:14},{wch:12},{wch:12},{wch:10},{wch:12},{wch:16},{wch:14},{wch:20}];
+    XLSX.utils.book_append_sheet(wb, wsPk, 'Pickups');
+
+    var wsDp = XLSX.utils.aoa_to_sheet(dpRows);
+    wsDp['!cols'] = [{wch:4},{wch:24},{wch:14},{wch:5},{wch:12},{wch:10},{wch:16},{wch:14},{wch:12},{wch:10},{wch:12},{wch:16},{wch:14},{wch:20}];
+    XLSX.utils.book_append_sheet(wb, wsDp, 'Drops');
+
+    var wsAll = XLSX.utils.aoa_to_sheet(allRows);
+    wsAll['!cols'] = [{wch:4},{wch:24},{wch:8},{wch:14},{wch:5},{wch:10},{wch:12},{wch:10},{wch:16},{wch:14},{wch:12},{wch:12},{wch:10},{wch:16},{wch:12},{wch:12},{wch:16},{wch:14}];
+    XLSX.utils.book_append_sheet(wb, wsAll, 'Consolidated');
+
+    XLSX.writeFile(wb, 'Transport_Report.xlsx');
+    showToast('Transport Excel exported ✅');
+  } else {
+    // CSV fallback — consolidated sheet
+    var csv = allRows.map(function(r){ return r.map(function(c){ return '"'+String(c||'').replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
+    var blob = new Blob([csv], {type:'text/csv'});
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'Transport_Report.csv'; a.click();
+    showToast('Transport CSV exported ✅');
+  }
+}
+
+function printTransportReport(uid) {
+  // Open print-friendly view of transport report
+  var el = uid ? document.getElementById(uid+'_pk') || document.getElementById(uid+'_dp') : null;
+  // Find the parent transport container
+  var container = el ? el.closest('[style*="width:100%"]') : null;
+  if (!container) {
+    // Fallback: trigger browser print on current page
+    showToast('Opening print dialog...');
+    setTimeout(function(){ window.print(); }, 300);
+    return;
+  }
+  var w = window.open('', '_blank', 'width=900,height=700');
+  if (!w) { showToast('Allow pop-ups to use Print'); return; }
+  w.document.write('<!DOCTYPE html><html><head><title>Transport Report</title><style>body{font-family:sans-serif;padding:20px;font-size:12px;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;}th{background:#37474F;color:#fff;}.no-print{display:none;}@media print{button{display:none;}}</style></head><body>');
+  w.document.write('<h2>🚐 Transport Report — ' + (typeof weddingTitle !== 'undefined' ? weddingTitle : 'Wedding') + '</h2>');
+  w.document.write(container.innerHTML);
+  w.document.write('<br><button onclick="window.print()">🖨 Print</button></body></html>');
+  w.document.close();
 }
 
 // ═══════════════════════════════════════════════════════
