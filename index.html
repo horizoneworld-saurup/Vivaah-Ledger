@@ -6237,7 +6237,7 @@ function showCommunityRating(vendorName) {
 // Admin: Load all reviews from KV
 async function loadAdminReviews() {
   // Always send a valid owner email — works whether logged in via PIN or Google
-  var ownerEmail = googleUserEmail || window._vivaahUserEmail || 'horizoneworld@gmail.com';
+  var ownerEmail = googleUserEmail || window._vivaahUserEmail || 'rmsfincoresolutions@gmail.com';
   var content = document.getElementById('adminReviewContent');
   var summary = document.getElementById('adminReviewSummary');
   if (!content) return;
@@ -6307,7 +6307,7 @@ function adminApproveFromBtn(btn) {
 }
 
 async function adminApproveReview(rKey, action) {
-  var ownerEmail = googleUserEmail || window._vivaahUserEmail || 'horizoneworld@gmail.com';
+  var ownerEmail = googleUserEmail || window._vivaahUserEmail || 'rmsfincoresolutions@gmail.com';
   try {
     var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/admin-approve-review', {
       method: 'POST',
