@@ -6284,7 +6284,7 @@ async function loadAdminReviews() {
           '</div>' +
           '<div class="admin-review-actions">' +
             (!r.approved ? '<button class="btn-approve" data-rkey="'+encodeURIComponent(rKey)+'" data-aa="approve" onclick="adminApproveFromBtn(this)">✅ Approve</button>' : '') +
-            (r.approved ? '<button class="btn-reject-r" data-rkey="'+encodeURIComponent(rKey)+'" data-aa="unpublish" onclick="adminApproveFromBtn(this)">↩ Unpublish</button>' : '') +
+            '<button class="btn-reject-r" data-rkey="'+encodeURIComponent(rKey)+'" data-aa="unpublish" onclick="adminApproveFromBtn(this)">↩ Unpublish</button>' +
           '</div>' +
         '</div>';
       }).join('');
