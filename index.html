@@ -4803,6 +4803,21 @@ async function pullFuncRsvpsFromKV(force) {
     if (matched > 0) {
       storageSet('wedding-guests', JSON.stringify(guests));
       if (typeof queueCloudSave==='function') queueCloudSave();
+      // Show matched guest summary in debug panel (collapsed)
+      if (dbg) {
+        var matchSummary = 'KV: '+data.rsvps.length+' RSVP(s), matched '+matched+' guest(s).\n';
+        data.rsvps.forEach(function(entry){
+          var n = entry.guestName||entry.guestId||'?';
+          var pk = (entry.pickup)||((entry.data&&entry.data.pickup)||{});
+          var dp = (entry.drop)||((entry.data&&entry.data.drop)||{});
+          matchSummary += '✅ '+n+': pickup.type='+pk.type+' from='+pk.from+' date='+pk.date+' time='+pk.time+' flight='+pk.flightNo+' | drop.date='+dp.date+' to='+dp.to+'\n';
+        });
+        if (unmatched.length) matchSummary += '⚠️ Unmatched: '+unmatched.join(', ')+'\n';
+        dbg.style.display = '';
+        dbg.textContent = matchSummary;
+        // Auto-hide after 8 seconds
+        setTimeout(function(){ if(dbg) dbg.style.display='none'; }, 8000);
+      }
       try { renderFuncRsvpDashboard(); } catch(re){}
       // Refresh mobile Hotel & Car if currently visible
       try {
@@ -4914,8 +4929,9 @@ function renderFuncRsvpDashboard() {
 
   // ── Logistics Planning (Hotel Rooms + Cars) ──────────────────────────────
   // Include both: guests who submitted via link (funcRsvp.needHotel) AND manually flagged by admin (g.needsHotel)
-  var guestsNeedHotel = (guests||[]).filter(function(g){ return (g.funcRsvp && g.funcRsvp.needHotel) || g.needsHotel; });
-  var guestsNeedPickup = (guests||[]).filter(function(g){ return (g.funcRsvp && g.funcRsvp.needPickup) || g.needsPickup; });
+  // Also include guests where stay.type==='host' or pickup.type==='host' even if needHotel/needPickup flag not set
+  var guestsNeedHotel = (guests||[]).filter(function(g){ var fr=g.funcRsvp||{}; return (fr.needHotel||(fr.stay&&fr.stay.type==='host')) || g.needsHotel; });
+  var guestsNeedPickup = (guests||[]).filter(function(g){ var fr=g.funcRsvp||{}; return (fr.needPickup||(fr.pickup&&fr.pickup.type==='host')) || g.needsPickup; });
 
   if (guestsNeedHotel.length > 0 || guestsNeedPickup.length > 0) {
     html += '<div style="margin-top:18px;border-top:1.5px solid #E0E0E0;padding-top:16px;">';
@@ -5042,7 +5058,7 @@ function renderFuncRsvpDashboard() {
     // ── Guest Logistics Assignment Cards ─────────────────────────────────
     var assignableGuests = [];
     (guests||[]).forEach(function(g){
-      if(((g.funcRsvp&&g.funcRsvp.needHotel)||g.needsHotel)||((g.funcRsvp&&g.funcRsvp.needPickup)||g.needsPickup)) assignableGuests.push(g);
+      var fr2=g.funcRsvp||{}; if(((fr2.needHotel||(fr2.stay&&fr2.stay.type==='host'))||g.needsHotel)||((fr2.needPickup||(fr2.pickup&&fr2.pickup.type==='host'))||g.needsPickup)) assignableGuests.push(g);
     });
     if(assignableGuests.length > 0){
       html += '<div style="margin-top:18px;">'
@@ -5180,8 +5196,8 @@ function sendLogisticsWA(guestId) {
   if (!g) return;
   var la = g.logisticsAssign || {};
   var fr = g.funcRsvp || {};
-  var needH = !!(fr.needHotel||g.needsHotel);
-  var needP = !!(fr.needPickup||g.needsPickup);
+  var needH = !!(fr.needHotel||(fr.stay&&fr.stay.type==='host')||g.needsHotel);
+  var needP = !!(fr.needPickup||(fr.pickup&&fr.pickup.type==='host')||g.needsPickup);
   var br = (branding&&branding.coupleName) ? branding.coupleName : 'the wedding';
   var msg = 'Dear ' + (g.name||'Guest') + ',\n\n'
     + 'Here are your personalised travel arrangements for ' + br + ':\n\n';
