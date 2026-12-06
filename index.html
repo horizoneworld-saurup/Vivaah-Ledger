@@ -6893,34 +6893,38 @@ function renderBudgetChart() {
 var _countdownInterval = null;
 var _musicPlaying = false;
 
+function _allMusicAudios() {
+  return ['weddingMusic','mobWeddingMusic'].map(function(id){ return document.getElementById(id); }).filter(Boolean);
+}
 function toggleMusic() {
-  var audio = document.getElementById('weddingMusic');
   var btn = document.getElementById('musicBtn');
-  if (!audio) return;
+  var audios = _allMusicAudios();
+  if (!audios.length) return;
   if (_musicPlaying) {
-    audio.pause(); _musicPlaying = false;
+    audios.forEach(function(a){ a.pause(); });
+    _musicPlaying = false;
     if (btn) { btn.textContent = '🎵 Music'; btn.style.background = 'rgba(255,255,255,0.85)'; }
   } else {
-    audio.volume = 0.45;
-    var p = audio.play();
+    audios.forEach(function(a){ a.volume = 0.45; });
+    var p = audios[0].play();
     if (p !== undefined) {
       p.then(function() {
         _musicPlaying = true;
         if (btn) { btn.textContent = '🔇 Mute'; btn.style.background = '#f9a8c9'; }
       }).catch(function(e) { console.error('Music error:', e); if (btn) { btn.textContent = '❌ ' + e.message.substring(0,20); } });
     }
+    // Also play mob audio
+    var mob = document.getElementById('mobWeddingMusic');
+    if (mob) mob.play().catch(function(){});
   }
 }
 
 document.addEventListener('click', function _firstClick() {
-  var audio = document.getElementById('weddingMusic');
-  if (audio && !_musicPlaying) {
-    audio.volume = 0.45;
-    audio.play().then(function() {
-      _musicPlaying = true;
-      var btn = document.getElementById('musicBtn');
-      if (btn) { btn.textContent = '🔇 Mute'; btn.style.background = '#f9a8c9'; }
-    }).catch(function(){});
+  if (!_musicPlaying) {
+    _allMusicAudios().forEach(function(a){ a.volume = 0.45; a.play().catch(function(){}); });
+    _musicPlaying = true;
+    var btn = document.getElementById('musicBtn');
+    if (btn) { btn.textContent = '🔇 Mute'; btn.style.background = '#f9a8c9'; }
   }
   document.removeEventListener('click', _firstClick);
 });
