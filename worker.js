@@ -558,13 +558,32 @@ export default {
     }
 
     // POST /func-rsvp — guest submits per-function RSVP
-    // Stores: functions{ev:{attending,adults,kids}}, foodPref, needHotel, needPickup, arrivalDate, wishes
+    // Stores: functions, foodPref, needHotel, needPickup, arrivalDate, wishes
+    //         + full sub-objects: stay{type,checkin,checkout,note}, pickup{type,from,otherLoc,date,time,flightNo}, drop{type,to,otherLoc,date,time}
+    //         + guestName, confirmedAdults, confirmedKids6, confirmedKids12
     if (path === '/func-rsvp' && request.method === 'POST') {
       let body;
       try { const text = await request.text(); body = JSON.parse(text); } catch { return jsonResp({ error: 'Invalid JSON' }, 400); }
-      const { guestId, functions, foodPref, needHotel, needPickup, arrivalDate, wishes } = body;
+      const { guestId, guestName, functions, foodPref, needHotel, needPickup, arrivalDate, wishes,
+              stay, pickup, drop, confirmedAdults, confirmedKids6, confirmedKids12 } = body;
       if (!guestId) return jsonResp({ error: 'Missing guestId' }, 400);
-      const entry = { guestId, functions: functions||{}, foodPref: foodPref||'', needHotel: !!needHotel, needPickup: !!needPickup, arrivalDate: arrivalDate||'', wishes: wishes||'', updatedAt: Date.now() };
+      const entry = {
+        guestId,
+        guestName: guestName || '',
+        functions: functions || {},
+        foodPref: foodPref || '',
+        needHotel: !!needHotel,
+        needPickup: !!needPickup,
+        arrivalDate: arrivalDate || '',
+        confirmedAdults: confirmedAdults || 0,
+        confirmedKids6: confirmedKids6 || 0,
+        confirmedKids12: confirmedKids12 || 0,
+        stay:   stay   || { type: 'no' },
+        pickup: pickup || { type: 'no' },
+        drop:   drop   || { type: 'no' },
+        wishes: wishes || '',
+        updatedAt: Date.now()
+      };
       // Write individual key
       await env.VIVAAH_KV.put(`func-rsvp:${guestId}`, JSON.stringify(entry), { expirationTtl: 365 * 24 * 3600 });
       // Update aggregated key
