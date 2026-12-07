@@ -865,8 +865,8 @@ export default {
       const dropHint = rsvpData && rsvpData.drop ? rsvpData.drop : {};
       return jsonResp({
         data: travelData,
-        pickupHint: { date: pickupHint.date||'', time: pickupHint.time||'' },
-        dropHint:   { date: dropHint.date||'',   time: dropHint.time||''   }
+        pickupHint: { date: pickupHint.date||'', time: pickupHint.time||'', from: pickupHint.from||'' },
+        dropHint:   { date: dropHint.date||'',   time: dropHint.time||'',   to:   dropHint.to||''   }
       });
     }
 

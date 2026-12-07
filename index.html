@@ -5563,6 +5563,15 @@ function showTravelRsvpPortal(guestId) {
         if (ph.time) { var e=document.getElementById('trArrTime'); if(e&&!e.value) e.value=ph.time; }
         if (dh.date) { var e=document.getElementById('trDepDate'); if(e&&!e.value) e.value=dh.date; }
         if (dh.time) { var e=document.getElementById('trDepTime'); if(e&&!e.value) e.value=dh.time; }
+        // Auto-set mode to flight if pickup is from airport or drop is to airport
+        if (!d.data || !d.data.mode) {
+          var modeEl = document.getElementById('trMode');
+          if (modeEl && !modeEl.value) {
+            var fromAirport = ph.from === 'airport';
+            var toAirport = dh.to === 'airport';
+            if (fromAirport || toAirport) { modeEl.value = 'flight'; trModeChange(); }
+          }
+        }
         // Then override with guest's previously submitted data
         if (!d.data) return;
         var t = d.data;
