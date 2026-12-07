@@ -5551,11 +5551,19 @@ function showTravelRsvpPortal(guestId) {
 
   document.body.appendChild(portal);
 
-  // Try to pre-fill from KV
+  // Try to pre-fill from KV — returns travel data + pickup/drop hints from booking
   try {
     fetch(WORKER + '/get-travel-rsvp?guestId=' + guestId)
       .then(function(r){return r.json();})
       .then(function(d){
+        // Apply pickup/drop booking hints first (as defaults)
+        var ph = d.pickupHint || {};
+        var dh = d.dropHint || {};
+        if (ph.date) { var e=document.getElementById('trArrDate'); if(e&&!e.value) e.value=ph.date; }
+        if (ph.time) { var e=document.getElementById('trArrTime'); if(e&&!e.value) e.value=ph.time; }
+        if (dh.date) { var e=document.getElementById('trDepDate'); if(e&&!e.value) e.value=dh.date; }
+        if (dh.time) { var e=document.getElementById('trDepTime'); if(e&&!e.value) e.value=dh.time; }
+        // Then override with guest's previously submitted data
         if (!d.data) return;
         var t = d.data;
         if (t.mode) { document.getElementById('trMode').value = t.mode; trModeChange(); }

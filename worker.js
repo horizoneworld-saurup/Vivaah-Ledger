@@ -822,18 +822,22 @@ export default {
     if (path === '/travel-rsvp' && request.method === 'POST') {
       let body;
       try { const text = await request.text(); body = JSON.parse(text); } catch { return jsonResp({ error: 'Invalid JSON' }, 400); }
-      const { guestId, guestName, mode, vehicleNumber, arrivalDate, arrivalTime, departureDate, departureTime, terminal, platform, notes } = body;
+      const { guestId, guestName, mode, vehicleNumber, arrivalDate, arrivalTime, departureDate, departureTime, terminal, platform, operator, pnr, depVehicleNo, depTerminal, notes } = body;
       if (!guestId) return jsonResp({ error: 'Missing guestId' }, 400);
       const entry = {
         guestId,
         guestName: guestName || '',
         mode: mode || '',                       // flight / train / bus / car / other
-        vehicleNumber: vehicleNumber || '',      // flight no / train no / bus no
+        vehicleNumber: vehicleNumber || '',      // arrival flight no / train no / bus no
+        operator: operator || '',               // airline / train name
+        pnr: pnr || '',                         // PNR / ticket number
         arrivalDate: arrivalDate || '',
         arrivalTime: arrivalTime || '',
         departureDate: departureDate || '',
         departureTime: departureTime || '',
-        terminal: terminal || '',               // terminal / platform
+        depVehicleNo: depVehicleNo || '',        // return flight / train no
+        depTerminal: depTerminal || '',          // departure terminal / platform
+        terminal: terminal || '',               // arrival terminal / platform
         platform: platform || '',
         notes: notes || '',
         submittedAt: Date.now()
@@ -853,7 +857,17 @@ export default {
       const guestId = url.searchParams.get('guestId') || '';
       if (!guestId) return jsonResp({ data: null });
       const raw = await env.VIVAAH_KV.get(`travel-rsvp:${guestId}`);
-      return jsonResp({ data: raw ? JSON.parse(raw) : null });
+      const travelData = raw ? JSON.parse(raw) : null;
+      // Also fetch booking data to return pickup/drop dates as prefill hints for the guest form
+      const rsvpRaw = await env.VIVAAH_KV.get(`func-rsvp:${guestId}`);
+      const rsvpData = rsvpRaw ? JSON.parse(rsvpRaw) : null;
+      const pickupHint = rsvpData && rsvpData.pickup ? rsvpData.pickup : {};
+      const dropHint = rsvpData && rsvpData.drop ? rsvpData.drop : {};
+      return jsonResp({
+        data: travelData,
+        pickupHint: { date: pickupHint.date||'', time: pickupHint.time||'' },
+        dropHint:   { date: dropHint.date||'',   time: dropHint.time||''   }
+      });
     }
 
     // GET /get-travel-rsvps — admin fetches all travel detail submissions
