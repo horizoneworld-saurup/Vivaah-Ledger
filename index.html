@@ -3323,9 +3323,9 @@ const PLATFORM_VENDORS = [
   }
 ];
 
-let currentRole = null;
-let lockPinEntry = '';
-let lockSelectedRole = 'admin';
+var currentRole = null;
+var lockPinEntry = '';
+var lockSelectedRole = 'admin';
 // currentUserEmail — always reads from googleUserEmail (set after Google sign-in)
 // Used in PIN hashing, pushToSheet, and community rating submit
 Object.defineProperty(window, 'currentUserEmail', {
@@ -3335,7 +3335,7 @@ Object.defineProperty(window, 'currentUserEmail', {
 let platformVendors = [...PLATFORM_VENDORS]; // runtime-editable copy
 let editingPvId = null;
 let pendingPvLogo = undefined;
-let eventTimeline = {}; // {[eventName]: {date, startTime, venue, brideDressCode, groomDressCode, cateringVendorId, menuData, menuFileName, menuFileType, _open}}
+var eventTimeline = {}; // {[eventName]: {date, startTime, venue, brideDressCode, groomDressCode, cateringVendorId, menuData, menuFileName, menuFileType, _open}}
 
 async function sha256(text){
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -4851,7 +4851,7 @@ function sendFuncRsvpLink(guestId) {
   var ph = (g.phone||'').replace(/\D/g,'');
   var knownPfx=['91','65','971','974','966','968','973','965','44','1','61','64','60','852','81','49','33','39','41','31','46','27','254'];
   var hasCode = ph.length>=10 && knownPfx.some(function(p){return ph.startsWith(p);});
-  window.open('https://wa.me/'+(hasCode?ph:'91'+ph)+'?text='+encodeURIComponent(msg),'_blank');
+  window.location.href='https://wa.me/'+(hasCode?ph:'91'+ph)+'?text='+encodeURIComponent(msg);
   if(typeof showToast==='function') showToast('📲 Per-function RSVP link sent!');
 }
 
@@ -8311,8 +8311,8 @@ async function applyBulkTier() {
 /* ================================================================
    NOTES SYSTEM
    ================================================================ */
-let notes = [];
-let noteEditId = null;
+var notes = [];
+var noteEditId = null;
 
 const NOTE_TAGS = {
   general: '📌 General', vendor: '🏪 Vendor',
@@ -8791,13 +8791,13 @@ var noKidsFunctions = {}; // {eventName: true} — loaded from localStorage
 const WEDDING_EVENTS = ['Kankotri', 'Ganesh-Grahshanti', 'Mosalu', 'Mehendi', 'Sangeet', 'Haldi', 'Marriage', 'Reception'];
 const LADIES_TRACKED_EVENTS = ['Ganesh-Grahshanti', 'Mosalu', 'Mehendi']; // women-specific rituals
 const WRITER_TRACKED_EVENTS = ['Kankotri']; // calligrapher count instead of kids
-let guests = [];
-let activeEventFilter = ''; // '' = show all
+var guests = [];
+var activeEventFilter = ''; // '' = show all
 let reminders = {trial:[], clothes:[], guest:[]};
 const REMINDER_KEYS = ['trial','clothes','guest'];
 
 /* Event Planner global */
-let eventPlanner = {
+var eventPlanner = {
   catering:  {},
   decor:     {},
   homeDecor: { inside:'', outside:'', notes:'', images:[], status:'pending' },
@@ -18371,7 +18371,7 @@ window.mobGenerateTY = function() {
       +'<div style="background:#FAFAFA;border:1px solid #EEE;border-radius:8px;padding:8px 10px;font-size:11px;white-space:pre-wrap;color:#333;line-height:1.6;max-height:120px;overflow-y:auto;font-family:inherit;">'+mobEsc(msg)+'</div>'
       +'<div style="display:flex;gap:6px;margin-top:8px;">'
         +'<button onclick="mobTyCopy(this)" data-msg="'+encodeURIComponent(msg)+'" style="flex:1;padding:7px;border-radius:8px;border:1px solid #1565C0;background:#E3F2FD;color:#1565C0;font-size:11px;font-weight:700;cursor:pointer;">📋 Copy</button>'
-        +(waLink?'<a href="'+waLink+'" target="_blank" onclick="mobTyMarkSent(this)" data-gname="'+genc+'" class="mob-ty-wa-btn" style="flex:2;padding:7px;border-radius:8px;background:'+(isSent?'#1B5E20':'#25D366')+';color:#fff;font-size:11px;font-weight:700;text-decoration:none;display:flex;align-items:center;justify-content:center;">'+(isSent?'📲 Resend':'📲 Send WhatsApp')+'</a>':'<span style="font-size:10px;color:#aaa;padding:7px 0;">No phone</span>')
+        +(waLink?'<button onclick="mobTyMarkSent(this);window.location.href=\''+waLink.replace(/'/g,"\\'")+'\';" data-gname="'+genc+'" class="mob-ty-wa-btn" style="flex:2;padding:7px;border-radius:8px;background:'+(isSent?'#1B5E20':'#25D366')+';color:#fff;font-size:11px;font-weight:700;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;">'+(isSent?'📲 Resend':'📲 Send WhatsApp')+'</button>':'<span style="font-size:10px;color:#aaa;padding:7px 0;">No phone</span>')
       +'</div>'
     +'</div>';
   });
@@ -19246,7 +19246,7 @@ function mobOpenWAInvite(guestId) {
   var ph = (g.phone||'').replace(/\D/g,'');
   var knownPfx=['91','65','971','974','966','968','973','965','44','1','61','64','60','852','81','49','33','39','41','31','46','27','254'];
   var hasCode = ph.length>=10 && knownPfx.some(function(p){return ph.startsWith(p);});
-  window.open('https://wa.me/'+(hasCode?ph:'91'+ph)+'?text='+encodeURIComponent(msg),'_blank');
+  window.location.href='https://wa.me/'+(hasCode?ph:'91'+ph)+'?text='+encodeURIComponent(msg);
   g.waSent = true;
   g.invitationSent = true;
   if(typeof saveGuests==='function') saveGuests();
@@ -19281,7 +19281,7 @@ function mobResendRsvpLink(guestId) {
   var ph = (g.phone||'').replace(/\D/g,'');
   var knownPfx=['91','65','971','974','966','968','973','965','44','1','61','64','60','852','81','49','33','39','41','31','46','27','254'];
   var hasCode = ph.length>=10 && knownPfx.some(function(p){return ph.startsWith(p);});
-  window.open('https://wa.me/'+(hasCode?ph:'91'+ph)+'?text='+encodeURIComponent(msg),'_blank');
+  window.location.href='https://wa.me/'+(hasCode?ph:'91'+ph)+'?text='+encodeURIComponent(msg);
   if(typeof showToast==='function') showToast('📲 RSVP reminder sent!');
 }
 
