@@ -2792,7 +2792,7 @@ saasInit();
   </div><!-- end rsvpSecBody -->
 
   <!-- ══ TRANSPORT & HOTEL SECTION ══ -->
-  <div class="sec-header sec-collapsed" id="transportSectionHeader" onclick="(function(){var h=document.getElementById('transportSectionHeader'),b=document.getElementById('transportSecBody');if(!h||!b)return;if(b.classList.contains('collapsed')){b.classList.remove('collapsed');h.classList.remove('sec-collapsed');h.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(function(){if(typeof renderDesktopTransportSection==='function')renderDesktopTransportSection();if(typeof renderLogisticsStatusBoard==='function')renderLogisticsStatusBoard();},80);}else{b.classList.add('collapsed');h.classList.add('sec-collapsed');}})()" style="background:linear-gradient(135deg,#1A237E,#283593);margin-top:28px;border-radius:12px 12px 0 0;">
+  <div class="sec-header sec-collapsed" id="transportSectionHeader" onclick="(function(){var h=document.getElementById('transportSectionHeader'),b=document.getElementById('transportSecBody');if(!h||!b)return;if(b.classList.contains('collapsed')){b.classList.remove('collapsed');h.classList.remove('sec-collapsed');setTimeout(function(){var r=h.getBoundingClientRect();var offset=r.top+window.scrollY-80;window.scrollTo({top:offset,behavior:'smooth'});},50);setTimeout(function(){if(typeof renderDesktopTransportSection==='function')renderDesktopTransportSection();if(typeof renderLogisticsStatusBoard==='function')renderLogisticsStatusBoard();},80);}else{b.classList.add('collapsed');h.classList.add('sec-collapsed');}})()" style="background:linear-gradient(135deg,#1A237E,#283593);margin-top:28px;border-radius:12px 12px 0 0;">
     <div class="sec-header-left">
       <div class="sec-header-icon">🚐</div>
       <div>
