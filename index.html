@@ -4698,6 +4698,51 @@ function handleFuncRsvpUrlParam() {
 }
 window.addEventListener('load', handleFuncRsvpUrlParam);
 
+// ── TRAVEL RSVP URL PARAM HANDLER — ?travelRsvp=GUESTID ──
+function handleTravelRsvpUrlParam() {
+  try {
+    var params = new URLSearchParams(window.location.search);
+    var gid = params.get('travelRsvp');
+    if (!gid) return;
+    history.replaceState({}, '', window.location.pathname);
+    var _waited2 = 0;
+    function tryShowTravel() {
+      _waited2 += 300;
+      if ((typeof guests === 'undefined' || !Array.isArray(guests)) && _waited2 < 5000) {
+        setTimeout(tryShowTravel, 300); return;
+      }
+      if (typeof showTravelRsvpPortal === 'function') showTravelRsvpPortal(gid);
+    }
+    setTimeout(tryShowTravel, 900);
+  } catch(e) { console.log('travelRsvp URL param error', e); }
+}
+window.addEventListener('load', handleTravelRsvpUrlParam);
+
+// ── SYNC TRAVEL RSVPS + BOOKING SENT FROM KV ON APP LOAD ──
+window.addEventListener('load', function() {
+  setTimeout(function(){
+    if (typeof syncTravelDetails==='function') syncTravelDetails();
+    // Also sync booking-sent timestamps
+    try {
+      fetch(WORKER + '/get-booking-sent')
+        .then(function(r){return r.json();})
+        .then(function(d){
+          if (!d || !d.sent) return;
+          var changed = false;
+          Object.keys(d.sent).forEach(function(gid){
+            var g = (guests||[]).find(function(x){return x.id===gid;});
+            if (g && d.sent[gid].sentAt && !(g.logisticsAssign&&g.logisticsAssign.bookingSentAt)) {
+              if (!g.logisticsAssign) g.logisticsAssign = {};
+              g.logisticsAssign.bookingSentAt = d.sent[gid].sentAt;
+              changed = true;
+            }
+          });
+          if (changed) storageSet('wedding-guests', JSON.stringify(guests));
+        }).catch(function(){});
+    } catch(e) {}
+  }, 3000);
+});
+
 // Send per-function RSVP link via WhatsApp
 function sendFuncRsvpLink(guestId) {
   var g = (guests||[]).find(function(x){return x.id===guestId;});
@@ -5109,6 +5154,17 @@ function renderFuncRsvpDashboard() {
         // Tab IDs
         var tabPk=uid+'_pk', tabDp=uid+'_dp', tabSm=uid+'_sm';
 
+        // ── STATUS BOARD (injected, filled by renderLogisticsStatusBoard) ──
+        html += '<div style="margin-bottom:16px;">'
+          +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">'
+          +'<div style="font-size:13px;font-weight:800;color:#5C1A2B;">📊 Logistics Status Board</div>'
+          +'<div style="font-size:11px;color:#888;">Track hotel · car · travel details per guest</div>'
+          +'</div>'
+          +'<div id="logisticsStatusBoard" style="background:#fff;border-radius:12px;border:1px solid #e8d8e0;padding:12px;">'
+          +'<div style="text-align:center;color:#aaa;padding:16px;font-size:12px;">Loading status…</div>'
+          +'</div>'
+          +'</div>';
+
         html += '<div class="transport-report-wrap" style="width:100%;margin-top:4px;">'
           // Summary tiles row
           +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:12px;">'
@@ -5299,6 +5355,10 @@ function renderFuncRsvpDashboard() {
   el.innerHTML = html;
   // Update sent/unsent progress after rendering
   setTimeout(_tyUpdateSentProgress, 50);
+  // Render logistics status board (injected div is now in DOM)
+  setTimeout(function(){
+    if (typeof renderLogisticsStatusBoard==='function') renderLogisticsStatusBoard();
+  }, 60);
 }
 
 // Render the adults-only config chips in the RSVP section
@@ -5423,6 +5483,399 @@ function sendLogisticsWA(guestId) {
     + '?text=' + encodeURIComponent(msg);
   window.open(url, '_blank');
 }
+
+// ── BOOKING CONFIRMATION WA — sends hotel+transport details + travel details link ──
+function sendBookingConfirmWA(guestId) {
+  var g = (guests||[]).find(function(x){return x.id===guestId;});
+  if (!g) return;
+  var la = g.logisticsAssign || {};
+  var fr = g.funcRsvp || {};
+  var pk = fr.pickup || {};
+  var dp = fr.drop || {};
+  var br = (branding&&branding.coupleName) ? branding.coupleName : 'the wedding';
+  var base = (window.location.origin + window.location.pathname).replace(/\/$/, '');
+  var travelLink = base + '?travelRsvp=' + guestId;
+
+  var msg = 'Dear ' + (g.name||'Guest') + ',\n\n'
+    + '🌸 *Booking Confirmed — ' + br + '*\n\n'
+    + 'We have completed your arrangements:\n\n';
+
+  if (la.hotelName) {
+    msg += '🏨 *Hotel:* ' + la.hotelName;
+    if (la.roomNum) msg += ', Room ' + la.roomNum;
+    msg += '\n';
+    if (fr.stay && fr.stay.checkin && fr.stay.checkout)
+      msg += '📅 Check-in: ' + fr.stay.checkin + ' → Check-out: ' + fr.stay.checkout + '\n';
+  }
+
+  var hasTransport = la.carDriver || la.taxiNum;
+  if (hasTransport) {
+    msg += '\n🚐 *Transport:*\n';
+    if (la.carDriver) msg += '• Driver: ' + la.carDriver + (la.taxiNum ? ' (' + la.taxiNum + ')' : '') + '\n';
+    if (la.taxiNum && !la.carDriver) msg += '• Vehicle: ' + la.taxiNum + '\n';
+    if (la.driverPhone) msg += '• Driver contact: ' + la.driverPhone + '\n';
+  }
+
+  var hasPickup = pk.type==='host' && pk.date;
+  var hasDrop = dp.type==='host' && dp.date;
+  if (hasPickup) {
+    var pkFrom = pk.from==='airport'?'Airport':pk.from==='railway'?'Railway Station':pk.from==='bus'?'Bus Stand':pk.from||'';
+    msg += '\n🛬 *Pickup:* ' + (pk.date||'') + ' at ' + (pk.time||'') + (pkFrom?' from '+pkFrom:'') + '\n';
+  }
+  if (hasDrop) {
+    var dpTo = dp.to==='airport'?'Airport':dp.to==='railway'?'Railway Station':dp.to==='bus'?'Bus Stand':dp.to||'';
+    msg += '🛫 *Drop:* ' + (dp.date||'') + ' at ' + (dp.time||'') + (dpTo?' to '+dpTo:'') + '\n';
+  }
+
+  msg += '\n━━━━━━━━━━━━━━━━━━━━\n'
+    + '📋 *Please share your travel details* (flight / train / bus number, arrival & departure time) so we can coordinate your pickup & drop smoothly:\n\n'
+    + '👇 *Fill in 2 minutes:*\n' + travelLink + '\n\n'
+    + 'We look forward to celebrating with you! 🙏\nFor any help, please call us anytime.';
+
+  var phone = (g.phone||'').replace(/\D/g,'');
+  if (!phone) { showToast('No phone number for this guest'); return; }
+
+  // Mark booking sent in KV + locally
+  if (!g.logisticsAssign) g.logisticsAssign = {};
+  g.logisticsAssign.bookingSentAt = Date.now();
+  storageSet('wedding-guests', JSON.stringify(guests));
+  if (typeof queueCloudSave==='function') queueCloudSave();
+  try {
+    fetch(WORKER + '/save-booking-sent', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ guestId: guestId, sentAt: Date.now() }) }).catch(function(){});
+  } catch(e) {}
+
+  if (typeof renderLogisticsStatusBoard === 'function') renderLogisticsStatusBoard();
+
+  var url = 'https://wa.me/' + (phone.startsWith('91')?'':phone.length===10?'91':'')+phone
+    + '?text=' + encodeURIComponent(msg);
+  window.open(url, '_blank');
+  showToast('📲 Booking confirmation sent to ' + (g.name||'guest'));
+}
+
+// ── TRAVEL REMINDER WA — nudge guest who hasn't filled travel details ──
+function sendTravelReminderWA(guestId) {
+  var g = (guests||[]).find(function(x){return x.id===guestId;});
+  if (!g) return;
+  var la = g.logisticsAssign || {};
+  var br = (branding&&branding.coupleName) ? branding.coupleName : 'the wedding';
+  var base = (window.location.origin + window.location.pathname).replace(/\/$/, '');
+  var travelLink = base + '?travelRsvp=' + guestId;
+  var sentDaysAgo = la.bookingSentAt ? Math.floor((Date.now()-la.bookingSentAt)/86400000) : '?';
+
+  var msg = 'Dear ' + (g.name||'Guest') + ',\n\n'
+    + '🌸 *Reminder — ' + br + '*\n\n'
+    + 'We are yet to receive your travel details (flight / train / bus information) to finalise your pickup & drop arrangements.\n\n'
+    + '📋 *Please share in 2 minutes:*\n' + travelLink + '\n\n'
+    + 'This will help us ensure a smooth and comfortable journey for you. 🙏\nPlease fill it at your earliest convenience.\n\n'
+    + 'For any help, please call us anytime.';
+
+  var phone = (g.phone||'').replace(/\D/g,'');
+  if (!phone) { showToast('No phone number for this guest'); return; }
+
+  // Update reminder sent time
+  if (!g.logisticsAssign) g.logisticsAssign = {};
+  g.logisticsAssign.reminderSentAt = Date.now();
+  storageSet('wedding-guests', JSON.stringify(guests));
+  if (typeof queueCloudSave==='function') queueCloudSave();
+  if (typeof renderLogisticsStatusBoard === 'function') renderLogisticsStatusBoard();
+
+  var url = 'https://wa.me/' + (phone.startsWith('91')?'':phone.length===10?'91':'')+phone
+    + '?text=' + encodeURIComponent(msg);
+  window.open(url, '_blank');
+  showToast('🔔 Travel reminder sent to ' + (g.name||'guest') + ' (' + sentDaysAgo + ' days since booking)');
+}
+
+// ── LOGISTICS STATUS BOARD — compact table in Transport tab ──
+function renderLogisticsStatusBoard() {
+  var el = document.getElementById('logisticsStatusBoard');
+  if (!el) return;
+
+  // All guests who need hotel or transport
+  var list = (guests||[]).filter(function(g){
+    var fr=g.funcRsvp||{};
+    return (fr.needHotel||(fr.stay&&fr.stay.type==='host')||g.needsHotel)
+        || (fr.needPickup||(fr.pickup&&fr.pickup.type==='host')||g.needsPickup)
+        || (fr.drop&&fr.drop.type==='host');
+  });
+
+  if (!list.length) {
+    el.innerHTML = '<p style="color:#888;text-align:center;padding:20px;font-size:13px;">No guests with hotel or transport needs yet.</p>';
+    return;
+  }
+
+  var now = Date.now();
+  var rows = list.map(function(g) {
+    var la = g.logisticsAssign || {};
+    var fr = g.funcRsvp || {};
+    var td = g.travelDetails || {};
+
+    // Status flags
+    var hotelBooked  = !!(la.hotelName);
+    var carBooked    = !!(la.carDriver || la.taxiNum);
+    var bookingSent  = !!(la.bookingSentAt);
+    var travelFilled = !!(td.mode || td.vehicleNumber);
+    var daysSinceSent = bookingSent ? Math.floor((now - la.bookingSentAt) / 86400000) : null;
+    var daysPending  = (bookingSent && !travelFilled) ? daysSinceSent : null;
+
+    // Overall status
+    var status, statusColor, statusBg;
+    if (!hotelBooked && !carBooked) {
+      status='⬜ Not Assigned'; statusColor='#666'; statusBg='#f5f5f5';
+    } else if (!bookingSent) {
+      status='🟡 Assigned, WA Pending'; statusColor='#856404'; statusBg='#fff3cd';
+    } else if (!travelFilled) {
+      var d = daysPending||0;
+      if (d >= 3) { status='🔴 '+d+'d — No Reply'; statusColor='#c0392b'; statusBg='#fdecea'; }
+      else { status='🟠 Sent, Awaiting Details'; statusColor='#c45000'; statusBg='#fff0e0'; }
+    } else {
+      status='🟢 Complete'; statusColor='#1a7a1a'; statusBg='#e8f5e9';
+    }
+
+    var needH = !!(fr.needHotel||(fr.stay&&fr.stay.type==='host')||g.needsHotel);
+    var needP = !!(fr.needPickup||(fr.pickup&&fr.pickup.type==='host')||g.needsPickup||(fr.drop&&fr.drop.type==='host'));
+    var askedFor = [needH?'🏨 Hotel':'', needP?'🚐 Transport':''].filter(Boolean).join(', ');
+
+    // Travel detail summary
+    var travelSummary = travelFilled
+      ? (td.mode==='flight'?'✈️':td.mode==='train'?'🚂':td.mode==='bus'?'🚌':'🚗')
+        + ' ' + (td.vehicleNumber||'') + (td.arrivalTime?' arr '+td.arrivalTime:'')
+      : '—';
+
+    // Action buttons
+    var actions = '';
+    if (hotelBooked || carBooked) {
+      if (!bookingSent) {
+        actions += '<button onclick="sendBookingConfirmWA(\''+g.id+'\')" style="background:#25D366;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;font-weight:700;white-space:nowrap;">📲 Send Booking WA</button> ';
+      } else if (!travelFilled) {
+        actions += '<button onclick="sendTravelReminderWA(\''+g.id+'\')" style="background:#FF6B35;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;font-weight:700;white-space:nowrap;">🔔 Remind</button> ';
+      }
+    }
+    // Always show logistics WA button too
+    actions += '<button onclick="sendLogisticsWA(\''+g.id+'\')" title="Send logistics details only" style="background:#128C7E;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;">📋</button>';
+
+    return '<tr style="border-bottom:1px solid #f0e8ec;">'
+      + '<td style="padding:8px 10px;font-size:13px;font-weight:600;white-space:nowrap;">' + escHtml(g.name||'—') + '</td>'
+      + '<td style="padding:8px 6px;font-size:11px;color:#666;">' + escHtml(askedFor) + '</td>'
+      + '<td style="padding:8px 6px;font-size:11px;">'
+        + (hotelBooked ? '<span style="color:#1a7a1a;">✅ ' + escHtml(la.hotelName||'') + (la.roomNum?' #'+la.roomNum:'') + '</span>' : '<span style="color:#c0392b;">✗ Hotel</span>')
+        + '<br>'
+        + (carBooked ? '<span style="color:#1a7a1a;">✅ ' + escHtml(la.carDriver||la.taxiNum||'') + '</span>' : '<span style="color:#c0392b;">✗ Car</span>')
+      + '</td>'
+      + '<td style="padding:8px 6px;font-size:11px;">' + (bookingSent ? '<span style="color:#1a7a1a;">✅ ' + (daysSinceSent===0?'Today':daysSinceSent+'d ago') + '</span>' : '<span style="color:#888;">Not sent</span>') + '</td>'
+      + '<td style="padding:8px 6px;font-size:12px;">' + travelSummary + '</td>'
+      + '<td style="padding:8px 6px;"><span style="background:'+statusBg+';color:'+statusColor+';padding:3px 8px;border-radius:12px;font-size:11px;font-weight:600;white-space:nowrap;">' + status + '</span></td>'
+      + '<td style="padding:8px 6px;white-space:nowrap;">' + actions + '</td>'
+      + '</tr>';
+  }).join('');
+
+  var pending = list.filter(function(g){
+    var la=g.logisticsAssign||{}; var td=g.travelDetails||{};
+    return la.bookingSentAt && !(td.mode||td.vehicleNumber);
+  }).length;
+  var complete = list.filter(function(g){
+    var td=g.travelDetails||{}; return !!(td.mode||td.vehicleNumber);
+  }).length;
+
+  el.innerHTML =
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">'
+      + '<div style="font-size:13px;color:#555;">'
+        + '<b>' + list.length + '</b> guests &nbsp;·&nbsp; '
+        + '<span style="color:#1a7a1a;"><b>' + complete + '</b> complete</span> &nbsp;·&nbsp; '
+        + '<span style="color:#c0392b;"><b>' + pending + '</b> awaiting travel details</span>'
+      + '</div>'
+      + '<button onclick="exportTransportExcel()" style="background:#217346;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;">📊 Export Full Excel</button>'
+    + '</div>'
+    + '<div style="overflow-x:auto;">'
+    + '<table style="width:100%;border-collapse:collapse;font-size:12px;min-width:600px;">'
+    + '<thead><tr style="background:#5C1A2B;color:#fff;">'
+    + '<th style="padding:8px 10px;text-align:left;">Guest</th>'
+    + '<th style="padding:8px 6px;text-align:left;">Asked For</th>'
+    + '<th style="padding:8px 6px;text-align:left;">Assigned</th>'
+    + '<th style="padding:8px 6px;text-align:left;">Booking WA</th>'
+    + '<th style="padding:8px 6px;text-align:left;">Travel Details</th>'
+    + '<th style="padding:8px 6px;text-align:left;">Status</th>'
+    + '<th style="padding:8px 6px;text-align:left;">Action</th>'
+    + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+window.renderLogisticsStatusBoard = renderLogisticsStatusBoard;
+
+// ── TRAVEL DETAILS RSVP PORTAL — opened via ?travelRsvp=GUESTID ──
+function showTravelRsvpPortal(guestId) {
+  // Fetch guest data and pre-fill
+  var g = (guests||[]).find(function(x){return x.id===guestId;});
+  var gName = g ? (g.name||'Guest') : 'Guest';
+  var br = (branding&&branding.coupleName) ? branding.coupleName : 'the wedding';
+
+  var old = document.getElementById('travelRsvpPortal');
+  if (old) old.remove();
+
+  // Build portal
+  var portal = document.createElement('div');
+  portal.id = 'travelRsvpPortal';
+  portal.style.cssText = 'position:fixed;inset:0;background:#FBF6EE;z-index:999999;overflow-y:auto;';
+
+  portal.innerHTML = '<style>'
+    + '#travelRsvpPortal *{box-sizing:border-box;font-family:"Inter",sans-serif;}'
+    + '#travelRsvpPortal input,#travelRsvpPortal select,#travelRsvpPortal textarea{width:100%;padding:11px 14px;border:1.5px solid #e0d0d8;border-radius:10px;font-size:14px;background:#fff;color:#333;margin-top:4px;outline:none;}'
+    + '#travelRsvpPortal input:focus,#travelRsvpPortal select:focus{border-color:#8B1A6B;}'
+    + '#travelRsvpPortal label{font-size:13px;color:#5C1A2B;font-weight:600;display:block;margin-top:14px;}'
+    + '</style>'
+    + '<div style="max-width:480px;margin:0 auto;padding:20px 16px 60px;">'
+    + '<div style="text-align:center;padding:28px 0 20px;">'
+    + '<div style="font-size:36px;">🌸</div>'
+    + '<div style="font-size:22px;font-weight:700;color:#5C1A2B;font-family:Georgia,serif;">' + escHtml(br) + '</div>'
+    + '<div style="font-size:14px;color:#888;margin-top:4px;">Travel Details — ' + escHtml(gName) + '</div>'
+    + '</div>'
+    + '<div style="background:#fff;border-radius:16px;padding:20px;box-shadow:0 2px 16px rgba(92,26,43,0.08);">'
+    + '<div style="font-size:14px;color:#555;margin-bottom:16px;">Please share your travel information so we can coordinate your pickup & drop perfectly. 🙏</div>'
+
+    // Mode
+    + '<label>How are you travelling?</label>'
+    + '<select id="trMode" onchange="trModeChange()">'
+    + '<option value="">— Select —</option>'
+    + '<option value="flight">✈️ Flight</option>'
+    + '<option value="train">🚂 Train</option>'
+    + '<option value="bus">🚌 Bus</option>'
+    + '<option value="car">🚗 Own Car / Cab</option>'
+    + '<option value="other">Other</option>'
+    + '</select>'
+
+    // Vehicle number (flight no / train no / bus no)
+    + '<div id="trVehicleWrap">'
+    + '<label id="trVehicleLabel">Flight / Train / Bus Number</label>'
+    + '<input type="text" id="trVehicleNo" placeholder="e.g. 6E-204 / 12009 / ST-1234">'
+    + '</div>'
+
+    // Arrival
+    + '<div style="background:#f9f0f4;border-radius:10px;padding:12px;margin-top:14px;">'
+    + '<div style="font-size:12px;font-weight:700;color:#5C1A2B;margin-bottom:4px;">🛬 ARRIVAL</div>'
+    + '<label>Arrival Date</label><input type="date" id="trArrDate">'
+    + '<label>Arrival Time</label><input type="time" id="trArrTime">'
+    + '<label id="trTermLabel">Terminal / Platform</label>'
+    + '<input type="text" id="trTerminal" placeholder="e.g. T2 / Platform 4">'
+    + '</div>'
+
+    // Departure
+    + '<div style="background:#f0f4f9;border-radius:10px;padding:12px;margin-top:12px;">'
+    + '<div style="font-size:12px;font-weight:700;color:#1A3A8A;margin-bottom:4px;">🛫 DEPARTURE</div>'
+    + '<label>Departure Date</label><input type="date" id="trDepDate">'
+    + '<label>Departure Time</label><input type="time" id="trDepTime">'
+    + '</div>'
+
+    + '<label>Any Notes for us</label>'
+    + '<textarea id="trNotes" rows="2" placeholder="e.g. travelling with elderly / extra luggage..."></textarea>'
+
+    + '<button onclick="submitTravelRsvp(\''+guestId+'\')" style="width:100%;margin-top:20px;padding:14px;border-radius:12px;background:linear-gradient(135deg,#8B1A6B,#C4306A);color:#fff;border:none;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 3px 12px rgba(139,26,107,0.3);">✅ Submit Travel Details</button>'
+    + '</div>'
+    + '<div id="trMsg" style="text-align:center;margin-top:20px;font-size:14px;color:#1a7a1a;display:none;"></div>'
+    + '</div>';
+
+  document.body.appendChild(portal);
+
+  // Try to pre-fill from KV
+  try {
+    fetch(WORKER + '/get-travel-rsvp?guestId=' + guestId)
+      .then(function(r){return r.json();})
+      .then(function(d){
+        if (!d.data) return;
+        var t = d.data;
+        if (t.mode) { document.getElementById('trMode').value = t.mode; trModeChange(); }
+        if (t.vehicleNumber) document.getElementById('trVehicleNo').value = t.vehicleNumber;
+        if (t.arrivalDate) document.getElementById('trArrDate').value = t.arrivalDate;
+        if (t.arrivalTime) document.getElementById('trArrTime').value = t.arrivalTime;
+        if (t.departureDate) document.getElementById('trDepDate').value = t.departureDate;
+        if (t.departureTime) document.getElementById('trDepTime').value = t.departureTime;
+        if (t.terminal) document.getElementById('trTerminal').value = t.terminal;
+        if (t.notes) document.getElementById('trNotes').value = t.notes;
+      }).catch(function(){});
+  } catch(e) {}
+}
+
+function trModeChange() {
+  var mode = (document.getElementById('trMode')||{}).value||'';
+  var lbl = document.getElementById('trVehicleLabel');
+  var termLbl = document.getElementById('trTermLabel');
+  if (lbl) lbl.textContent = mode==='flight'?'Flight Number':mode==='train'?'Train Number / Name':mode==='bus'?'Bus Number / Route':'Vehicle / Cab details (optional)';
+  if (termLbl) termLbl.textContent = mode==='flight'?'Terminal':mode==='train'?'Platform No':mode==='bus'?'Bus Stand / Stop':'';
+  var wrap = document.getElementById('trVehicleWrap');
+  if (wrap) wrap.style.display = mode==='car' ? 'none' : '';
+}
+
+function submitTravelRsvp(guestId) {
+  var mode = (document.getElementById('trMode')||{}).value||'';
+  var vehicleNumber = ((document.getElementById('trVehicleNo')||{}).value||'').trim();
+  var arrivalDate = ((document.getElementById('trArrDate')||{}).value||'').trim();
+  var arrivalTime = ((document.getElementById('trArrTime')||{}).value||'').trim();
+  var departureDate = ((document.getElementById('trDepDate')||{}).value||'').trim();
+  var departureTime = ((document.getElementById('trDepTime')||{}).value||'').trim();
+  var terminal = ((document.getElementById('trTerminal')||{}).value||'').trim();
+  var notes = ((document.getElementById('trNotes')||{}).value||'').trim();
+
+  if (!mode) { showToast('Please select your travel mode'); return; }
+  if (!arrivalDate) { showToast('Please enter your arrival date'); return; }
+
+  var g = (guests||[]).find(function(x){return x.id===guestId;});
+  var gName = g ? (g.name||'') : '';
+
+  var payload = { guestId, guestName: gName, mode, vehicleNumber, arrivalDate, arrivalTime, departureDate, departureTime, terminal, notes };
+  var payloadStr = JSON.stringify(payload);
+  var endpoint = WORKER + '/travel-rsvp';
+
+  // Triple-method submission
+  try { fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:payloadStr}).catch(function(){}); } catch(e) {}
+  try { if(navigator.sendBeacon) navigator.sendBeacon(endpoint, new Blob([payloadStr],{type:'application/json'})); } catch(e) {}
+
+  // Update local guest data if admin device
+  if (g) {
+    g.travelDetails = payload;
+    storageSet('wedding-guests', JSON.stringify(guests));
+    if (typeof queueCloudSave==='function') queueCloudSave();
+  }
+
+  // Show thank-you screen
+  var portal = document.getElementById('travelRsvpPortal');
+  if (portal) {
+    var modeIcon = mode==='flight'?'✈️':mode==='train'?'🚂':mode==='bus'?'🚌':'🚗';
+    portal.innerHTML = '<div style="max-width:480px;margin:0 auto;padding:40px 20px;text-align:center;">'
+      + '<div style="font-size:60px;margin-bottom:16px;">🌸</div>'
+      + '<h2 style="color:#5C1A2B;font-family:Georgia,serif;font-size:26px;margin:0 0 12px;">Thank You!</h2>'
+      + '<p style="color:#555;font-size:15px;line-height:1.6;">We have received your travel details ' + modeIcon + '<br>Our team will coordinate your pickup & drop accordingly.</p>'
+      + '<div style="margin-top:24px;background:#fff;border-radius:12px;padding:16px;text-align:left;font-size:13px;color:#333;">'
+        + (mode ? '<div>🚗 Mode: <b>' + mode + '</b></div>' : '')
+        + (vehicleNumber ? '<div>' + modeIcon + ' ' + vehicleNumber + '</div>' : '')
+        + (arrivalDate ? '<div>🛬 Arrival: <b>' + arrivalDate + '</b>' + (arrivalTime?' at '+arrivalTime:'') + '</div>' : '')
+        + (departureDate ? '<div>🛫 Departure: <b>' + departureDate + '</b>' + (departureTime?' at '+departureTime:'') + '</div>' : '')
+      + '</div>'
+      + '<p style="color:#1a7a1a;font-size:14px;margin-top:20px;font-weight:600;">We look forward to celebrating with you! 💕</p>'
+      + '</div>';
+  }
+}
+window.showTravelRsvpPortal = showTravelRsvpPortal;
+window.submitTravelRsvp = submitTravelRsvp;
+window.trModeChange = trModeChange;
+window.sendBookingConfirmWA = sendBookingConfirmWA;
+window.sendTravelReminderWA = sendTravelReminderWA;
+
+// ── SYNC TRAVEL DETAILS FROM KV ON LOAD ──
+function syncTravelDetails() {
+  try {
+    fetch(WORKER + '/get-travel-rsvps')
+      .then(function(r){return r.json();})
+      .then(function(d){
+        if (!d.rsvps || !d.rsvps.length) return;
+        var changed = false;
+        d.rsvps.forEach(function(td){
+          var g = (guests||[]).find(function(x){return x.id===td.guestId;});
+          if (g && td.mode) { g.travelDetails = td; changed = true; }
+        });
+        if (changed) {
+          storageSet('wedding-guests', JSON.stringify(guests));
+          if (typeof renderLogisticsStatusBoard==='function') renderLogisticsStatusBoard();
+        }
+      }).catch(function(){});
+  } catch(e) {}
+}
+window.syncTravelDetails = syncTravelDetails;
 
 function generateFuncRsvpBulk() {
   // Show all function RSVP links for bulk sending
@@ -18035,6 +18488,60 @@ function exportTransportExcel() {
     var wsAll = XLSX.utils.aoa_to_sheet(allRows);
     wsAll['!cols'] = [{wch:4},{wch:24},{wch:8},{wch:14},{wch:5},{wch:20},{wch:12},{wch:14},{wch:12},{wch:10},{wch:16},{wch:14},{wch:12},{wch:12},{wch:10},{wch:16},{wch:12},{wch:14},{wch:16},{wch:14},{wch:20}];
     XLSX.utils.book_append_sheet(wb, wsAll, 'Consolidated');
+
+    // ── Sheet 4: Status — logistics status per guest ──
+    var now = Date.now();
+    var statusRows = [['#','Guest Name','Phone','Pax','Hotel Asked','Car/Transport Asked','Hotel Assigned','Car Assigned','Hotel Name','Room','Driver','Vehicle No','Booking WA Sent','Booking Sent Date','Travel Details Received','Mode','Flight/Train/Bus No','Arrival Date','Arrival Time','Departure Date','Departure Time','Days Waiting']];
+    var sn = 1;
+    list.forEach(function(g){
+      var fr=g.funcRsvp||{}; var la=g.logisticsAssign||{}; var td=g.travelDetails||{};
+      var needH=!!(fr.needHotel||(fr.stay&&fr.stay.type==='host')||g.needsHotel);
+      var needP=!!(fr.needPickup||(fr.pickup&&fr.pickup.type==='host')||g.needsPickup||(fr.drop&&fr.drop.type==='host'));
+      var hotelBooked=!!(la.hotelName);
+      var carBooked=!!(la.carDriver||la.taxiNum);
+      var bookingSent=!!(la.bookingSentAt);
+      var travelFilled=!!(td.mode||td.vehicleNumber);
+      var sentDate=bookingSent?new Date(la.bookingSentAt).toLocaleDateString('en-IN'):'';
+      var daysWaiting=(bookingSent&&!travelFilled)?Math.floor((now-la.bookingSentAt)/86400000):'';
+      statusRows.push([sn++, g.name||'', g.phone||'', gPax(g),
+        needH?'Yes':'No', needP?'Yes':'No',
+        hotelBooked?'Yes':'No', carBooked?'Yes':'No',
+        la.hotelName||'', la.roomNum||'', la.carDriver||'', la.taxiNum||'',
+        bookingSent?'Yes':'No', sentDate,
+        travelFilled?'Yes':'No',
+        td.mode||'', td.vehicleNumber||'', td.arrivalDate||'', td.arrivalTime||'',
+        td.departureDate||'', td.departureTime||'',
+        daysWaiting
+      ]);
+    });
+    var wsSt = XLSX.utils.aoa_to_sheet(statusRows);
+    wsSt['!cols'] = [{wch:4},{wch:22},{wch:14},{wch:5},{wch:12},{wch:16},{wch:14},{wch:12},{wch:20},{wch:8},{wch:18},{wch:14},{wch:14},{wch:16},{wch:16},{wch:10},{wch:16},{wch:14},{wch:12},{wch:14},{wch:12},{wch:12}];
+    XLSX.utils.book_append_sheet(wb, wsSt, 'Status');
+
+    // ── Sheet 5: Pending — guests still awaiting travel details ──
+    var pendRows = [['#','Guest Name','Phone','Pax','Hotel','Room','Driver','Vehicle','Booking WA Sent','Days Waiting','Status']];
+    var pn = 1;
+    var pendList = list.filter(function(g){
+      var la=g.logisticsAssign||{}; var td=g.travelDetails||{};
+      return la.bookingSentAt && !(td.mode||td.vehicleNumber);
+    }).sort(function(a,b){
+      var la=a.logisticsAssign||{}; var lb=b.logisticsAssign||{};
+      return (la.bookingSentAt||0) - (lb.bookingSentAt||0); // oldest first = most urgent
+    });
+    if (pendList.length===0) pendRows.push(['','No pending guests — all travel details received!','','','','','','','','','']);
+    pendList.forEach(function(g){
+      var la=g.logisticsAssign||{};
+      var days=Math.floor((now-la.bookingSentAt)/86400000);
+      var status=days>=5?'🔴 Urgent':days>=3?'🟠 Follow up':'🟡 Sent';
+      pendRows.push([pn++, g.name||'', g.phone||'', gPax(g),
+        la.hotelName||'', la.roomNum||'', la.carDriver||'', la.taxiNum||'',
+        new Date(la.bookingSentAt).toLocaleDateString('en-IN'),
+        days, status
+      ]);
+    });
+    var wsPend = XLSX.utils.aoa_to_sheet(pendRows);
+    wsPend['!cols'] = [{wch:4},{wch:22},{wch:14},{wch:5},{wch:20},{wch:8},{wch:18},{wch:14},{wch:16},{wch:12},{wch:14}];
+    XLSX.utils.book_append_sheet(wb, wsPend, 'Pending');
 
     XLSX.writeFile(wb, 'Transport_Report.xlsx');
     showToast('Transport Excel exported ✅');
