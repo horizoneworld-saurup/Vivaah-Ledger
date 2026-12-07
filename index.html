@@ -1227,9 +1227,9 @@
   .spb-viewer{background:rgba(33,150,243,0.2);color:#90CAF9;}
   .spb-em{background:rgba(46,125,50,0.2);color:#81C784;}
 
-  /* Event Manager role — show only Guest List and Kankotri */
-  body.role-eventmanager .sec-header:not(.sec-guest):not(.sec-kankotri):not(.sec-rsvp),
-  body.role-eventmanager .sec-body:not(#guestSecBody):not(#kankotriSecBody):not(#rsvpSecBody),
+  /* Event Manager role — allowed: Guest, Kankotri, RSVP, Transport (view+WA), Catering (view+print/excel) */
+  body.role-eventmanager .sec-header:not(.sec-guest):not(.sec-kankotri):not(.sec-rsvp):not(#cateringSectionHeader):not(#transportSectionHeader),
+  body.role-eventmanager .sec-body:not(#guestSecBody):not(#kankotriSecBody):not(#rsvpSecBody):not(#cateringSecBody):not(#transportSecBody),
   body.role-eventmanager .vendor-section,
   body.role-eventmanager #budgetSectionHeader,
   body.role-eventmanager #budgetSectionBody,
@@ -1243,13 +1243,15 @@
   body.role-eventmanager #epSecBody,
   body.role-eventmanager .admin-only,
   body.role-eventmanager .editor-only { display:none !important; }
-  /* EM can click WhatsApp, confirm, cancel, RSVP controls — same as viewer exemptions */
+
+  /* EM — all buttons/inputs locked by default */
   body.role-eventmanager button:not(#btnPrint):not(.lock-tab):not(.key-btn):not(#lockRemember):not(#btnSignOutRole):not(.event-chip):not(.guest-chev):not(.guest-row button):not(.btn-confirm):not(.btn-std):not(.btn-gold):not(.btn-ghost):not(#btnGoogleSignIn):not(.wa-modal button):not(.mob-dbtn):not(#musicBtn):not(.music-btn):not(#mobMusicBtn):not(#mobBtnBack):not(.mob-btn-google):not(.mob-btn-signout):not(.mob-btn-back):not(.btn-wa-sent):not(.rsvp-filter-btn):not(#rsvpSecBody button):not(.mob-dbtn-wa),
   body.role-eventmanager a.mob-dbtn:not(.mob-dbtn-wa):not(.mob-dbtn-call),
   body.role-eventmanager input:not(#lockRemember):not([data-lock-role]):not(.guest-confirm-input):not(#rsvpSearch),
   body.role-eventmanager select:not(.guest-row select):not(#rsvpSecBody select):not(#rsvpTable select),
   body.role-eventmanager textarea { pointer-events:none; opacity:0.6; }
-  /* RSVP section fully interactive for event managers */
+
+  /* EM — RSVP section fully interactive */
   body.role-eventmanager #rsvpSecBody button,
   body.role-eventmanager #rsvpSecBody select,
   body.role-eventmanager #rsvpSecBody input,
@@ -1257,6 +1259,28 @@
   body.role-eventmanager .mob-dbtn-wa,
   body.role-eventmanager a.mob-dbtn-call,
   body.role-eventmanager .guest-row select { pointer-events:auto !important; opacity:1 !important; }
+
+  /* EM — Transport: view only + WA booking buttons enabled, block assign inputs */
+  body.role-eventmanager #transportSecBody input,
+  body.role-eventmanager #transportSecBody select,
+  body.role-eventmanager #transportSecBody textarea { pointer-events:none !important; opacity:0.5 !important; }
+  body.role-eventmanager #transportSecBody button[onclick*="sendBookingConfirmWA"],
+  body.role-eventmanager #transportSecBody button[onclick*="sendTravelReminderWA"],
+  body.role-eventmanager #transportSecBody button[onclick*="sendLogisticsWA"],
+  body.role-eventmanager #transportSecBody .trans-filter-btn,
+  body.role-eventmanager #transportSectionHeader { pointer-events:auto !important; opacity:1 !important; }
+  /* hide transport assign/edit controls for EM */
+  body.role-eventmanager #transportSecBody .trans-assign-panel,
+  body.role-eventmanager #transportSecBody button[onclick*="saveLogistics"],
+  body.role-eventmanager #transportSecBody button[onclick*="assignHotel"] { display:none !important; }
+
+  /* EM — Catering: view + print + excel only, block cost-calculator inputs */
+  body.role-eventmanager #cateringSecBody input,
+  body.role-eventmanager #cateringSecBody select,
+  body.role-eventmanager #cateringSecBody textarea { pointer-events:none !important; opacity:0.5 !important; }
+  body.role-eventmanager #cateringSectionHeader button[onclick*="exportCateringFoodExcel"],
+  body.role-eventmanager #cateringSectionHeader .btn-print-sec,
+  body.role-eventmanager #cateringSectionHeader { pointer-events:auto !important; opacity:1 !important; }
   .setup-pin-lbl{display:block;font-size:10px;color:rgba(255,255,255,0.5);margin-bottom:6px;}
   .setup-pin-input{width:100%;background:rgba(0,0,0,0.25);border:1.5px solid rgba(255,255,255,0.1);border-radius:8px;padding:10px 8px;font-size:20px;font-weight:700;color:#fff;text-align:center;letter-spacing:6px;outline:none;}
   .setup-pin-input:focus{border-color:rgba(212,164,76,0.5);}
@@ -1468,15 +1492,25 @@
     border:none;border-radius:12px;font-size:13px;font-weight:700;text-align:center;
     cursor:pointer;text-decoration:none;}
 
-  /* ── Bottom nav ── */
+  /* ── Bottom nav (4 items: Home, Budget, Reminder, Notes) ── */
   .mob-bnav{position:fixed;bottom:0;left:0;right:0;background:var(--maroon);display:flex;
     border-top:1px solid rgba(212,164,76,0.25);z-index:100;
     padding-bottom:env(safe-area-inset-bottom,0);}
-  .mob-bnav-item{flex:1;padding:7px 4px 5px;text-align:center;cursor:pointer;border-top:2px solid transparent;}
+  .mob-bnav-item{flex:1;padding:8px 4px 6px;text-align:center;cursor:pointer;border-top:2px solid transparent;min-width:0;}
   .mob-bnav-item.active{border-top-color:var(--gold);}
-  .mob-bnav-icon{font-size:18px;display:block;line-height:1;}
-  .mob-bnav-lbl{font-size:9px;color:rgba(255,255,255,0.4);margin-top:2px;display:block;}
+  .mob-bnav-icon{font-size:20px;display:block;line-height:1;}
+  .mob-bnav-lbl{font-size:10px;color:rgba(255,255,255,0.5);margin-top:3px;display:block;white-space:nowrap;}
   .mob-bnav-item.active .mob-bnav-lbl{color:var(--gold);}
+
+  /* ── Top tab scroll bar (Timeline…Thank-You) ── */
+  .mob-top-tabs{display:flex;overflow-x:auto;gap:0;background:rgba(0,0,0,0.18);
+    border-bottom:1px solid rgba(212,164,76,0.2);scrollbar-width:none;-webkit-overflow-scrolling:touch;
+    position:sticky;top:0;z-index:50;}
+  .mob-top-tabs::-webkit-scrollbar{display:none;}
+  .mob-top-tab{flex-shrink:0;padding:9px 14px;font-size:12px;font-weight:600;color:rgba(255,255,255,0.5);
+    cursor:pointer;white-space:nowrap;border-bottom:2.5px solid transparent;text-align:center;transition:color 0.15s;}
+  .mob-top-tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+  .mob-top-tab:active{background:rgba(255,255,255,0.06);}
 
   /* ── Detail sheet ── */
   .mob-detail-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;
@@ -2389,18 +2423,23 @@ saasInit();
     <div class="sec-header-left">
       <div class="sec-header-icon">🍽️</div>
       <div>
-        <div class="sec-header-title" style="color:#fff;">Guest & Catering Calculator</div>
-        <div class="sec-header-sub" style="color:#FFD0A0;">Estimate food quantities based on total guest count per event</div>
+        <div class="sec-header-title" style="color:#fff;">Catering &amp; Food Preferences</div>
+        <div class="sec-header-sub" style="color:#FFD0A0;">Veg · Jain/Swaminarayan · Non-Veg counts per function + cost calculator</div>
         <div class="sec-header-badges">
           <span class="sec-badge" id="cateringHeaderBadge">Enter guest count to calculate</span>
+          <span class="sec-badge" id="cateringRsvpBadge" style="background:rgba(255,255,255,0.15);display:none;">🍽️ <span id="cateringRsvpCount">0</span> RSVP food prefs</span>
         </div>
       </div>
     </div>
     <div class="sec-header-actions">
+      <button onclick="event.stopPropagation();if(typeof exportCateringFoodExcel==='function')exportCateringFoodExcel()" style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);color:#fff;padding:5px 12px;border-radius:16px;font-size:11px;font-weight:700;cursor:pointer;margin-right:6px;">📊 Excel</button>
       <button class="btn-print-sec" onclick="event.stopPropagation();printSection('catering')">🖨️ Print</button>
     </div>
   </div>
   <div class="sec-body collapsed" id="cateringSecBody">
+
+  <!-- 🍽️ Food Preference Summary from RSVP data — shown at top of desktop catering section -->
+  <div id="desktopCateringFoodPref" style="padding:18px 20px 0;"></div>
 
   <div class="catering-card" style="box-shadow:none;border-radius:0;margin-bottom:0;">
     <div class="catering-head">
@@ -2751,6 +2790,30 @@ saasInit();
     </div>
 
   </div><!-- end rsvpSecBody -->
+
+  <!-- ══ TRANSPORT & HOTEL SECTION ══ -->
+  <div class="sec-header sec-collapsed" id="transportSectionHeader" onclick="toggleSecBody('transportSectionHeader','transportSecBody')" style="background:linear-gradient(135deg,#1A237E,#283593);margin-top:28px;border-radius:12px 12px 0 0;">
+    <div class="sec-header-left">
+      <div class="sec-header-icon">🚐</div>
+      <div>
+        <div class="sec-header-title" style="color:#90CAF9;">Transport &amp; Hotel</div>
+        <div class="sec-header-sub" style="color:rgba(255,255,255,0.75);">Hotel · Car assignments · Travel details per guest</div>
+        <div class="sec-header-badges">
+          <span class="sec-badge" style="background:rgba(255,255,255,0.15);">🏨 Hotel: <span id="transportHeaderHotel">0</span></span>
+          <span class="sec-badge" style="background:rgba(255,255,255,0.15);">🚗 Assigned: <span id="transportHeaderAssigned">0</span></span>
+          <span class="sec-badge" style="background:rgba(255,255,255,0.15);">✈️ Travel: <span id="transportHeaderTravel">0</span></span>
+        </div>
+      </div>
+    </div>
+    <div class="sec-header-actions" style="padding-right:44px;">
+      <button onclick="event.stopPropagation();if(typeof exportTransportExcel==='function')exportTransportExcel()" style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);color:#fff;padding:5px 12px;border-radius:16px;font-size:11px;font-weight:700;cursor:pointer;">📊 Excel</button>
+    </div>
+  </div>
+  <div class="sec-body" id="transportSecBody" style="display:none;">
+    <div id="desktopTransportContent" style="padding:14px 18px 20px;">
+      <div style="text-align:center;padding:32px;color:#aaa;font-size:13px;">Click to expand Transport section…</div>
+    </div>
+  </div>
 
     <!-- Kankotri dedicated section -->
     <!-- KANKOTRI SECTION HEADER -->
@@ -3365,12 +3428,14 @@ function setRole(role){
   const isEM = role === 'eventmanager';
   document.querySelectorAll('.admin-only').forEach(el=>el.style.display = isAdmin ? '' : 'none');
   document.querySelectorAll('.editor-only').forEach(el=>el.style.display = (isAdmin||role==='editor') ? '' : 'none');
-  // Event Manager — hide mobile nav tabs except Guest and Kankotri
-  ['mobNavHome','mobNavVend','mobNavRem'].forEach(function(id){
+  // Event Manager — hide bottom nav items (Budget/Reminder/Notes not needed)
+  ['mobNavHome','mobNavBudget','mobNavRem','mobNavNotes'].forEach(function(id){
     var el=document.getElementById(id); if(el) el.style.display=isEM?'none':'';
   });
-  ['mobNavGuest','mobNavKank','mobNavRsvp','mobNavTransport','mobNavCater'].forEach(function(id){
-    var el=document.getElementById(id); if(el) el.style.display='';
+  // Event Manager — hide top tabs they don't need (Timeline, Vendors, Event Planner)
+  // Keep: Guests, Kankotri, Catering, RSVP, Transport, Thank-You
+  ['mobTabTimeline','mobTabVend','mobTabEP'].forEach(function(id){
+    var el=document.getElementById(id); if(el) el.style.display=isEM?'none':'';
   });
   // Owner Panel only for master owner emails
   var isMasterOwner = isOwner && (
@@ -5341,7 +5406,7 @@ function renderFuncRsvpDashboard() {
           confirmedBanner = '<div style="background:#F1F8F1;border:1.5px solid #81C784;border-radius:8px;padding:8px 10px;margin-bottom:10px;">'
             +'<div style="font-size:10px;font-weight:800;color:#2E7D32;margin-bottom:5px;">✅ CONFIRMED BOOKING</div>'
             +'<div style="display:flex;flex-wrap:wrap;gap:3px;line-height:1.8;font-size:12px;">'+confLines.join('')+'</div>'
-            +(hasTravelDetails?'<div style="margin-top:6px;font-size:11px;color:#1565C0;font-weight:700;">✈️ Travel details received: '+(td2.mode==='flight'?'Flight':td2.mode==='train'?'Train':td2.mode==='bus'?'Bus':'Vehicle')+' '+escHtml(td2.vehicleNumber||'')+(td2.arrivalDate?' · Arr '+td2.arrivalDate+(td2.arrivalTime?' '+td2.arrivalTime:''):'')+'</div>':'<div style="margin-top:5px;font-size:11px;color:#E65100;">⏳ Travel details not yet received from guest</div>')
+            +(hasTravelDetails?'<div style="margin-top:6px;font-size:11px;color:#1565C0;font-weight:700;">✈️ Travel received: '+(td2.mode==='flight'?'Flight':td2.mode==='train'?'Train':td2.mode==='bus'?'Bus':'Vehicle')+(td2.vehicleNumber?' '+escHtml(td2.vehicleNumber):'')+(td2.operator?' · '+escHtml(td2.operator):'')+(td2.pnr?' · PNR:'+escHtml(td2.pnr):'')+(td2.arrivalDate?' · Arr '+td2.arrivalDate+(td2.arrivalTime?' '+td2.arrivalTime:''):'')+'</div>':'<div style="margin-top:5px;font-size:11px;color:#E65100;">⏳ Travel details not yet received from guest</div>')
             +'</div>';
         }
         // WA button — use sendBookingConfirmWA if assigned, else sendLogisticsWA
@@ -5728,6 +5793,33 @@ function renderLogisticsStatusBoard() {
 }
 window.renderLogisticsStatusBoard = renderLogisticsStatusBoard;
 
+// ── Desktop Transport Section renderer ────────────────────────────
+function renderDesktopTransportSection() {
+  var el = document.getElementById('desktopTransportContent');
+  if (!el) return;
+  var gAll = typeof guests !== 'undefined' ? guests : [];
+
+  // Count stats for badges
+  var hotelCount = gAll.filter(function(g){ return g.needsHotel || (g.funcRsvp&&g.funcRsvp.needHotel); }).length;
+  var assignedCount = gAll.filter(function(g){ var la=g.logisticsAssign||{}; return la.hotelName||la.carDriver||la.taxiNum; }).length;
+  var travelCount = gAll.filter(function(g){ var td=g.travelDetails||{}; return td.mode||td.vehicleNumber; }).length;
+  var hh = document.getElementById('transportHeaderHotel'); if(hh) hh.textContent = hotelCount;
+  var ha = document.getElementById('transportHeaderAssigned'); if(ha) ha.textContent = assignedCount;
+  var ht = document.getElementById('transportHeaderTravel'); if(ht) ht.textContent = travelCount;
+
+  // Render same content as mobRenderHotelCar but into desktop div
+  var origEl = document.getElementById('mobHotelCarContent');
+  if (origEl) origEl.id = '_deskTransBak';
+  el.id = 'mobHotelCarContent';
+  try { if(typeof mobRenderHotelCar==='function') mobRenderHotelCar(); }
+  catch(e) { el.innerHTML = '<div style="padding:20px;color:#888;">Transport data loading…</div>'; }
+  el.id = 'desktopTransportContent';
+  if (origEl) origEl.id = 'mobHotelCarContent';
+  // Also update status board
+  setTimeout(function(){ if(typeof renderLogisticsStatusBoard==='function') renderLogisticsStatusBoard(); }, 100);
+}
+window.renderDesktopTransportSection = renderDesktopTransportSection;
+
 // ── TRAVEL DETAILS RSVP PORTAL — opened via ?travelRsvp=GUESTID ──
 function showTravelRsvpPortal(guestId) {
   // Fetch guest data and pre-fill
@@ -5769,10 +5861,14 @@ function showTravelRsvpPortal(guestId) {
     + '<option value="other">Other</option>'
     + '</select>'
 
-    // Vehicle number (flight no / train no / bus no)
+    // Vehicle number (flight no / train no / bus no) + airline/train name + PNR
     + '<div id="trVehicleWrap">'
     + '<label id="trVehicleLabel">Flight / Train / Bus Number</label>'
     + '<input type="text" id="trVehicleNo" placeholder="e.g. 6E-204 / 12009 / ST-1234">'
+    + '<label id="trOperatorLabel">Airline / Train Name <span style="font-weight:400;color:#aaa;">(optional)</span></label>'
+    + '<input type="text" id="trOperator" placeholder="e.g. IndiGo / Shatabdi Express / GSRTC">'
+    + '<label>PNR / Ticket No <span style="font-weight:400;color:#aaa;">(optional)</span></label>'
+    + '<input type="text" id="trPnr" placeholder="e.g. ABC123 / 4567890">'
     + '</div>'
 
     // Arrival
@@ -5810,6 +5906,8 @@ function showTravelRsvpPortal(guestId) {
         var t = d.data;
         if (t.mode) { document.getElementById('trMode').value = t.mode; trModeChange(); }
         if (t.vehicleNumber) document.getElementById('trVehicleNo').value = t.vehicleNumber;
+        if (t.operator) document.getElementById('trOperator').value = t.operator;
+        if (t.pnr) document.getElementById('trPnr').value = t.pnr;
         if (t.arrivalDate) document.getElementById('trArrDate').value = t.arrivalDate;
         if (t.arrivalTime) document.getElementById('trArrTime').value = t.arrivalTime;
         if (t.departureDate) document.getElementById('trDepDate').value = t.departureDate;
@@ -5826,6 +5924,8 @@ function trModeChange() {
   var termLbl = document.getElementById('trTermLabel');
   if (lbl) lbl.textContent = mode==='flight'?'Flight Number':mode==='train'?'Train Number / Name':mode==='bus'?'Bus Number / Route':'Vehicle / Cab details (optional)';
   if (termLbl) termLbl.textContent = mode==='flight'?'Terminal':mode==='train'?'Platform No':mode==='bus'?'Bus Stand / Stop':'';
+  var opLbl = document.getElementById('trOperatorLabel');
+  if (opLbl) opLbl.innerHTML = (mode==='flight'?'Airline Name':'Train / Bus Name')+' <span style="font-weight:400;color:#aaa;">(optional)</span>';
   var wrap = document.getElementById('trVehicleWrap');
   if (wrap) wrap.style.display = mode==='car' ? 'none' : '';
 }
@@ -5838,6 +5938,8 @@ function submitTravelRsvp(guestId) {
   var departureDate = ((document.getElementById('trDepDate')||{}).value||'').trim();
   var departureTime = ((document.getElementById('trDepTime')||{}).value||'').trim();
   var terminal = ((document.getElementById('trTerminal')||{}).value||'').trim();
+  var operator = ((document.getElementById('trOperator')||{}).value||'').trim();
+  var pnr = ((document.getElementById('trPnr')||{}).value||'').trim();
   var notes = ((document.getElementById('trNotes')||{}).value||'').trim();
 
   if (!mode) { showToast('Please select your travel mode'); return; }
@@ -5846,7 +5948,7 @@ function submitTravelRsvp(guestId) {
   var g = (guests||[]).find(function(x){return x.id===guestId;});
   var gName = g ? (g.name||'') : '';
 
-  var payload = { guestId, guestName: gName, mode, vehicleNumber, arrivalDate, arrivalTime, departureDate, departureTime, terminal, notes };
+  var payload = { guestId, guestName: gName, mode, vehicleNumber, operator, pnr, arrivalDate, arrivalTime, departureDate, departureTime, terminal, notes };
   var payloadStr = JSON.stringify(payload);
   var endpoint = WORKER + '/travel-rsvp';
 
@@ -5871,7 +5973,9 @@ function submitTravelRsvp(guestId) {
       + '<p style="color:#555;font-size:15px;line-height:1.6;">We have received your travel details ' + modeIcon + '<br>Our team will coordinate your pickup & drop accordingly.</p>'
       + '<div style="margin-top:24px;background:#fff;border-radius:12px;padding:16px;text-align:left;font-size:13px;color:#333;">'
         + (mode ? '<div>🚗 Mode: <b>' + mode + '</b></div>' : '')
-        + (vehicleNumber ? '<div>' + modeIcon + ' ' + vehicleNumber + '</div>' : '')
+        + (vehicleNumber ? '<div>' + modeIcon + ' No: <b>' + vehicleNumber + '</b></div>' : '')
+        + (operator ? '<div>🏢 ' + (mode==='flight'?'Airline':'Operator') + ': <b>' + operator + '</b></div>' : '')
+        + (pnr ? '<div>🎫 PNR / Ticket: <b>' + pnr + '</b></div>' : '')
         + (arrivalDate ? '<div>🛬 Arrival: <b>' + arrivalDate + '</b>' + (arrivalTime?' at '+arrivalTime:'') + '</div>' : '')
         + (departureDate ? '<div>🛫 Departure: <b>' + departureDate + '</b>' + (departureTime?' at '+departureTime:'') + '</div>' : '')
       + '</div>'
@@ -7322,6 +7426,17 @@ function toggleSecBody(headerId, bodyId) {
         setTimeout(function(){
           if(typeof renderRsvpTracker==='function') renderRsvpTracker(true);
         }, 1200);
+      }
+      else if (bodyId === 'transportSecBody') {
+        setTimeout(function(){
+          renderDesktopTransportSection();
+          if(typeof renderLogisticsStatusBoard==='function') renderLogisticsStatusBoard();
+        }, 80);
+      }
+      else if (bodyId === 'cateringSecBody') {
+        setTimeout(function(){
+          if(typeof renderDesktopCateringFoodPref==='function') renderDesktopCateringFoodPref();
+        }, 80);
       }
     } catch(e) {}
   } else {
@@ -16001,16 +16116,29 @@ function runGlobalSearch(q, gsInput, gsResults){
 
   <!-- DASHBOARD VIEW -->
   <div class="mob-view active" id="mobVDash">
+    <!-- ── Top scrollable tab bar ── -->
+    <div class="mob-top-tabs" id="mobTopTabs">
+      <div class="mob-top-tab" id="mobTabTimeline" onclick="mobShowSec('timeline')">📅 Timeline</div>
+      <div class="mob-top-tab" id="mobTabVend" onclick="mobShowSec('vendor')">🏪 Vendors</div>
+      <div class="mob-top-tab" id="mobTabGuest" onclick="mobShowSec('guest')">👥 Guests</div>
+      <div class="mob-top-tab" id="mobTabKank" onclick="mobShowSec('kankotri')">𖥸 Kankotri</div>
+      <div class="mob-top-tab" id="mobTabCater" onclick="mobShowSec('catering')">🍽️ Catering</div>
+      <div class="mob-top-tab" id="mobTabEP" onclick="mobShowSec('eventplanner')">🌺 Event Planner</div>
+      <div class="mob-top-tab" id="mobTabRsvp" onclick="mobShowSec('rsvp')">📲 RSVP</div>
+      <div class="mob-top-tab" id="mobTabTransport" onclick="mobShowSec('transport')">🚐 Transport</div>
+      <div class="mob-top-tab" id="mobTabThankyou" onclick="mobShowSec('thankyou')">💌 Thank-You</div>
+    </div>
     <div class="mob-sum-bar">
       <div><div class="mob-sum-val" id="mobSB">₹0</div><div class="mob-sum-lbl">Budget</div></div>
       <div><div class="mob-sum-val" id="mobSV">0</div><div class="mob-sum-lbl">Vendors</div></div>
       <div><div class="mob-sum-val" id="mobSG">0</div><div class="mob-sum-lbl">Families</div></div>
       <div onclick="mobShowSec('reminder')" style="cursor:pointer;"><div class="mob-sum-val" id="mobSA" style="color:#C62828;">0</div><div class="mob-sum-lbl">🔔 Reminders</div></div>
     </div>
+    <!-- Dashboard cards grid -->
     <div class="mob-dash-grid">
-      <div class="mob-dash-card mob-cB" onclick="mobShowSec('budget')">
-        <span class="mob-dc-icon">💰</span><div class="mob-dc-name">Budget</div>
-        <div><span class="mob-dc-stat" id="mobDB1">—</span><span class="mob-dc-stat" id="mobDB2"></span></div>
+      <div class="mob-dash-card mob-cT" onclick="mobShowSec('timeline')">
+        <span class="mob-dc-icon">📅</span><div class="mob-dc-name">Timeline</div>
+        <div><span class="mob-dc-stat" id="mobDT1">—</span><span class="mob-dc-stat" id="mobDT2"></span></div>
         <span class="mob-dc-arr">→</span>
       </div>
       <div class="mob-dash-card mob-cV" onclick="mobShowSec('vendor')">
@@ -16028,34 +16156,44 @@ function runGlobalSearch(q, gsInput, gsResults){
         <div><span class="mob-dc-stat" id="mobDK1">—</span><span class="mob-dc-stat" id="mobDK2"></span></div>
         <span class="mob-dc-arr" style="color:rgba(212,164,76,0.4);">→</span>
       </div>
-      <div class="mob-dash-card mob-cR" onclick="mobShowSec('reminder')">
-        <span class="mob-dc-icon">🔔</span><div class="mob-dc-name">Reminders</div>
-        <div><span class="mob-dc-stat" id="mobDR1">—</span><span class="mob-dc-stat" id="mobDR2"></span></div>
-        <span class="mob-dc-arr">→</span>
-      </div>
-      <div class="mob-dash-card mob-cT" onclick="mobShowSec('timeline')">
-        <span class="mob-dc-icon">📅</span><div class="mob-dc-name">Timeline</div>
-        <div><span class="mob-dc-stat" id="mobDT1">—</span><span class="mob-dc-stat" id="mobDT2"></span></div>
-        <span class="mob-dc-arr">→</span>
-      </div>
-      <div class="mob-dash-card mob-cN" onclick="mobShowSec('notes')">
-        <span class="mob-dc-icon">📝</span><div class="mob-dc-name">Notes</div>
-        <div><span class="mob-dc-stat" id="mobDN1">—</span></div>
-        <span class="mob-dc-arr">→</span>
-      </div>
       <div class="mob-dash-card mob-cC" onclick="mobShowSec('catering')">
         <span class="mob-dc-icon">🍽️</span><div class="mob-dc-name">Catering</div>
         <div><span class="mob-dc-stat" id="mobDC1">—</span><span class="mob-dc-stat" id="mobDC2"></span></div>
         <span class="mob-dc-arr">→</span>
       </div>
-      <div class="mob-dash-card mob-cEP" onclick="mobShowSec('eventplanner')" style="grid-column:span 1;">
+      <div class="mob-dash-card mob-cEP" onclick="mobShowSec('eventplanner')">
         <span class="mob-dc-icon">🌺</span><div class="mob-dc-name">Event Planner</div>
         <div><span class="mob-dc-stat" id="mobDEP1">—</span><span class="mob-dc-stat" id="mobDEP2"></span></div>
+        <span class="mob-dc-arr">→</span>
+      </div>
+      <div class="mob-dash-card" onclick="mobShowSec('rsvp')" style="background:linear-gradient(135deg,#0D3B26,#1B5E20);">
+        <span class="mob-dc-icon">📲</span><div class="mob-dc-name">RSVP</div>
+        <div><span class="mob-dc-stat" id="mobDRsvp1">—</span></div>
+        <span class="mob-dc-arr">→</span>
+      </div>
+      <div class="mob-dash-card" onclick="mobShowSec('transport')" style="background:linear-gradient(135deg,#1A237E,#283593);">
+        <span class="mob-dc-icon">🚐</span><div class="mob-dc-name">Transport</div>
+        <div><span class="mob-dc-stat" id="mobDTrans1">—</span></div>
         <span class="mob-dc-arr">→</span>
       </div>
       <div class="mob-dash-card" onclick="mobShowSec('thankyou')" style="grid-column:span 2;background:linear-gradient(135deg,#1B4D2E,#2E7D52);">
         <span class="mob-dc-icon">💌</span><div class="mob-dc-name">Thank-You Notes</div>
         <div><span class="mob-dc-stat" id="mobDTY">Generate &amp; send WhatsApp notes</span></div>
+        <span class="mob-dc-arr">→</span>
+      </div>
+      <div class="mob-dash-card mob-cB" onclick="mobShowSec('budget')">
+        <span class="mob-dc-icon">💰</span><div class="mob-dc-name">Budget</div>
+        <div><span class="mob-dc-stat" id="mobDB1">—</span><span class="mob-dc-stat" id="mobDB2"></span></div>
+        <span class="mob-dc-arr">→</span>
+      </div>
+      <div class="mob-dash-card mob-cR" onclick="mobShowSec('reminder')">
+        <span class="mob-dc-icon">🔔</span><div class="mob-dc-name">Reminders</div>
+        <div><span class="mob-dc-stat" id="mobDR1">—</span><span class="mob-dc-stat" id="mobDR2"></span></div>
+        <span class="mob-dc-arr">→</span>
+      </div>
+      <div class="mob-dash-card mob-cN" onclick="mobShowSec('notes')" style="grid-column:span 2;">
+        <span class="mob-dc-icon">📝</span><div class="mob-dc-name">Notes</div>
+        <div><span class="mob-dc-stat" id="mobDN1">—</span></div>
         <span class="mob-dc-arr">→</span>
       </div>
     </div>
@@ -16246,15 +16384,12 @@ function runGlobalSearch(q, gsInput, gsResults){
     </div>
   </div>
 
-  <!-- Bottom nav -->
+  <!-- Bottom nav (Home · Budget · Reminder · Notes) -->
   <div class="mob-bnav">
     <div class="mob-bnav-item active" id="mobNavHome" onclick="mobShowDash()"><span class="mob-bnav-icon">🏠</span><span class="mob-bnav-lbl">Home</span></div>
-    <div class="mob-bnav-item" id="mobNavVend" onclick="mobShowSec('vendor')"><span class="mob-bnav-icon">🏪</span><span class="mob-bnav-lbl">Vendors</span></div>
-    <div class="mob-bnav-item" id="mobNavGuest" onclick="mobShowSec('guest')"><span class="mob-bnav-icon">👥</span><span class="mob-bnav-lbl">Guests</span></div>
-    <div class="mob-bnav-item" id="mobNavRsvp" onclick="mobShowSec('rsvp')"><span class="mob-bnav-icon">📲</span><span class="mob-bnav-lbl">RSVP</span></div>
-    <div class="mob-bnav-item" id="mobNavTransport" onclick="mobShowSec('transport')"><span class="mob-bnav-icon">🚐</span><span class="mob-bnav-lbl">Transport</span></div>
-    <div class="mob-bnav-item" id="mobNavCater" onclick="mobShowSec('catering')"><span class="mob-bnav-icon">🍽️</span><span class="mob-bnav-lbl">Catering</span></div>
-    <div class="mob-bnav-item" id="mobNavKank" onclick="mobShowSec('kankotri')"><span class="mob-bnav-icon">𖥸</span><span class="mob-bnav-lbl">Kankotri</span></div>
+    <div class="mob-bnav-item" id="mobNavBudget" onclick="mobShowSec('budget')"><span class="mob-bnav-icon">💰</span><span class="mob-bnav-lbl">Budget</span></div>
+    <div class="mob-bnav-item" id="mobNavRem" onclick="mobShowSec('reminder')"><span class="mob-bnav-icon">🔔</span><span class="mob-bnav-lbl">Reminder</span></div>
+    <div class="mob-bnav-item" id="mobNavNotes" onclick="mobShowSec('notes')"><span class="mob-bnav-icon">📝</span><span class="mob-bnav-lbl">Notes</span></div>
   </div>
 
 
@@ -17525,6 +17660,78 @@ function exportCateringFoodExcel() {
 }
 window.exportCateringFoodExcel = exportCateringFoodExcel;
 
+// ── Desktop Catering Food Preference Summary ──────────────────────
+function renderDesktopCateringFoodPref() {
+  var el = document.getElementById('desktopCateringFoodPref');
+  if (!el) return;
+  var ALL_EVS = ['Ganesh-Grahshanti','Mosalu','Mehendi','Sangeet','Haldi','Marriage','Reception'];
+  var EV_EMOJI = {'Ganesh-Grahshanti':'🪔','Mosalu':'🪔','Mehendi':'🌿','Sangeet':'🎶','Haldi':'💛','Marriage':'💍','Reception':'🎊'};
+  var gAll = typeof guests !== 'undefined' ? guests : [];
+  var guestsWithRsvp = gAll.filter(function(g){ return g.funcRsvp && g.funcRsvp.functions; });
+  // Update header badge
+  var rsvpBadge = document.getElementById('cateringRsvpBadge');
+  var rsvpCount = document.getElementById('cateringRsvpCount');
+  if (rsvpBadge && rsvpCount && guestsWithRsvp.length > 0) {
+    rsvpCount.textContent = guestsWithRsvp.length;
+    rsvpBadge.style.display = '';
+  }
+  var foodByEv = {};
+  ALL_EVS.forEach(function(ev){ foodByEv[ev]={Veg:0,Jain:0,'Non-veg':0,total:0}; });
+  guestsWithRsvp.forEach(function(g){
+    var fr = g.funcRsvp;
+    ALL_EVS.forEach(function(ev){
+      var f = fr.functions && fr.functions[ev];
+      if (!f || !f.attending) return;
+      var fp = f.foodPref || fr.foodPref || '';
+      var adults = Number(f.adults||0);
+      if (fp && foodByEv[ev][fp] !== undefined) { foodByEv[ev][fp] += adults; foodByEv[ev].total += adults; }
+      else if (adults > 0) { foodByEv[ev].total += adults; }
+    });
+  });
+  var foodEvs = ALL_EVS.filter(function(ev){ return foodByEv[ev].total > 0; });
+  var html = '';
+  if (foodEvs.length > 0) {
+    html = '<div style="background:#fff;border-radius:14px;border:1px solid #E8F5E9;margin-bottom:20px;overflow:hidden;">'
+      +'<div style="background:linear-gradient(135deg,#1B5E20,#2E7D32);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">'
+        +'<div>'
+          +'<div style="font-size:16px;font-weight:800;color:#fff;">🍽️ Food Preference by Function</div>'
+          +'<div style="font-size:12px;color:rgba(255,255,255,0.75);margin-top:3px;">From guest RSVP submissions — send to caterer for menu planning</div>'
+        +'</div>'
+        +'<button onclick="exportCateringFoodExcel()" style="background:rgba(255,255,255,0.2);border:1.5px solid rgba(255,255,255,0.4);color:#fff;padding:7px 16px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">📊 Download Caterer Excel</button>'
+      +'</div>'
+      +'<div style="padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;">'
+      +foodEvs.map(function(ev){
+        var fd = foodByEv[ev]; var veg=fd.Veg, jain=fd.Jain, nonveg=fd['Non-veg'], tot=fd.total; var notSet=tot-veg-jain-nonveg;
+        return '<div style="border:1.5px solid #E8F5E9;border-radius:10px;overflow:hidden;">'
+          +'<div style="background:linear-gradient(135deg,#2E7D32,#388E3C);padding:9px 14px;display:flex;align-items:center;justify-content:space-between;">'
+            +'<div style="font-size:14px;font-weight:700;color:#fff;">'+(EV_EMOJI[ev]||'📅')+' '+ev+'</div>'
+            +'<div style="font-size:11px;color:rgba(255,255,255,0.8);background:rgba(0,0,0,0.2);border-radius:10px;padding:2px 8px;">'+tot+' guests</div>'
+          +'</div>'
+          +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr'+(notSet>0?' 1fr':'')+';background:#E8F5E9;gap:1px;">'
+            +'<div style="background:#fff;padding:10px 6px;text-align:center;"><div style="font-size:9px;color:#888;font-weight:700;text-transform:uppercase;">🥗 Veg</div><div style="font-size:24px;font-weight:800;color:#2E7D32;">'+veg+'</div></div>'
+            +'<div style="background:#fff;padding:10px 6px;text-align:center;"><div style="font-size:9px;color:#888;font-weight:700;text-transform:uppercase;">🥬 Jain</div><div style="font-size:24px;font-weight:800;color:#1B5E20;">'+jain+'</div></div>'
+            +'<div style="background:#fff;padding:10px 6px;text-align:center;"><div style="font-size:9px;color:#888;font-weight:700;text-transform:uppercase;">🍖 Non-Veg</div><div style="font-size:24px;font-weight:800;color:#BF360C;">'+nonveg+'</div></div>'
+            +(notSet>0?'<div style="background:#FFFDE7;padding:10px 6px;text-align:center;"><div style="font-size:9px;color:#888;font-weight:700;text-transform:uppercase;">⏳ Not Set</div><div style="font-size:24px;font-weight:800;color:#F9A825;">'+notSet+'</div></div>':'')
+          +'</div>'
+        +'</div>';
+      }).join('')+'</div></div>';
+  } else if (guestsWithRsvp.length === 0) {
+    html = '<div style="background:#FFF3E0;border-radius:14px;padding:20px;text-align:center;margin-bottom:20px;border:1px solid #FFE0B2;">'
+      +'<div style="font-size:28px;margin-bottom:6px;">⏳</div>'
+      +'<div style="font-size:15px;font-weight:700;color:#E65100;">No RSVP responses yet</div>'
+      +'<div style="font-size:12px;color:#888;margin-top:6px;">Food preference counts appear here once guests submit their RSVP forms.</div>'
+    +'</div>';
+  } else {
+    html = '<div style="background:#E8F5E9;border-radius:14px;padding:20px;text-align:center;margin-bottom:20px;border:1px solid #C8E6C9;">'
+      +'<div style="font-size:28px;margin-bottom:6px;">🍽️</div>'
+      +'<div style="font-size:15px;font-weight:700;color:#2E7D32;">'+guestsWithRsvp.length+' RSVP responses received</div>'
+      +'<div style="font-size:12px;color:#666;margin-top:6px;">Guests have RSVPed but food preference not yet filled. Ask them to update via RSVP link.</div>'
+    +'</div>';
+  }
+  el.innerHTML = html;
+}
+window.renderDesktopCateringFoodPref = renderDesktopCateringFoodPref;
+
 // ── Guest detail ──────────────────────────────────────────────────
 window.mobOpenGuest=function(id){
   if(typeof guests==='undefined') return;
@@ -17969,18 +18176,20 @@ window.mobTyCopy = function(btn) {
 
 // ── Navigation ────────────────────────────────────────────────────
 var MOB_SECS={
-  budget:   {title:'💰 Budget',    nav:'mobNavHome', render:function(){mobRenderBudget();mobRenderBudgetChart();}},
-  vendor:   {title:'🏪 Vendors',   nav:'mobNavVend', render:mobRenderVendors},
-  guest:    {title:'👥 Guests',    nav:'mobNavGuest',render:function(){mobBuildEvtSummary();mobRenderGuests();}},
-  kankotri: {title:'𖥸 Kankotri',  nav:'mobNavKank', render:mobRenderKankotri},
-  reminder: {title:'🔔 Reminders', nav:'mobNavRem',  render:mobRenderReminders},
-  timeline: {title:'📅 Timeline',  nav:null,         render:mobRenderTimeline},
-  notes:    {title:'📝 Notes',     nav:null,         render:mobRenderNotes},
-  catering: {title:'🍽️ Catering', nav:'mobNavCater', render:mobRenderCatering},
-  eventplanner: {title:'Event Planner', nav:null, render:mobRenderEP},
-  rsvp: {title:'📲 RSVP Tracker', nav:'mobNavRsvp', render:function(){if(typeof mobRenderRsvpMobile==='function')mobRenderRsvpMobile();}},
-  transport: {title:'🚐 Transport & Hotel', nav:'mobNavTransport', render:function(){if(typeof mobRenderTransportTab==='function')mobRenderTransportTab();}},
-  thankyou: {title:'💌 Thank-You Notes', nav:null, render:function(){ /* view already has content; just ensure addr mode set */ window._tyAddrMode=window._mobTyAddrMode||'surname'; }}
+  // Bottom nav sections
+  budget:      {title:'💰 Budget',         nav:'mobNavBudget',  topTab:null,           render:function(){mobRenderBudget();mobRenderBudgetChart();}},
+  reminder:    {title:'🔔 Reminders',      nav:'mobNavRem',     topTab:null,           render:mobRenderReminders},
+  notes:       {title:'📝 Notes',          nav:'mobNavNotes',   topTab:null,           render:mobRenderNotes},
+  // Top tab sections
+  timeline:    {title:'📅 Timeline',       nav:null,            topTab:'mobTabTimeline',render:mobRenderTimeline},
+  vendor:      {title:'🏪 Vendors',        nav:null,            topTab:'mobTabVend',   render:mobRenderVendors},
+  guest:       {title:'👥 Guests',         nav:null,            topTab:'mobTabGuest',  render:function(){mobBuildEvtSummary();mobRenderGuests();}},
+  kankotri:    {title:'𖥸 Kankotri',       nav:null,            topTab:'mobTabKank',   render:mobRenderKankotri},
+  catering:    {title:'🍽️ Catering',      nav:null,            topTab:'mobTabCater',  render:mobRenderCatering},
+  eventplanner:{title:'🌺 Event Planner',  nav:null,            topTab:'mobTabEP',     render:mobRenderEP},
+  rsvp:        {title:'📲 RSVP Tracker',   nav:null,            topTab:'mobTabRsvp',   render:function(){if(typeof mobRenderRsvpMobile==='function')mobRenderRsvpMobile();}},
+  transport:   {title:'🚐 Transport',      nav:null,            topTab:'mobTabTransport',render:function(){if(typeof mobRenderTransportTab==='function')mobRenderTransportTab();}},
+  thankyou:    {title:'💌 Thank-You Notes',nav:null,            topTab:'mobTabThankyou',render:function(){ window._tyAddrMode=window._mobTyAddrMode||'surname'; if(typeof mobGenerateTY==='function') mobGenerateTY(); }}
 };
 
 window.mobShowDash=function(){
@@ -17990,6 +18199,7 @@ window.mobShowDash=function(){
   document.getElementById('mobTopSub').textContent=(typeof branding!=='undefined'&&branding.tagline)||'Wedding Planner';
   document.getElementById('mobBtnBack').classList.remove('show');
   document.querySelectorAll('.mob-bnav-item').forEach(function(n){n.classList.remove('active');});
+  document.querySelectorAll('.mob-top-tab').forEach(function(n){n.classList.remove('active');});
   document.getElementById('mobNavHome').classList.add('active');
   mobUpdateDash(); window.scrollTo(0,0);
 };
@@ -18007,8 +18217,11 @@ window.mobShowSec=function(sec){
   var backBtn=document.getElementById('mobBtnBack');
   if(backBtn && currentRole !== 'eventmanager') backBtn.classList.add('show');
   document.querySelectorAll('.mob-bnav-item').forEach(function(n){n.classList.remove('active');});
+  document.querySelectorAll('.mob-top-tab').forEach(function(n){n.classList.remove('active');});
   var navEl=cfg.nav?document.getElementById(cfg.nav):null;
   if(navEl) navEl.classList.add('active');
+  var topTabEl=cfg.topTab?document.getElementById(cfg.topTab):null;
+  if(topTabEl){ topTabEl.classList.add('active'); setTimeout(function(){ topTabEl.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}); },80); }
   if(cfg.render) {
     try { cfg.render(); } catch(e) { console.warn('mobShowSec render error:',e); }
     // Retry render after short delay in case function not yet defined
@@ -18917,10 +19130,10 @@ function mobRsvpSubTab(tab) {
 function mobRenderHotelCar() {
   var el = document.getElementById('mobHotelCarContent');
   if (!el) return;
-  function gNeedHotel(g){ var fr=g.funcRsvp||{}; return fr.needHotel || (fr.stay&&fr.stay.type==='host'); }
-  function gNeedPickup(g){ var fr=g.funcRsvp||{}; return fr.needPickup || (fr.pickup&&fr.pickup.type==='host'); }
-  var guestsNeedHotel = (guests||[]).filter(function(g){ return g.funcRsvp && gNeedHotel(g); });
-  var guestsNeedPickup = (guests||[]).filter(function(g){ return g.funcRsvp && gNeedPickup(g); });
+  function gNeedHotel(g){ var la=g.logisticsAssign||{}; var fr=g.funcRsvp||{}; return !!(g.needsHotel || la.hotelName || fr.needHotel || (fr.stay&&fr.stay.type==='host')); }
+  function gNeedPickup(g){ var la=g.logisticsAssign||{}; var fr=g.funcRsvp||{}; return !!(g.needsPickup || la.carDriver || la.taxiNum || la.pickupTime || fr.needPickup || (fr.pickup&&fr.pickup.type==='host')); }
+  var guestsNeedHotel = (guests||[]).filter(function(g){ return gNeedHotel(g); });
+  var guestsNeedPickup = (guests||[]).filter(function(g){ return gNeedPickup(g); });
   var html = '';
 
   // ── Summary stat cards ──
@@ -18965,17 +19178,31 @@ function mobRenderHotelCar() {
     html += '</div>';
   }
 
-  // ── Section header ──
-  html += '<div style="display:flex;align-items:center;gap:8px;margin:16px 0 4px;">'
-    +'<div style="flex:1;height:1px;background:#E0E0E0;"></div>'
-    +'<div style="font-size:11px;font-weight:800;color:#888;letter-spacing:0.8px;white-space:nowrap;">GUEST ASSIGNMENTS</div>'
-    +'<div style="flex:1;height:1px;background:#E0E0E0;"></div>'
-    +'</div>'
-    +'<div style="font-size:11px;color:#AAA;text-align:center;margin-bottom:12px;">Guests who requested hotel / pickup via RSVP</div>';
+  // ── Filter tabs — RSVP guests only ──
+  var filterState = window._transFilterState || 'rsvp';
+  // Pools — all from RSVPed guests only
+  var rsvpGuests = (guests||[]).filter(function(g){ return !!(g.funcRsvp && g.funcRsvp.functions); });
+  var assignedGuests = rsvpGuests.filter(function(g){ var la=g.logisticsAssign||{}; return la.hotelName||la.carDriver||la.taxiNum||la.pickupTime||la.dropInfo; });
+  var travelPendingGuests = assignedGuests.filter(function(g){ var td=g.travelDetails||{}; return !(td.mode||td.vehicleNumber||td.arrivalTime); });
 
-  var assignable = (guests||[]).filter(function(g){
-    return g.funcRsvp && (gNeedHotel(g) || gNeedPickup(g));
-  });
+  html += '<div style="margin:14px 0 10px;">'
+    +'<div style="display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;">'
+    +'<button onclick="window._transFilterState=\'rsvp\';mobRenderHotelCar()" style="flex-shrink:0;padding:6px 14px;border-radius:20px;border:none;font-size:12px;font-weight:700;cursor:pointer;'+(filterState==='rsvp'?'background:#1A237E;color:#fff;':'background:#E8EAF6;color:#3949AB;')+'">📋 RSVP Done ('+rsvpGuests.length+')</button>'
+    +'<button onclick="window._transFilterState=\'assigned\';mobRenderHotelCar()" style="flex-shrink:0;padding:6px 14px;border-radius:20px;border:none;font-size:12px;font-weight:700;cursor:pointer;'+(filterState==='assigned'?'background:#1A237E;color:#fff;':'background:#E8EAF6;color:#3949AB;')+'">🏨 Hotel+Car Assigned ('+assignedGuests.length+')</button>'
+    +'<button onclick="window._transFilterState=\'travelpending\';mobRenderHotelCar()" style="flex-shrink:0;padding:6px 14px;border-radius:20px;border:none;font-size:12px;font-weight:700;cursor:pointer;'+(filterState==='travelpending'?'background:#E65100;color:#fff;':'background:#FBE9E7;color:#BF360C;')+'">⏳ Travel Pending ('+travelPendingGuests.length+')</button>'
+    +'</div>'
+    +'<input type="text" placeholder="🔍 Search by name..." oninput="window._transSearch=this.value.toLowerCase();mobRenderHotelCar()" value="'+(window._transSearch||'')+'" style="width:100%;box-sizing:border-box;padding:10px 14px;border-radius:10px;border:1.5px solid #E8E8E8;font-size:13px;background:#FAFAFA;-webkit-appearance:none;outline:none;">'
+    +'</div>';
+
+  // Build list based on selected tab
+  var assignable = filterState==='assigned' ? assignedGuests
+    : filterState==='travelpending' ? travelPendingGuests
+    : rsvpGuests;
+  // Apply name search
+  if (window._transSearch && window._transSearch.length > 0) {
+    var sq = window._transSearch;
+    assignable = assignable.filter(function(g){ return (g.name||'').toLowerCase().indexOf(sq) >= 0 || (g.phone||'').indexOf(sq) >= 0; });
+  }
 
   // Styled input field builder
   var inp = function(gid,label,icon,field,placeholder,val){
@@ -18989,10 +19216,16 @@ function mobRenderHotelCar() {
   };
 
   if (!assignable.length) {
-    html += '<div style="background:linear-gradient(135deg,#E3F2FD,#F3E5F5);border-radius:14px;padding:20px;text-align:center;margin:8px 0 20px;">'
-      +'<div style="font-size:28px;margin-bottom:8px;">🏨</div>'
-      +'<div style="font-size:14px;font-weight:700;color:#333;margin-bottom:6px;">No requests yet</div>'
-      +'<div style="font-size:12px;color:#888;line-height:1.6;">Guests who request hotel or pickup<br>via their RSVP link appear here<br>with travel details auto-filled.</div>'
+    var emptyMsg = filterState==='travelpending'
+      ? {icon:'✅', title:'All travel details received!', sub:'Every assigned guest has submitted their flight/train/bus info.', btn:''}
+      : filterState==='assigned'
+      ? {icon:'🏨', title:'No hotel/car assigned yet', sub:'Go to <b>📋 RSVP Done</b> tab and fill in hotel & car details for guests.', btn:'<button onclick="window._transFilterState=\'rsvp\';mobRenderHotelCar()" style="margin-top:12px;background:#1A237E;color:#fff;border:none;border-radius:20px;padding:8px 20px;font-size:12px;font-weight:700;cursor:pointer;">📋 View RSVP Done</button>'}
+      : {icon:'📋', title:'No RSVP responses yet', sub:'Guests who complete their RSVP form appear here automatically.', btn:''};
+    html += '<div style="background:linear-gradient(135deg,#E3F2FD,#F3E5F5);border-radius:14px;padding:24px 20px;text-align:center;margin:8px 0 20px;">'
+      +'<div style="font-size:32px;margin-bottom:8px;">'+emptyMsg.icon+'</div>'
+      +'<div style="font-size:14px;font-weight:700;color:#333;margin-bottom:6px;">'+emptyMsg.title+'</div>'
+      +'<div style="font-size:12px;color:#888;line-height:1.6;">'+emptyMsg.sub+'</div>'
+      +emptyMsg.btn
       +'</div>';
   } else {
     html += assignable.map(function(g){
@@ -19070,7 +19303,7 @@ function mobRenderHotelCar() {
       if(needH){
         fields+='<div style="margin-bottom:14px;">'
           +'<div style="font-size:10px;font-weight:800;color:#4A148C;letter-spacing:0.5px;margin-bottom:8px;">🏨 HOTEL DETAILS</div>'
-          +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
+          +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;">'
           +'<div>'+inp(gid,'Hotel Name','','hotelName','e.g. Marriott',la.hotelName)+'</div>'
           +'<div>'+inp(gid,'Room No.','','roomNum','e.g. 302',la.roomNum)+'</div>'
           +'</div></div>';
@@ -19078,9 +19311,9 @@ function mobRenderHotelCar() {
       if(needP){
         fields+='<div style="margin-bottom:4px;">'
           +'<div style="font-size:10px;font-weight:800;color:#0D47A1;letter-spacing:0.5px;margin-bottom:8px;">🚐 TRANSPORT DETAILS</div>'
-          +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
-          +'<div>'+inp(gid,'Driver / Car','','carDriver','e.g. Ramesh – Innova',la.carDriver)+'</div>'
-          +'<div>'+inp(gid,'Vehicle No.','','taxiNum','e.g. GJ01AB1234',la.taxiNum)+'</div>'
+          +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;">'
+          +'<div>'+inp(gid,'Driver Name / Car','','carDriver','e.g. Ramesh – Innova',la.carDriver)+'</div>'
+          +'<div>'+inp(gid,'Taxi / Vehicle No.','','taxiNum','e.g. GJ01AB1234',la.taxiNum)+'</div>'
           +'</div>'
           +inp(gid,'Driver Phone','','driverPhone','e.g. 98765 43210',la.driverPhone)
           +inp(gid,'Pickup  —  From → Hotel (date & time)','','pickupTime','e.g. 8 Dec, 10:30 AM — Airport → Hotel',pickupVal)
@@ -19101,19 +19334,45 @@ function mobRenderHotelCar() {
               +'<div style="font-size:9px;color:rgba(255,255,255,0.7);">pax</div>'
               +'</div>':'')
           +'</div>'
-          // Need badges
-          +'<div style="display:flex;gap:6px;margin-top:10px;">'
+          // Status badges
+          +'<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">'
             +(needH?'<span style="background:rgba(255,255,255,0.25);border:1px solid rgba(255,255,255,0.4);color:#fff;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;">🏨 Hotel</span>':'')
             +(needP?'<span style="background:rgba(255,255,255,0.25);border:1px solid rgba(255,255,255,0.4);color:#fff;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;">🚐 Pickup</span>':'')
+            +((la.hotelName)?'<span style="background:rgba(255,255,255,0.3);border:1px solid rgba(255,255,255,0.5);color:#fff;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;">✅ Assigned</span>':'')
             +(maxAdults?'<span style="background:rgba(255,255,255,0.15);color:rgba(255,255,255,0.85);border-radius:20px;padding:3px 10px;font-size:11px;">👥 '+maxAdults+' adults'+(maxKids?' + '+maxKids+' kids':'')+'</span>':'')
           +'</div>'
         +'</div>'
         // Card body
-        +'<div style="padding:14px 16px;">'
-          +guestBanner
-          +fields
-          +'<button onclick="sendLogisticsWA(\''+gid+'\')" style="width:100%;padding:13px;border-radius:12px;background:linear-gradient(90deg,#128C7E,#25D366);color:#fff;border:none;font-size:14px;font-weight:800;cursor:pointer;letter-spacing:0.3px;box-shadow:0 3px 8px rgba(37,211,102,0.3);">📲 Send Details via WhatsApp</button>'
-        +'</div>'
+        +(function(){
+            var td = g.travelDetails||{};
+            var travelConfirmed = !!(td.mode||td.vehicleNumber||td.arrivalTime);
+            var bookingSent = !!(la.bookingSentAt);
+            var isAssigned = !!(la.hotelName||la.carDriver||la.taxiNum);
+            var travelUrl = window.location.origin + (window.location.pathname||'/').replace(/\/$/, '') + '?travelRsvp=' + gid;
+            var travelStatusHtml = travelConfirmed
+              ? '<div style="background:#E8F5E9;border-radius:10px;padding:11px 14px;margin-bottom:12px;border:1.5px solid #A5D6A7;">'
+                  +'<div style="font-size:12px;font-weight:800;color:#1B5E20;margin-bottom:4px;">✅ TRAVEL DETAILS RECEIVED</div>'
+                  +(td.mode?'<div style="font-size:12px;color:#2E7D32;">Mode: <b>'+escHtml(td.mode)+'</b>'+(td.vehicleNumber?' · No: <b>'+escHtml(td.vehicleNumber)+'</b>':'')+'</div>':'')
+                  +(td.operator?'<div style="font-size:12px;color:#2E7D32;margin-top:2px;">'+(td.mode==='flight'?'✈️ Airline':'🏢 Operator')+': <b>'+escHtml(td.operator)+'</b></div>':'')
+                  +(td.pnr?'<div style="font-size:12px;color:#2E7D32;margin-top:2px;">🎫 PNR/Ticket: <b>'+escHtml(td.pnr)+'</b></div>':'')
+                  +(td.arrivalDate||td.arrivalTime?'<div style="font-size:12px;color:#2E7D32;margin-top:3px;">🛬 Arrival: <b>'+(td.arrivalDate?escHtml(td.arrivalDate):'')+(td.arrivalTime?' at '+escHtml(td.arrivalTime):'')+'</b></div>':'')
+                  +(td.departureDate||td.departureTime?'<div style="font-size:12px;color:#2E7D32;margin-top:2px;">🛫 Departure: <b>'+(td.departureDate?escHtml(td.departureDate):'')+(td.departureTime?' at '+escHtml(td.departureTime):'')+'</b></div>':'')
+                +'</div>'
+              : '<div style="background:#FFF8E1;border-radius:10px;padding:11px 14px;margin-bottom:12px;border:1.5px solid #FFE082;">'
+                  +'<div style="font-size:12px;font-weight:800;color:#F57F17;margin-bottom:4px;">⏳ TRAVEL DETAILS PENDING</div>'
+                  +'<div style="font-size:11px;color:#795548;margin-bottom:8px;">'+(bookingSent?'Booking sent — waiting for guest to fill flight/train/bus info.':'Fill in hotel & car details above, then send booking confirmation.')+'</div>'
+                  +'<div style="background:rgba(0,0,0,0.04);border-radius:7px;padding:7px 10px;margin-bottom:'+(bookingSent?'8':'0')+'px;">'
+                    +'<div style="font-size:9px;color:#888;font-weight:700;text-transform:uppercase;margin-bottom:3px;">📲 Guest Travel Update Link</div>'
+                    +'<div style="font-size:10px;color:#1565C0;word-break:break-all;font-family:monospace;">'+escHtml(travelUrl)+'</div>'
+                    +'<div style="font-size:9px;color:#888;margin-top:3px;">↑ This link is included in the WhatsApp booking message below</div>'
+                  +'</div>'
+                  +(bookingSent?'<button onclick="if(typeof sendTravelReminderWA===\'function\')sendTravelReminderWA(\''+gid+'\')" style="background:#FF6F00;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer;">🔔 Send Travel Reminder</button>':'')
+                +'</div>';
+            var waBtn = isAssigned
+              ? '<button onclick="sendBookingConfirmWA(\''+gid+'\')" style="width:100%;padding:13px;border-radius:12px;background:linear-gradient(90deg,#25D366,#128C7E);color:#fff;border:none;font-size:14px;font-weight:800;cursor:pointer;letter-spacing:0.3px;box-shadow:0 3px 8px rgba(37,211,102,0.3);">📲 Send Booking Confirmation + Travel Link</button>'
+              : '<button onclick="sendLogisticsWA(\''+gid+'\')" style="width:100%;padding:13px;border-radius:12px;background:linear-gradient(90deg,#128C7E,#25D366);color:#fff;border:none;font-size:14px;font-weight:800;cursor:pointer;letter-spacing:0.3px;box-shadow:0 3px 8px rgba(37,211,102,0.25);">📲 Send Details via WhatsApp</button>';
+            return '<div style="padding:14px 16px;">'+guestBanner+fields+travelStatusHtml+waBtn+'</div>';
+          })()
         +'</div>';
     }).join('');
   }
@@ -19387,7 +19646,8 @@ window.renderRsvpTracker = function() {
     'rsvpSectionHeader':     'rsvpSecBody',
     'kankotriSectionHeader': 'kankotriSecBody',
     'vendorSectionHeader':   'vendorSecBody',
-    'epSectionHeader':       'epSecBody'
+    'epSectionHeader':       'epSecBody',
+    'transportSectionHeader':'transportSecBody'
   };
 
   // Desktop anchors per section body — ordered top-to-bottom as they appear on page
@@ -19398,6 +19658,7 @@ window.renderRsvpTracker = function() {
     'cateringSecBody':   ['cateringSectionHeader','cateringSecBody'],
     'vendorSecBody':     ['vendorSectionHeader','vendorSecBody'],
     'kankotriSecBody':   ['kankotriSectionHeader','kankotriSecBody'],
+    'transportSecBody':  ['transportSectionHeader','transportSecBody'],
     'timelineSecBody':   ['timelineSectionHeader','timelineSecBody'],
     'reminderSecBody':   ['reminderSectionHeader','reminderSecBody'],
     'notesSecBody':      ['notesSectionHeader','notesSecBody'],
@@ -19416,7 +19677,8 @@ window.renderRsvpTracker = function() {
     'mobVTimeline':      ['mobVTimeline'],
     'mobVReminder':      ['mobVReminder'],
     'mobVNotes':         ['mobVNotes'],
-    'mobVEventplanner':  ['mobVEventplanner']
+    'mobVEventplanner':  ['mobVEventplanner'],
+    'mobVTransport':     ['mobVTransport']
   };
 
   function activeScroller() {
