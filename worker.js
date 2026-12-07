@@ -822,7 +822,7 @@ export default {
     if (path === '/travel-rsvp' && request.method === 'POST') {
       let body;
       try { const text = await request.text(); body = JSON.parse(text); } catch { return jsonResp({ error: 'Invalid JSON' }, 400); }
-      const { guestId, guestName, mode, vehicleNumber, arrivalDate, arrivalTime, departureDate, departureTime, terminal, platform, operator, pnr, depVehicleNo, depTerminal, notes } = body;
+      const { guestId, guestName, mode, vehicleNumber, arrivalDate, arrivalTime, departureDate, departureTime, terminal, platform, operator, pnr, depPnr, depVehicleNo, depTerminal, notes } = body;
       if (!guestId) return jsonResp({ error: 'Missing guestId' }, 400);
       const entry = {
         guestId,
@@ -831,6 +831,7 @@ export default {
         vehicleNumber: vehicleNumber || '',      // arrival flight no / train no / bus no
         operator: operator || '',               // airline / train name
         pnr: pnr || '',                         // PNR / ticket number
+        depPnr: depPnr || '',                   // departure PNR / ticket number
         arrivalDate: arrivalDate || '',
         arrivalTime: arrivalTime || '',
         departureDate: departureDate || '',
