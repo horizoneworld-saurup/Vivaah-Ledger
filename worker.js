@@ -817,6 +817,72 @@ export default {
       return jsonResp({ updates });
     }
 
+    // POST /travel-rsvp — guest submits travel details after hotel/transport booking confirmed
+    // Stores: mode (flight/train/bus/car), number, arrivalDate, arrivalTime, departureDate, departureTime, terminal, notes
+    if (path === '/travel-rsvp' && request.method === 'POST') {
+      let body;
+      try { const text = await request.text(); body = JSON.parse(text); } catch { return jsonResp({ error: 'Invalid JSON' }, 400); }
+      const { guestId, guestName, mode, vehicleNumber, arrivalDate, arrivalTime, departureDate, departureTime, terminal, platform, notes } = body;
+      if (!guestId) return jsonResp({ error: 'Missing guestId' }, 400);
+      const entry = {
+        guestId,
+        guestName: guestName || '',
+        mode: mode || '',                       // flight / train / bus / car / other
+        vehicleNumber: vehicleNumber || '',      // flight no / train no / bus no
+        arrivalDate: arrivalDate || '',
+        arrivalTime: arrivalTime || '',
+        departureDate: departureDate || '',
+        departureTime: departureTime || '',
+        terminal: terminal || '',               // terminal / platform
+        platform: platform || '',
+        notes: notes || '',
+        submittedAt: Date.now()
+      };
+      // Write individual key
+      await env.VIVAAH_KV.put(`travel-rsvp:${guestId}`, JSON.stringify(entry), { expirationTtl: 365 * 24 * 3600 });
+      // Update aggregated key — single read then write
+      const aggRaw = await env.VIVAAH_KV.get('all-travel-rsvps');
+      const agg = aggRaw ? JSON.parse(aggRaw) : {};
+      agg[guestId] = entry;
+      await env.VIVAAH_KV.put('all-travel-rsvps', JSON.stringify(agg), { expirationTtl: 365 * 24 * 3600 });
+      return jsonResp({ success: true });
+    }
+
+    // GET /get-travel-rsvp — guest fetches their own saved travel details to pre-fill form
+    if (path === '/get-travel-rsvp' && request.method === 'GET') {
+      const guestId = url.searchParams.get('guestId') || '';
+      if (!guestId) return jsonResp({ data: null });
+      const raw = await env.VIVAAH_KV.get(`travel-rsvp:${guestId}`);
+      return jsonResp({ data: raw ? JSON.parse(raw) : null });
+    }
+
+    // GET /get-travel-rsvps — admin fetches all travel detail submissions
+    if (path === '/get-travel-rsvps' && request.method === 'GET') {
+      const aggRaw = await env.VIVAAH_KV.get('all-travel-rsvps');
+      if (aggRaw) return jsonResp({ rsvps: Object.values(JSON.parse(aggRaw)) });
+      return jsonResp({ rsvps: [] });
+    }
+
+    // POST /save-booking-sent — admin marks that booking WhatsApp was sent to a guest
+    if (path === '/save-booking-sent' && request.method === 'POST') {
+      let body;
+      try { body = await request.json(); } catch { return jsonResp({ error: 'Invalid JSON' }, 400); }
+      const { guestId, sentAt } = body;
+      if (!guestId) return jsonResp({ error: 'Missing guestId' }, 400);
+      const aggRaw = await env.VIVAAH_KV.get('all-booking-sent');
+      const agg = aggRaw ? JSON.parse(aggRaw) : {};
+      agg[guestId] = { guestId, sentAt: sentAt || Date.now() };
+      await env.VIVAAH_KV.put('all-booking-sent', JSON.stringify(agg), { expirationTtl: 365 * 24 * 3600 });
+      return jsonResp({ success: true });
+    }
+
+    // GET /get-booking-sent — admin fetches which guests have had booking WA sent
+    if (path === '/get-booking-sent' && request.method === 'GET') {
+      const aggRaw = await env.VIVAAH_KV.get('all-booking-sent');
+      if (aggRaw) return jsonResp({ sent: JSON.parse(aggRaw) });
+      return jsonResp({ sent: {} });
+    }
+
     return jsonResp({ error: 'Not found' }, 404);
   },
 
