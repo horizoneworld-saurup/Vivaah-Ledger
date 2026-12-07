@@ -5230,15 +5230,30 @@ function sendBookingConfirmWA(guestId) {
     if (la.driverPhone) msg += '• Driver contact: ' + la.driverPhone + '\n';
   }
 
-  var hasPickup = pk.type==='host' && pk.date;
-  var hasDrop = dp.type==='host' && dp.date;
+  // Also read from travelDetails (filled by guest via travel link, or pre-filled by admin)
+  var td = g.travelDetails || {};
+  // Also check logisticsAssign for pickup/drop info (set by admin in transport form)
+  var laPickup = la.pickupTime || '';
+  var laDrop = la.dropInfo || '';
+  var hasPickup = (pk.type==='host' && pk.date) || laPickup;
+  var hasDrop = (dp.type==='host' && dp.date) || laDrop;
   if (hasPickup) {
     var pkFrom = pk.from==='airport'?'Airport':pk.from==='railway'?'Railway Station':pk.from==='bus'?'Bus Stand':pk.from||'';
-    msg += '\n🛬 *Pickup:* ' + (pk.date||'') + ' at ' + (pk.time||'') + (pkFrom?' from '+pkFrom:'') + '\n';
+    // Use logisticsAssign.pickupTime if available (admin-set), else build from funcRsvp
+    var pkStr = laPickup || ((pk.date||'') + (pk.time?' at '+pk.time:'') + (pkFrom?' from '+pkFrom:''));
+    msg += '\n🛬 *Pickup:* ' + pkStr + '\n';
+    if (td.mode && td.vehicleNumber) msg += '   ' + (td.mode==='flight'?'✈️ Flight':td.mode==='train'?'🚂 Train':td.mode==='bus'?'🚌 Bus':'🚗') + ': ' + td.vehicleNumber + (td.operator?' ('+td.operator+')':'') + '\n';
+    if (td.pnr) msg += '   🎫 PNR: ' + td.pnr + '\n';
+    if (td.arrivalDate) msg += '   📅 Arrival: ' + td.arrivalDate + (td.arrivalTime?' at '+td.arrivalTime:'') + '\n';
   }
   if (hasDrop) {
     var dpTo = dp.to==='airport'?'Airport':dp.to==='railway'?'Railway Station':dp.to==='bus'?'Bus Stand':dp.to||'';
-    msg += '🛫 *Drop:* ' + (dp.date||'') + ' at ' + (dp.time||'') + (dpTo?' to '+dpTo:'') + '\n';
+    // Use logisticsAssign.dropInfo if available (admin-set), else build from funcRsvp
+    var dpStr = laDrop || ((dp.date||'') + (dp.time?' at '+dp.time:'') + (dpTo?' to '+dpTo:''));
+    msg += '🛫 *Drop:* ' + dpStr + '\n';
+    if (td.depVehicleNo) msg += '   ' + (td.mode==='flight'?'✈️ Flight':td.mode==='train'?'🚂 Train':td.mode==='bus'?'🚌 Bus':'🚗') + ': ' + td.depVehicleNo + '\n';
+    if (td.pnr) msg += '   🎫 PNR: ' + td.pnr + '\n';
+    if (td.departureDate) msg += '   📅 Departure: ' + td.departureDate + (td.departureTime?' at '+td.departureTime:'') + '\n';
   }
 
   msg += '\n━━━━━━━━━━━━━━━━━━━━\n'
