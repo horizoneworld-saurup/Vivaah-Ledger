@@ -5326,14 +5326,39 @@ function renderFuncRsvpDashboard() {
         var guestBanner = needP ? (travelShared2
           ? '<div style="background:#E8F5E9;border:1px solid #A5D6A7;border-radius:7px;padding:8px 10px;margin-bottom:10px;font-size:11px;color:#2E7D32;line-height:1.6;"><b>📋 Guest submitted:</b> '+guestInfo.join(' &nbsp;·&nbsp; ')+'</div>'
           : '<div style="background:#FFF8E1;border:1px solid #FFE082;border-radius:7px;padding:7px 10px;margin-bottom:10px;font-size:11px;color:#795548;">⏳ Guest hasn\'t shared travel details yet — they can update via their RSVP link</div>') : '';
+        // ── Confirmed booking summary banner ──
+        var td2 = g.travelDetails || {};
+        var hasAssigned = !!(la.hotelName || la.carDriver || la.taxiNum);
+        var hasTravelDetails = !!(td2.mode || td2.vehicleNumber);
+        var confirmedBanner = '';
+        if (hasAssigned) {
+          var confLines = [];
+          if (la.hotelName) confLines.push('<span style="background:#E8F5E9;border-radius:5px;padding:2px 8px;margin:2px;display:inline-block;">🏨 <b>'+escHtml(la.hotelName)+'</b>'+(la.roomNum?' · Room <b>'+escHtml(la.roomNum)+'</b>':'')+'</span>');
+          if (la.carDriver) confLines.push('<span style="background:#E3F2FD;border-radius:5px;padding:2px 8px;margin:2px;display:inline-block;">🚗 <b>'+escHtml(la.carDriver)+'</b>'+(la.taxiNum?' · <b>'+escHtml(la.taxiNum)+'</b>':'')+'</span>');
+          else if (la.taxiNum) confLines.push('<span style="background:#E3F2FD;border-radius:5px;padding:2px 8px;margin:2px;display:inline-block;">🚗 Vehicle: <b>'+escHtml(la.taxiNum)+'</b></span>');
+          if (la.driverPhone) confLines.push('<span style="background:#FFF3E0;border-radius:5px;padding:2px 8px;margin:2px;display:inline-block;">📞 <b>'+escHtml(la.driverPhone)+'</b></span>');
+          if (la.pickupTime||pickupVal2) confLines.push('<span style="background:#F3E5F5;border-radius:5px;padding:2px 8px;margin:2px;display:inline-block;">🛬 '+escHtml(la.pickupTime||pickupVal2)+'</span>');
+          if (la.dropInfo||dropVal2) confLines.push('<span style="background:#FCE4EC;border-radius:5px;padding:2px 8px;margin:2px;display:inline-block;">🛫 '+escHtml(la.dropInfo||dropVal2)+'</span>');
+          confirmedBanner = '<div style="background:#F1F8F1;border:1.5px solid #81C784;border-radius:8px;padding:8px 10px;margin-bottom:10px;">'
+            +'<div style="font-size:10px;font-weight:800;color:#2E7D32;margin-bottom:5px;">✅ CONFIRMED BOOKING</div>'
+            +'<div style="display:flex;flex-wrap:wrap;gap:3px;line-height:1.8;font-size:12px;">'+confLines.join('')+'</div>'
+            +(hasTravelDetails?'<div style="margin-top:6px;font-size:11px;color:#1565C0;font-weight:700;">✈️ Travel details received: '+(td2.mode==='flight'?'Flight':td2.mode==='train'?'Train':td2.mode==='bus'?'Bus':'Vehicle')+' '+escHtml(td2.vehicleNumber||'')+(td2.arrivalDate?' · Arr '+td2.arrivalDate+(td2.arrivalTime?' '+td2.arrivalTime:''):'')+'</div>':'<div style="margin-top:5px;font-size:11px;color:#E65100;">⏳ Travel details not yet received from guest</div>')
+            +'</div>';
+        }
+        // WA button — use sendBookingConfirmWA if assigned, else sendLogisticsWA
+        var waBtn = hasAssigned
+          ? '<button onclick="sendBookingConfirmWA(\''+g.id+'\')" style="padding:7px 14px;border-radius:8px;background:#25D366;color:#fff;border:none;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">📲 Send Booking + Link</button>'
+          : '<button onclick="sendLogisticsWA(\''+g.id+'\')" style="padding:7px 14px;border-radius:8px;background:#128C7E;color:#fff;border:none;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">📲 Send Details</button>';
+
         return '<div style="background:#fff;border:1px solid #E0E0E0;border-radius:10px;padding:12px;margin-bottom:10px;">'
           +'<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">'
           +'<div>'
           +'<div style="font-size:14px;font-weight:700;">'+escHtml(g.name||'')+'</div>'
           +'<div style="font-size:11px;color:#888;">'+(fr.arrivalDate?'Arrival: '+fr.arrivalDate+' &bull; ':'')+[needH?'🏨 Hotel':'',needP?'🚐 Pickup':''].filter(Boolean).join(', ')+'</div>'
           +'</div>'
-          +'<button onclick="sendLogisticsWA(\''+g.id+'\')" style="padding:7px 14px;border-radius:8px;background:#25D366;color:#fff;border:none;font-size:12px;font-weight:700;cursor:pointer;">📲 Send Details</button>'
+          +waBtn
           +'</div>'
+          +confirmedBanner
           +guestBanner
           +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
           +(needH?'<div><label style="font-size:10px;color:#555;display:block;margin-bottom:3px;">🏨 Hotel name</label><input type="text" placeholder="e.g. Marriott" value="'+escHtml(la.hotelName||'')+'" onchange="setGuestLogisticsField(\''+g.id+'\',\'hotelName\',this.value)" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid #ddd;font-size:12px;"></div>':'<div></div>')
