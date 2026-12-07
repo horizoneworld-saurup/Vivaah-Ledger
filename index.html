@@ -5454,6 +5454,7 @@ window._refreshTransport = function() {
 
 // ── TRAVEL DETAILS RSVP PORTAL — opened via ?travelRsvp=GUESTID ──
 function showTravelRsvpPortal(guestId) {
+  var WORKER = 'https://vivaah-auth.rms-d21.workers.dev';
   // Fetch guest data and pre-fill
   var g = (guests||[]).find(function(x){return x.id===guestId;});
   var gName = g ? (g.name||'Guest') : 'Guest';
@@ -5517,6 +5518,12 @@ function showTravelRsvpPortal(guestId) {
     + '<div style="font-size:12px;font-weight:700;color:#1A3A8A;margin-bottom:4px;">🛫 DEPARTURE</div>'
     + '<label>Departure Date</label><input type="date" id="trDepDate">'
     + '<label>Departure Time</label><input type="time" id="trDepTime">'
+    + '<div id="trDepVehicleWrap">'
+    + '<label id="trDepVehicleLabel">Return Flight / Train No <span style="font-weight:400;color:#aaa;">(optional)</span></label>'
+    + '<input type="text" id="trDepVehicleNo" placeholder="e.g. 6E-205 / 12010">'
+    + '<label id="trDepTermLabel">Departure Terminal / Platform <span style="font-weight:400;color:#aaa;">(optional)</span></label>'
+    + '<input type="text" id="trDepTerminal" placeholder="e.g. T1 / Platform 2">'
+    + '</div>'
     + '</div>'
 
     + '<label>Any Notes for us</label>'
@@ -5544,6 +5551,8 @@ function showTravelRsvpPortal(guestId) {
         if (t.arrivalTime) document.getElementById('trArrTime').value = t.arrivalTime;
         if (t.departureDate) document.getElementById('trDepDate').value = t.departureDate;
         if (t.departureTime) document.getElementById('trDepTime').value = t.departureTime;
+        if (t.depVehicleNo) { var dv = document.getElementById('trDepVehicleNo'); if(dv) dv.value = t.depVehicleNo; }
+        if (t.depTerminal) { var dt2 = document.getElementById('trDepTerminal'); if(dt2) dt2.value = t.depTerminal; }
         if (t.terminal) document.getElementById('trTerminal').value = t.terminal;
         if (t.notes) document.getElementById('trNotes').value = t.notes;
       }).catch(function(){});
@@ -5563,12 +5572,15 @@ function trModeChange() {
 }
 
 function submitTravelRsvp(guestId) {
+  var WORKER = 'https://vivaah-auth.rms-d21.workers.dev';
   var mode = (document.getElementById('trMode')||{}).value||'';
   var vehicleNumber = ((document.getElementById('trVehicleNo')||{}).value||'').trim();
   var arrivalDate = ((document.getElementById('trArrDate')||{}).value||'').trim();
   var arrivalTime = ((document.getElementById('trArrTime')||{}).value||'').trim();
   var departureDate = ((document.getElementById('trDepDate')||{}).value||'').trim();
   var departureTime = ((document.getElementById('trDepTime')||{}).value||'').trim();
+  var depVehicleNo = ((document.getElementById('trDepVehicleNo')||{}).value||'').trim();
+  var depTerminal = ((document.getElementById('trDepTerminal')||{}).value||'').trim();
   var terminal = ((document.getElementById('trTerminal')||{}).value||'').trim();
   var operator = ((document.getElementById('trOperator')||{}).value||'').trim();
   var pnr = ((document.getElementById('trPnr')||{}).value||'').trim();
@@ -5580,7 +5592,7 @@ function submitTravelRsvp(guestId) {
   var g = (guests||[]).find(function(x){return x.id===guestId;});
   var gName = g ? (g.name||'') : '';
 
-  var payload = { guestId, guestName: gName, mode, vehicleNumber, operator, pnr, arrivalDate, arrivalTime, departureDate, departureTime, terminal, notes };
+  var payload = { guestId: guestId, guestName: gName, mode: mode, vehicleNumber: vehicleNumber, operator: operator, pnr: pnr, arrivalDate: arrivalDate, arrivalTime: arrivalTime, departureDate: departureDate, departureTime: departureTime, depVehicleNo: depVehicleNo, depTerminal: depTerminal, terminal: terminal, notes: notes };
   var payloadStr = JSON.stringify(payload);
   var endpoint = WORKER + '/travel-rsvp';
 
@@ -5610,6 +5622,8 @@ function submitTravelRsvp(guestId) {
         + (pnr ? '<div>🎫 PNR / Ticket: <b>' + pnr + '</b></div>' : '')
         + (arrivalDate ? '<div>🛬 Arrival: <b>' + arrivalDate + '</b>' + (arrivalTime?' at '+arrivalTime:'') + '</div>' : '')
         + (departureDate ? '<div>🛫 Departure: <b>' + departureDate + '</b>' + (departureTime?' at '+departureTime:'') + '</div>' : '')
+        + (depVehicleNo ? '<div>' + modeIcon + ' Return No: <b>' + depVehicleNo + '</b></div>' : '')
+        + (depTerminal ? '<div>🏢 Dep Terminal: <b>' + depTerminal + '</b></div>' : '')
       + '</div>'
       + '<p style="color:#1a7a1a;font-size:14px;margin-top:20px;font-weight:600;">We look forward to celebrating with you! 💕</p>'
       + '</div>';
@@ -6211,15 +6225,28 @@ function tyBulkOpen(group) {
     if (status) status.textContent = 'No WhatsApp numbers found for this group.';
     return;
   }
-  if (status) status.textContent = 'Opening ' + links.length + ' WhatsApp chats — allow pop-ups if prompted…';
+  // Queue-based: show one send button at a time — works on Safari (synchronous click handler)
+  window._tyQueue = links;
+  window._tyQueueIdx = 0;
+  _tyShowNextInQueue();
+}
 
-  // Open each link with a 650 ms gap so the browser does not block them
-  links.forEach(function(l, i){
-    setTimeout(function(){ window.open(l.url, '_blank'); }, i * 650);
-  });
-  setTimeout(function(){
-    if (status) status.textContent = '✅ Opened ' + links.length + ' chats. Send each message and come back for the next.';
-  }, links.length * 650 + 600);
+function _tyShowNextInQueue() {
+  var status = document.getElementById('tyBulkStatus');
+  var q = window._tyQueue || [];
+  var idx = window._tyQueueIdx || 0;
+  if (idx >= q.length) {
+    if (status) status.innerHTML = '<div style="color:#1a7a1a;font-weight:700;padding:8px 0;">✅ All ' + q.length + ' messages sent!</div>';
+    return;
+  }
+  var l = q[idx];
+  var name = (l.name || ('Guest ' + (idx + 1)));
+  if (status) status.innerHTML = '<div style="margin-top:8px;">'
+    + '<div style="font-size:11px;color:#555;margin-bottom:6px;">(' + (idx+1) + ' of ' + q.length + ') Ready to send to <b>' + name + '</b></div>'
+    + '<a href="' + l.url + '" target="_blank" '
+    + 'onclick="setTimeout(function(){window._tyQueueIdx++;_tyShowNextInQueue();},800)" '
+    + 'style="display:inline-block;padding:10px 22px;border-radius:10px;background:#25D366;color:#fff;font-size:14px;font-weight:700;text-decoration:none;">📲 Send to ' + name + '</a>'
+    + '</div>';
 }
 
 function copyThankYouNote(btn) {
@@ -18845,13 +18872,14 @@ function renderRsvpTracker(skipKvPoll) {
       {label:'Maybe', val:maybe, bg:'#FFFDE7', color:'#856404', icon:'🤔'},
       {label:'No Reply', val:noReply, bg:'#FFF3E0', color:'#E65100', icon:'⏳'},
     ];
-    statsRow.innerHTML = tiles.map(function(t){
-      return '<div style="flex:1;min-width:100px;background:'+t.bg+';border-radius:10px;padding:14px 10px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.08);">'
-        +'<div style="font-size:22px;">'+t.icon+'</div>'
-        +'<div style="font-size:22px;font-weight:800;color:'+t.color+';">'+t.val+'</div>'
-        +'<div style="font-size:11px;color:#555;margin-top:2px;">'+t.label+'</div>'
+    statsRow.innerHTML = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;">'
+      + tiles.map(function(t){
+      return '<div style="background:'+t.bg+';border-radius:8px;padding:8px 5px;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,0.07);">'
+        +'<div style="font-size:16px;line-height:1.2;">'+t.icon+'</div>'
+        +'<div style="font-size:17px;font-weight:800;color:'+t.color+';line-height:1.2;">'+t.val+'</div>'
+        +'<div style="font-size:10px;color:#555;margin-top:1px;line-height:1.3;">'+t.label+'</div>'
         +'</div>';
-    }).join('');
+    }).join('') + '</div>';
   }
 
   renderRsvpList();
