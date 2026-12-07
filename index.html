@@ -4996,7 +4996,7 @@ function renderFuncRsvpDashboard() {
       var f = g.funcRsvp.functions[ev];
       if (f && f.attending) {
         totals[ev].adults += Number(f.adults||0);
-        totals[ev].kids += Number(f.kids||0) + Number(f.kids12||0);
+        totals[ev].kids += Number(f.kids6!=null?f.kids6:f.kids||0) + Number(f.kids12||0);
         totals[ev].families++;
       }
     });
@@ -6243,9 +6243,8 @@ function _tyShowNextInQueue() {
   var name = (l.name || ('Guest ' + (idx + 1)));
   if (status) status.innerHTML = '<div style="margin-top:8px;">'
     + '<div style="font-size:11px;color:#555;margin-bottom:6px;">(' + (idx+1) + ' of ' + q.length + ') Ready to send to <b>' + name + '</b></div>'
-    + '<a href="' + l.url + '" target="_blank" '
-    + 'onclick="setTimeout(function(){window._tyQueueIdx++;_tyShowNextInQueue();},800)" '
-    + 'style="display:inline-block;padding:10px 22px;border-radius:10px;background:#25D366;color:#fff;font-size:14px;font-weight:700;text-decoration:none;">📲 Send to ' + name + '</a>'
+    + '<button onclick="window.location.href=\'' + l.url.replace(/'/g,"\\'") + '\';setTimeout(function(){window._tyQueueIdx++;_tyShowNextInQueue();},1200);" '
+    + 'style="display:inline-block;padding:10px 22px;border-radius:10px;background:#25D366;color:#fff;font-size:14px;font-weight:700;border:none;cursor:pointer;">📲 Send to ' + name + '</button>'
     + '</div>';
 }
 
@@ -6286,7 +6285,7 @@ function renderPrefnRsvpStandalone() {
     var fr = g.funcRsvp.functions || {};
     EVENTS.forEach(function(ev){
       var e = fr[ev];
-      if (e && e.attending) { totals[ev].adults += (e.adults||0); totals[ev].kids += ((e.kids6||0)+(e.kids12||0)+(e.kids||0)); }
+      if (e && e.attending) { totals[ev].adults += (e.adults||0); totals[ev].kids += ((e.kids6!=null?e.kids6:e.kids)||0)+(e.kids12||0); }
     });
   });
   var html = '<div style="padding:0;">';
@@ -6326,7 +6325,7 @@ function renderPrefnRsvpStandalone() {
       var e = funcs[ev];
       if (!e || !e.attending) { html += '<td style="padding:8px 6px;text-align:center;color:#ccc;">—</td>'; }
       else {
-        var adults = e.adults||0; var kids = (e.kids6||0)+(e.kids12||0)+(e.kids||0);
+        var adults = e.adults||0; var kids = ((e.kids6!=null?e.kids6:e.kids)||0)+(e.kids12||0);
         html += '<td style="padding:8px 6px;text-align:center;font-weight:700;color:#2E7D32;">' + adults + (kids>0?'+'+kids+'k':'') + '</td>';
       }
     });
@@ -9975,7 +9974,7 @@ function syncCateringFromRsvp() {
       if (!f || !f.attending) return;
       if (!rsvpEvents[ev]) rsvpEvents[ev] = {adults:0, kids:0, families:0};
       rsvpEvents[ev].adults += Number(f.adults||0);
-      rsvpEvents[ev].kids += Number(f.kids||0) + Number(f.kids12||0);
+      rsvpEvents[ev].kids += Number(f.kids6!=null?f.kids6:f.kids||0) + Number(f.kids12||0);
       rsvpEvents[ev].families++;
     });
   });
