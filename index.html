@@ -9530,7 +9530,13 @@ function compressGuests(guestArr){
       g.kankWASent?1:0,
       g.waSent?1:0,
       g.tyOverride||'',
-      g.tySent?1:0
+      g.tySent?1:0,
+      // [26] logistics/RSVP data — stored as JSON strings to fit compressed format
+      g.logisticsAssign ? JSON.stringify(g.logisticsAssign) : '',
+      g.funcRsvp ? JSON.stringify(g.funcRsvp) : '',
+      g.travelDetails ? JSON.stringify(g.travelDetails) : '',
+      g.needsHotel ? 1 : 0,
+      g.needsPickup ? 1 : 0
     ];
   });
 }
@@ -9544,7 +9550,11 @@ function expandGuests(compressed){
         events[WEDDING_EVENTS[i]] = {adults:e[0]||0, kids:e[1]||0, ladies:e[2]||0, writer:e[3]||0};
       }
     });
-    return {
+    var logisticsAssign = null, funcRsvp = null, travelDetails = null;
+    try { if(arr[26]) logisticsAssign = JSON.parse(arr[26]); } catch(e){}
+    try { if(arr[27]) funcRsvp = JSON.parse(arr[27]); } catch(e){}
+    try { if(arr[28]) travelDetails = JSON.parse(arr[28]); } catch(e){}
+    var rec = {
       id, name, phone, side, events,
       city:city||'', state:state||'', country:country||'',
       needsAccommodation:!!needsAccom, rooms:rooms||0, beds:beds||0,
@@ -9553,8 +9563,13 @@ function expandGuests(compressed){
       confirmedAdults:Number(arr[16])||0, confirmedKids:Number(arr[17])||0,
       callStatus:arr[18]||'', waCustomMsg:'',
       invitationSent:!!arr[20], stdSent:!!arr[21], kankWASent:!!arr[22], waSent:!!arr[23],
-      tyOverride:arr[24]||'', tySent:!!arr[25]
+      tyOverride:arr[24]||'', tySent:!!arr[25],
+      needsHotel:!!arr[29], needsPickup:!!arr[30]
     };
+    if(logisticsAssign) rec.logisticsAssign = logisticsAssign;
+    if(funcRsvp) rec.funcRsvp = funcRsvp;
+    if(travelDetails) rec.travelDetails = travelDetails;
+    return rec;
   });
 }
 
@@ -9718,8 +9733,17 @@ async function onSignedIn(){
             invTier: loc.invTier || cg.invTier || '',
             invCards: loc.invCards || cg.invCards || 0,
             kankotriTier: loc.kankotriTier || cg.kankotriTier || '',
-            kankotriSent: loc.kankotriSent || cg.kankotriSent || false
-          });
+            kankotriSent: loc.kankotriSent || cg.kankotriSent || false,
+            // Preserve local logistics/RSVP data — hotel, driver, food prefs etc.
+            needsHotel: loc.needsHotel || cg.needsHotel || false,
+            needsPickup: loc.needsPickup || cg.needsPickup || false
+          }, loc.logisticsAssign || cg.logisticsAssign
+            ? {logisticsAssign: loc.logisticsAssign || cg.logisticsAssign} : {},
+             loc.funcRsvp || cg.funcRsvp
+            ? {funcRsvp: loc.funcRsvp || cg.funcRsvp} : {},
+             loc.travelDetails || cg.travelDetails
+            ? {travelDetails: loc.travelDetails || cg.travelDetails} : {}
+          );
         });
       })();
       // Restore eventPlanner from cloud
@@ -12174,6 +12198,9 @@ document.getElementById('printPanelCloseBtn').onclick=()=>{
 
 function printPageSection(mode,eventFilter){
   document.getElementById('printPanelOverlay').classList.remove('show');
+
+  // Helper: format currency amounts
+  function fmtAmt(n){ n=Number(n)||0; return '₹'+n.toLocaleString('en-IN'); }
 
   // Build a combined overlay with all sections instead of printing the main page directly
   var couple=(branding&&branding.coupleName)?branding.coupleName:'the Wedding';
@@ -17737,7 +17764,7 @@ function renderDesktopCateringFoodPref() {
     rsvpBadge.style.display = '';
   }
   var foodByEv = {};
-  ALL_EVS.forEach(function(ev){ foodByEv[ev]={Veg:0,Jain:0,'Non-veg':0,total:0}; });
+  ALL_EVS.forEach(function(ev){ foodByEv[ev]={aVeg:0,aJain:0,aNonveg:0,kVeg:0,kJain:0,kNonveg:0,adults:0,kids:0}; });
   guestsWithRsvp.forEach(function(g){
     var fr = g.funcRsvp;
     ALL_EVS.forEach(function(ev){
@@ -17745,37 +17772,104 @@ function renderDesktopCateringFoodPref() {
       if (!f || !f.attending) return;
       var fp = f.foodPref || fr.foodPref || '';
       var adults = Number(f.adults||0);
-      if (fp && foodByEv[ev][fp] !== undefined) { foodByEv[ev][fp] += adults; foodByEv[ev].total += adults; }
-      else if (adults > 0) { foodByEv[ev].total += adults; }
+      var kids = Number(f.kids||0) || (Number(f.kids6||0) + Number(f.kids12||0));
+      foodByEv[ev].adults += adults;
+      foodByEv[ev].kids += kids;
+      if (fp === 'Veg')     { foodByEv[ev].aVeg += adults; foodByEv[ev].kVeg += kids; }
+      else if (fp === 'Jain')    { foodByEv[ev].aJain += adults; foodByEv[ev].kJain += kids; }
+      else if (fp === 'Non-veg') { foodByEv[ev].aNonveg += adults; foodByEv[ev].kNonveg += kids; }
     });
   });
-  var foodEvs = ALL_EVS.filter(function(ev){ return foodByEv[ev].total > 0; });
+  var foodEvs = ALL_EVS.filter(function(ev){ return foodByEv[ev].adults + foodByEv[ev].kids > 0; });
   var html = '';
   if (foodEvs.length > 0) {
     html = '<div style="background:#fff;border-radius:14px;border:1px solid #E8F5E9;margin-bottom:20px;overflow:hidden;">'
       +'<div style="background:linear-gradient(135deg,#1B5E20,#2E7D32);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">'
         +'<div>'
           +'<div style="font-size:16px;font-weight:800;color:#fff;">🍽️ Food Preference by Function</div>'
-          +'<div style="font-size:12px;color:rgba(255,255,255,0.75);margin-top:3px;">From guest RSVP submissions — send to caterer for menu planning</div>'
+          +'<div style="font-size:12px;color:rgba(255,255,255,0.75);margin-top:3px;">From guest RSVP submissions — adults &amp; kids shown separately</div>'
         +'</div>'
         +'<button onclick="exportCateringFoodExcel()" style="background:rgba(255,255,255,0.2);border:1.5px solid rgba(255,255,255,0.4);color:#fff;padding:7px 16px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">📊 Download Caterer Excel</button>'
       +'</div>'
-      +'<div style="padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;">'
+      +'<div style="padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;">'
       +foodEvs.map(function(ev){
-        var fd = foodByEv[ev]; var veg=fd.Veg, jain=fd.Jain, nonveg=fd['Non-veg'], tot=fd.total; var notSet=tot-veg-jain-nonveg;
+        var fd = foodByEv[ev];
+        var totAdults = fd.adults, totKids = fd.kids;
+        var aNotSet = totAdults - fd.aVeg - fd.aJain - fd.aNonveg;
+        var kNotSet = totKids - fd.kVeg - fd.kJain - fd.kNonveg;
+        function col(val, color){ return '<div style="font-size:20px;font-weight:800;color:'+color+';">'+val+'</div>'; }
+        var colHdr = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr'+(aNotSet>0||kNotSet>0?' 1fr':'')+';background:#E8F5E9;gap:1px;">'
+          +'<div style="background:#f8f8f8;padding:6px 4px;text-align:center;font-size:9px;color:#555;font-weight:700;">🥗 VEG</div>'
+          +'<div style="background:#f8f8f8;padding:6px 4px;text-align:center;font-size:9px;color:#555;font-weight:700;">🥬 JAIN</div>'
+          +'<div style="background:#f8f8f8;padding:6px 4px;text-align:center;font-size:9px;color:#555;font-weight:700;">🍖 NON-VEG</div>'
+          +(aNotSet>0||kNotSet>0?'<div style="background:#f8f8f8;padding:6px 4px;text-align:center;font-size:9px;color:#555;font-weight:700;">⏳ NOT SET</div>':'')
+        +'</div>';
+        var adultRow = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr'+(aNotSet>0||kNotSet>0?' 1fr':'')+';background:#E8F5E9;gap:1px;">'
+          +'<div style="background:#fff;padding:8px 4px;text-align:center;"><div style="font-size:9px;color:#888;margin-bottom:2px;">👨 Adults</div>'+col(fd.aVeg,'#2E7D32')+'</div>'
+          +'<div style="background:#fff;padding:8px 4px;text-align:center;"><div style="font-size:9px;color:#888;margin-bottom:2px;">👨 Adults</div>'+col(fd.aJain,'#1B5E20')+'</div>'
+          +'<div style="background:#fff;padding:8px 4px;text-align:center;"><div style="font-size:9px;color:#888;margin-bottom:2px;">👨 Adults</div>'+col(fd.aNonveg,'#BF360C')+'</div>'
+          +(aNotSet>0||kNotSet>0?'<div style="background:#FFFDE7;padding:8px 4px;text-align:center;"><div style="font-size:9px;color:#888;margin-bottom:2px;">👨 Adults</div>'+col(aNotSet,'#F9A825')+'</div>':'')
+        +'</div>';
+        var kidsRow = totKids > 0
+          ? '<div style="display:grid;grid-template-columns:1fr 1fr 1fr'+(aNotSet>0||kNotSet>0?' 1fr':'')+';background:#E8F5E9;gap:1px;border-top:2px dashed #C8E6C9;">'
+            +'<div style="background:#F1F8E9;padding:8px 4px;text-align:center;"><div style="font-size:9px;color:#888;margin-bottom:2px;">🧒 Kids</div>'+col(fd.kVeg,'#2E7D32')+'</div>'
+            +'<div style="background:#F1F8E9;padding:8px 4px;text-align:center;"><div style="font-size:9px;color:#888;margin-bottom:2px;">🧒 Kids</div>'+col(fd.kJain,'#1B5E20')+'</div>'
+            +'<div style="background:#F1F8E9;padding:8px 4px;text-align:center;"><div style="font-size:9px;color:#888;margin-bottom:2px;">🧒 Kids</div>'+col(fd.kNonveg,'#BF360C')+'</div>'
+            +(aNotSet>0||kNotSet>0?'<div style="background:#FFFDE7;padding:8px 4px;text-align:center;"><div style="font-size:9px;color:#888;margin-bottom:2px;">🧒 Kids</div>'+col(kNotSet,'#F9A825')+'</div>':'')
+          +'</div>' : '';
         return '<div style="border:1.5px solid #E8F5E9;border-radius:10px;overflow:hidden;">'
           +'<div style="background:linear-gradient(135deg,#2E7D32,#388E3C);padding:9px 14px;display:flex;align-items:center;justify-content:space-between;">'
             +'<div style="font-size:14px;font-weight:700;color:#fff;">'+(EV_EMOJI[ev]||'📅')+' '+ev+'</div>'
-            +'<div style="font-size:11px;color:rgba(255,255,255,0.8);background:rgba(0,0,0,0.2);border-radius:10px;padding:2px 8px;">'+tot+' guests</div>'
+            +'<div style="font-size:11px;color:rgba(255,255,255,0.8);background:rgba(0,0,0,0.2);border-radius:10px;padding:2px 8px;">👨 '+totAdults+(totKids>0?' &nbsp;🧒 '+totKids:'')+'</div>'
           +'</div>'
-          +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr'+(notSet>0?' 1fr':'')+';background:#E8F5E9;gap:1px;">'
-            +'<div style="background:#fff;padding:10px 6px;text-align:center;"><div style="font-size:9px;color:#888;font-weight:700;text-transform:uppercase;">🥗 Veg</div><div style="font-size:24px;font-weight:800;color:#2E7D32;">'+veg+'</div></div>'
-            +'<div style="background:#fff;padding:10px 6px;text-align:center;"><div style="font-size:9px;color:#888;font-weight:700;text-transform:uppercase;">🥬 Jain</div><div style="font-size:24px;font-weight:800;color:#1B5E20;">'+jain+'</div></div>'
-            +'<div style="background:#fff;padding:10px 6px;text-align:center;"><div style="font-size:9px;color:#888;font-weight:700;text-transform:uppercase;">🍖 Non-Veg</div><div style="font-size:24px;font-weight:800;color:#BF360C;">'+nonveg+'</div></div>'
-            +(notSet>0?'<div style="background:#FFFDE7;padding:10px 6px;text-align:center;"><div style="font-size:9px;color:#888;font-weight:700;text-transform:uppercase;">⏳ Not Set</div><div style="font-size:24px;font-weight:800;color:#F9A825;">'+notSet+'</div></div>':'')
-          +'</div>'
+          + colHdr + adultRow + kidsRow
         +'</div>';
       }).join('')+'</div></div>';
+
+    // --- Guest-wise RSVP detail table ---
+    var fpColor = {'Veg':'#2E7D32','Jain':'#1B5E20','Non-veg':'#BF360C'};
+    var fpBg    = {'Veg':'#E8F5E9','Jain':'#F1F8E9','Non-veg':'#FFEBEE'};
+    var guestRows = guestsWithRsvp.map(function(g){
+      var fr = g.funcRsvp;
+      var fnCells = ALL_EVS.map(function(ev){
+        var f = fr.functions && fr.functions[ev];
+        if (!f || !f.attending) return '<td style="padding:5px 8px;text-align:center;font-size:11px;color:#ccc;">—</td>';
+        var fp = f.foodPref || fr.foodPref || '';
+        var adults = Number(f.adults||0);
+        var kids = Number(f.kids||0)||(Number(f.kids6||0)+Number(f.kids12||0));
+        var bg = fpBg[fp]||'#fff';
+        var col = fpColor[fp]||'#333';
+        var txt = fp ? fp.replace('Non-veg','NV') : '?';
+        return '<td style="padding:5px 8px;text-align:center;background:'+bg+';font-size:11px;font-weight:700;color:'+col+';">'
+          +txt+'<br><span style="font-weight:400;color:#555;font-size:10px;">'+adults+'A'+(kids>0?' '+kids+'K':'')+'</span></td>';
+      }).join('');
+      var subDate = fr.submittedAt ? new Date(fr.submittedAt).toLocaleDateString('en-IN',{day:'numeric',month:'short'}) : '—';
+      return '<tr>'
+        +'<td style="padding:6px 10px;font-size:12px;font-weight:600;white-space:nowrap;">'+escHtml(g.name||'—')+'</td>'
+        +'<td style="padding:6px 8px;font-size:11px;color:#666;white-space:nowrap;">'+escHtml(g.phone||'—')+'</td>'
+        +fnCells
+        +'<td style="padding:6px 8px;font-size:10px;color:#999;white-space:nowrap;">'+subDate+'</td>'
+      +'</tr>';
+    }).join('');
+    var thStyle = 'padding:6px 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.03em;text-align:center;background:#1B5E20;color:#fff;';
+    html += '<div style="background:#fff;border-radius:14px;border:1px solid #E8F5E9;margin-bottom:20px;overflow:hidden;">'
+      +'<div style="background:linear-gradient(135deg,#1B5E20,#2E7D32);padding:12px 20px;">'
+        +'<div style="font-size:14px;font-weight:800;color:#fff;">👥 Guest RSVP Detail — '+guestsWithRsvp.length+' responded</div>'
+        +'<div style="font-size:11px;color:rgba(255,255,255,0.7);margin-top:2px;">Food pref per function · A=Adults K=Kids · NV=Non-Veg</div>'
+      +'</div>'
+      +'<div style="overflow-x:auto;">'
+        +'<table style="width:100%;border-collapse:collapse;font-size:12px;">'
+          +'<thead><tr>'
+            +'<th style="'+thStyle+';text-align:left;min-width:120px;">Guest</th>'
+            +'<th style="'+thStyle+';min-width:90px;">Phone</th>'
+            +ALL_EVS.map(function(ev){ return '<th style="'+thStyle+';min-width:70px;">'+(EV_EMOJI[ev]||'')+'<br>'+ev.replace('Ganesh-Grahshanti','Ganesh').replace('Reception','Recep.')+'</th>'; }).join('')
+            +'<th style="'+thStyle+';min-width:60px;">Submitted</th>'
+          +'</tr></thead>'
+          +'<tbody>'+guestRows+'</tbody>'
+        +'</table>'
+      +'</div>'
+    +'</div>';
+
   } else if (guestsWithRsvp.length === 0) {
     html = '<div style="background:#FFF3E0;border-radius:14px;padding:20px;text-align:center;margin-bottom:20px;border:1px solid #FFE0B2;">'
       +'<div style="font-size:28px;margin-bottom:6px;">⏳</div>'
