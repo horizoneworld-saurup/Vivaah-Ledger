@@ -2448,6 +2448,7 @@ saasInit();
         <p>Add each function, its expected headcount and plate rate — the total auto-rolls up below.</p>
       </div>
       <button class="btn btn-ghost" id="btnAddFunction">+ Add function</button>
+      <button class="btn btn-ghost" onclick="syncCateringFromRsvp()" style="background:#E3F2FD;border-color:#1565C0;color:#1565C0;" title="Auto-add missing functions from RSVP data">📲 Sync from RSVP</button>
     </div>
     <div class="function-grid" id="functionGrid"></div>
     <div class="fn-summary">
@@ -2707,88 +2708,6 @@ saasInit();
       <div id="funcRsvpDebug" style="display:none;margin:8px 0 0;padding:10px 14px;background:#FFF3E0;border:1px solid #FFB300;border-radius:8px;font-size:11px;font-family:monospace;white-space:pre-wrap;max-height:160px;overflow-y:auto;color:#333;"></div>
     </div>
 
-    <!-- ── Thank-You Note Generator ── -->
-    <div style="margin:0 18px 28px;border-top:2px solid #C8E6C9;padding-top:18px;">
-
-      <!-- Header -->
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-        <div>
-          <div style="font-size:15px;font-weight:800;color:#1B5E20;">💌 Thank-You Note Generator</div>
-          <div style="font-size:11px;color:#777;margin-top:2px;">Personalised messages · Attended All · Partial · Couldn't come · Individual or Bulk WhatsApp send</div>
-        </div>
-        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
-          <div style="display:flex;align-items:center;gap:4px;background:#F1F8E9;border:1px solid #A5D6A7;border-radius:20px;padding:3px 4px;">
-            <button id="tyAddrFull" onclick="tySetAddrMode('full')" style="padding:4px 10px;border-radius:16px;border:none;background:transparent;color:#1B5E20;font-size:11px;font-weight:700;cursor:pointer;">Full Name</button>
-            <button id="tyAddrSurname" onclick="tySetAddrMode('surname')" style="padding:4px 10px;border-radius:16px;border:none;background:#1B5E20;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">Surname Family</button>
-          </div>
-          <button onclick="generateThankYouNotes()" style="padding:7px 16px;border-radius:8px;border:1px solid #1B5E20;background:#E8F5E9;color:#1B5E20;font-size:12px;cursor:pointer;font-weight:700;">✨ Generate Notes</button>
-        </div>
-      </div>
-
-      <!-- Mode toggle — shown after generate is clicked -->
-      <div id="tyModeBar" style="display:none;margin-bottom:14px;">
-
-        <!-- Individual / Bulk / Send50 toggle -->
-        <div style="display:flex;gap:0;border:1.5px solid #1B5E20;border-radius:8px;overflow:hidden;width:fit-content;margin-bottom:12px;">
-          <button id="tyModeIndBtn" onclick="tySetMode('individual')"
-            style="padding:7px 18px;border:none;background:#1B5E20;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">
-            👤 Individual
-          </button>
-          <button id="tyModeBulkBtn" onclick="tySetMode('bulk')"
-            style="padding:7px 18px;border:none;background:#fff;color:#1B5E20;font-size:12px;font-weight:700;cursor:pointer;border-left:1.5px solid #1B5E20;">
-            📢 Send to All
-          </button>
-          <button id="tyMode50Btn" onclick="tySetMode('send50')"
-            style="padding:7px 18px;border:none;background:#fff;color:#E65100;font-size:12px;font-weight:700;cursor:pointer;border-left:1.5px solid #1B5E20;">
-            📦 Send 50
-          </button>
-        </div>
-        <!-- Sent progress bar -->
-        <div id="tySentProgress" style="display:none;background:#E8F5E9;border:1px solid #A5D6A7;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#1B5E20;font-weight:700;"></div>
-
-        <!-- Bulk action bar — only visible in bulk/send50 mode -->
-        <div id="tyBulkBar" style="display:none;background:#E8F5E9;border:1.5px solid #A5D6A7;border-radius:10px;padding:12px 14px;margin-bottom:12px;">
-          <!-- Bulk Send section -->
-          <div id="tyBulkSection">
-            <div style="font-size:13px;font-weight:700;color:#1B5E20;margin-bottom:6px;">📢 Bulk Send</div>
-            <div style="font-size:11px;color:#555;margin-bottom:10px;">Select which group to send to, then open each WhatsApp link one by one — or use "Open All" to queue them together.</div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button onclick="tyBulkOpen('all')"    style="padding:7px 14px;border-radius:8px;border:1px solid #1B5E20;background:#1B5E20;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">📲 Open All WA</button>
-              <button onclick="tyBulkOpen('all-attended')"  style="padding:7px 14px;border-radius:8px;border:1px solid #1B5E20;background:#fff;color:#1B5E20;font-size:12px;font-weight:700;cursor:pointer;">🎉 Attended Only</button>
-              <button onclick="tyBulkOpen('none')"   style="padding:7px 14px;border-radius:8px;border:1px solid #555;background:#fff;color:#555;font-size:12px;font-weight:700;cursor:pointer;">🙏 Couldn't Come</button>
-            </div>
-          </div>
-          <!-- Send 50 section -->
-          <div id="ty50Section" style="display:none;">
-            <div style="font-size:13px;font-weight:700;color:#E65100;margin-bottom:6px;">📦 Send 50 — Batch Slots</div>
-            <div style="font-size:11px;color:#555;margin-bottom:10px;">We've split all unsent guests into batches of 50. Click a slot to load that batch, send WhatsApp to each — they're automatically marked ✅ done. Wait 15–30 min between batches to avoid WhatsApp blocks.</div>
-            <div id="ty50SlotBar" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"></div>
-            <div id="ty50SlotInfo" style="font-size:11px;color:#E65100;font-weight:700;"></div>
-          </div>
-          <div id="tyBulkStatus" style="margin-top:8px;font-size:11px;color:#555;"></div>
-        </div>
-
-        <!-- Search box -->
-        <div style="margin-bottom:8px;">
-          <input type="text" id="tySearchInput" placeholder="🔍 Search guest name..." oninput="_tySearchGuests(this.value)" style="width:100%;box-sizing:border-box;padding:8px 14px;border-radius:20px;border:1.5px solid #ccc;font-size:13px;outline:none;color:#333;background:#f9f9f9;" onfocus="this.style.borderColor='#1B5E20'" onblur="this.style.borderColor='#ccc'">
-        </div>
-        <!-- Filter pills -->
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="ty-filter-btn" data-f="show-all" onclick="_tyFilterGuests('show-all')" style="padding:5px 12px;border-radius:20px;border:1.5px solid #1B5E20;background:#1B5E20;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">👥 All</button>
-          <button class="ty-filter-btn" data-f="all"      onclick="_tyFilterGuests('all')"      style="padding:5px 12px;border-radius:20px;border:1.5px solid #1B5E20;background:#fff;color:#1B5E20;font-size:11px;font-weight:700;cursor:pointer;">🎉 Attended All</button>
-          <button class="ty-filter-btn" data-f="some"     onclick="_tyFilterGuests('some')"     style="padding:5px 12px;border-radius:20px;border:1.5px solid #E65100;background:#fff;color:#E65100;font-size:11px;font-weight:700;cursor:pointer;">✨ Partial</button>
-          <button class="ty-filter-btn" data-f="missed"   onclick="_tyFilterGuests('missed')"   style="padding:5px 12px;border-radius:20px;border:1.5px solid #B71C1C;background:#fff;color:#B71C1C;font-size:11px;font-weight:700;cursor:pointer;">💔 Missed You</button>
-          <button class="ty-filter-btn" data-f="none"     onclick="_tyFilterGuests('none')"     style="padding:5px 12px;border-radius:20px;border:1.5px solid #555;background:#fff;color:#555;font-size:11px;font-weight:700;cursor:pointer;">🙏 Couldn't Come</button>
-          <button class="ty-filter-btn" data-f="unsent"   onclick="_tyFilterGuests('unsent')"   style="padding:5px 12px;border-radius:20px;border:1.5px solid #1565C0;background:#fff;color:#1565C0;font-size:11px;font-weight:700;cursor:pointer;">📤 Unsent</button>
-          <button class="ty-filter-btn" data-f="sent"     onclick="_tyFilterGuests('sent')"     style="padding:5px 12px;border-radius:20px;border:1.5px solid #2E7D32;background:#fff;color:#2E7D32;font-size:11px;font-weight:700;cursor:pointer;">✅ Sent</button>
-        </div>
-      </div>
-
-      <div id="thankYouNotesList" style="min-height:40px;">
-        <div style="padding:12px;color:#aaa;font-size:13px;text-align:center;">Click "✨ Generate Notes" after all celebrations to create personalised thank-you messages for every guest.</div>
-      </div>
-    </div>
-
   </div><!-- end rsvpSecBody -->
 
   <!-- ══ TRANSPORT & HOTEL SECTION ══ -->
@@ -2812,6 +2731,89 @@ saasInit();
   <div class="sec-body collapsed" id="transportSecBody">
     <div id="desktopTransportContent" style="padding:14px 18px 20px;">
       <div style="text-align:center;padding:32px;color:#aaa;font-size:13px;">Click to expand Transport section…</div>
+    </div>
+  </div>
+
+  <!-- ══ THANK-YOU NOTE GENERATOR SECTION ══ -->
+  <div class="sec-header sec-collapsed" id="thankYouSectionHeader" style="background:linear-gradient(135deg,#1B5E20,#2E7D32);margin-top:28px;border-radius:12px 12px 0 0;">
+    <div class="sec-header-left">
+      <div class="sec-header-icon">💌</div>
+      <div>
+        <div class="sec-header-title" style="color:#C8E6C9;">Thank-You Note Generator</div>
+        <div class="sec-header-sub" style="color:rgba(255,255,255,0.75);">Personalised heartfelt messages · Attended All · Partial · Missed · Send 50 batch</div>
+        <div class="sec-header-badges">
+          <span class="sec-badge" style="background:rgba(255,255,255,0.15);">✅ Sent: <span id="tyHeaderSent">0</span></span>
+          <span class="sec-badge" style="background:rgba(255,255,255,0.15);">📤 Pending: <span id="tyHeaderPending">0</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="sec-body collapsed" id="thankYouSecBody" style="background:#F1F8E9;">
+    <div style="padding:20px 20px 28px;">
+
+      <!-- Header row -->
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+        <div>
+          <div style="font-size:15px;font-weight:800;color:#1B5E20;">💌 Thank-You Note Generator</div>
+          <div style="font-size:11px;color:#777;margin-top:2px;">Personalised messages · Attended All · Partial · Couldn't come · Individual or Bulk WhatsApp send</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <div style="display:flex;align-items:center;gap:4px;background:#fff;border:1px solid #A5D6A7;border-radius:20px;padding:3px 4px;">
+            <button id="tyAddrFull" onclick="tySetAddrMode('full')" style="padding:4px 10px;border-radius:16px;border:none;background:transparent;color:#1B5E20;font-size:11px;font-weight:700;cursor:pointer;">Full Name</button>
+            <button id="tyAddrSurname" onclick="tySetAddrMode('surname')" style="padding:4px 10px;border-radius:16px;border:none;background:#1B5E20;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">Surname Family</button>
+          </div>
+          <button onclick="generateThankYouNotes()" style="padding:7px 16px;border-radius:8px;border:1px solid #1B5E20;background:#1B5E20;color:#fff;font-size:12px;cursor:pointer;font-weight:700;">✨ Generate Notes</button>
+        </div>
+      </div>
+
+      <!-- Mode toggle — shown after generate is clicked -->
+      <div id="tyModeBar" style="display:none;margin-bottom:14px;">
+        <!-- Individual / Bulk / Send50 toggle -->
+        <div style="display:flex;gap:0;border:1.5px solid #1B5E20;border-radius:8px;overflow:hidden;width:fit-content;margin-bottom:12px;">
+          <button id="tyModeIndBtn" onclick="tySetMode('individual')" style="padding:7px 18px;border:none;background:#1B5E20;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">👤 Individual</button>
+          <button id="tyModeBulkBtn" onclick="tySetMode('bulk')" style="padding:7px 18px;border:none;background:#fff;color:#1B5E20;font-size:12px;font-weight:700;cursor:pointer;border-left:1.5px solid #1B5E20;">📢 Send to All</button>
+          <button id="tyMode50Btn" onclick="tySetMode('send50')" style="padding:7px 18px;border:none;background:#fff;color:#E65100;font-size:12px;font-weight:700;cursor:pointer;border-left:1.5px solid #1B5E20;">📦 Send 50</button>
+        </div>
+        <!-- Sent progress bar -->
+        <div id="tySentProgress" style="display:none;background:#E8F5E9;border:1px solid #A5D6A7;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#1B5E20;font-weight:700;"></div>
+        <!-- Bulk action bar -->
+        <div id="tyBulkBar" style="display:none;background:#fff;border:1.5px solid #A5D6A7;border-radius:10px;padding:12px 14px;margin-bottom:12px;">
+          <div id="tyBulkSection">
+            <div style="font-size:13px;font-weight:700;color:#1B5E20;margin-bottom:6px;">📢 Bulk Send</div>
+            <div style="font-size:11px;color:#555;margin-bottom:10px;">Select which group to send to, then open each WhatsApp link one by one — or use "Open All" to queue them together.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button onclick="tyBulkOpen('all')" style="padding:7px 14px;border-radius:8px;border:1px solid #1B5E20;background:#1B5E20;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">📲 Open All WA</button>
+              <button onclick="tyBulkOpen('all-attended')" style="padding:7px 14px;border-radius:8px;border:1px solid #1B5E20;background:#fff;color:#1B5E20;font-size:12px;font-weight:700;cursor:pointer;">🎉 Attended Only</button>
+              <button onclick="tyBulkOpen('none')" style="padding:7px 14px;border-radius:8px;border:1px solid #555;background:#fff;color:#555;font-size:12px;font-weight:700;cursor:pointer;">🙏 Couldn't Come</button>
+            </div>
+          </div>
+          <div id="ty50Section" style="display:none;">
+            <div style="font-size:13px;font-weight:700;color:#E65100;margin-bottom:6px;">📦 Send 50 — Batch Slots</div>
+            <div style="font-size:11px;color:#555;margin-bottom:10px;">Guests split into batches of 50. Click a slot to load that batch, then send WhatsApp to each. Wait 15–30 min between batches to avoid WhatsApp blocks.</div>
+            <div id="ty50SlotBar" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"></div>
+            <div id="ty50SlotInfo" style="font-size:11px;color:#E65100;font-weight:700;"></div>
+          </div>
+          <div id="tyBulkStatus" style="margin-top:8px;font-size:11px;color:#555;"></div>
+        </div>
+        <!-- Search box -->
+        <div style="margin-bottom:8px;">
+          <input type="text" id="tySearchInput" placeholder="🔍 Search guest name..." oninput="_tySearchGuests(this.value)" style="width:100%;box-sizing:border-box;padding:8px 14px;border-radius:20px;border:1.5px solid #ccc;font-size:13px;outline:none;color:#333;background:#fff;" onfocus="this.style.borderColor='#1B5E20'" onblur="this.style.borderColor='#ccc'">
+        </div>
+        <!-- Filter pills -->
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="ty-filter-btn" data-f="show-all" onclick="_tyFilterGuests('show-all')" style="padding:5px 12px;border-radius:20px;border:1.5px solid #1B5E20;background:#1B5E20;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">👥 All</button>
+          <button class="ty-filter-btn" data-f="all"      onclick="_tyFilterGuests('all')"      style="padding:5px 12px;border-radius:20px;border:1.5px solid #1B5E20;background:#fff;color:#1B5E20;font-size:11px;font-weight:700;cursor:pointer;">🎉 Attended All</button>
+          <button class="ty-filter-btn" data-f="some"     onclick="_tyFilterGuests('some')"     style="padding:5px 12px;border-radius:20px;border:1.5px solid #E65100;background:#fff;color:#E65100;font-size:11px;font-weight:700;cursor:pointer;">✨ Partial</button>
+          <button class="ty-filter-btn" data-f="missed"   onclick="_tyFilterGuests('missed')"   style="padding:5px 12px;border-radius:20px;border:1.5px solid #B71C1C;background:#fff;color:#B71C1C;font-size:11px;font-weight:700;cursor:pointer;">💔 Missed You</button>
+          <button class="ty-filter-btn" data-f="none"     onclick="_tyFilterGuests('none')"     style="padding:5px 12px;border-radius:20px;border:1.5px solid #555;background:#fff;color:#555;font-size:11px;font-weight:700;cursor:pointer;">🙏 Couldn't Come</button>
+          <button class="ty-filter-btn" data-f="unsent"   onclick="_tyFilterGuests('unsent')"   style="padding:5px 12px;border-radius:20px;border:1.5px solid #1565C0;background:#fff;color:#1565C0;font-size:11px;font-weight:700;cursor:pointer;">📤 Unsent</button>
+          <button class="ty-filter-btn" data-f="sent"     onclick="_tyFilterGuests('sent')"     style="padding:5px 12px;border-radius:20px;border:1.5px solid #2E7D32;background:#fff;color:#2E7D32;font-size:11px;font-weight:700;cursor:pointer;">✅ Sent</button>
+        </div>
+      </div>
+
+      <div id="thankYouNotesList" style="min-height:40px;">
+        <div style="padding:12px;color:#aaa;font-size:13px;text-align:center;">Click "✨ Generate Notes" after all celebrations to create personalised thank-you messages for every guest.</div>
+      </div>
     </div>
   </div>
 
@@ -4994,7 +4996,7 @@ function renderFuncRsvpDashboard() {
       var f = g.funcRsvp.functions[ev];
       if (f && f.attending) {
         totals[ev].adults += Number(f.adults||0);
-        totals[ev].kids += Number(f.kids||0);
+        totals[ev].kids += Number(f.kids||0) + Number(f.kids12||0);
         totals[ev].families++;
       }
     });
@@ -5047,7 +5049,7 @@ function renderFuncRsvpDashboard() {
           var f = fr.functions && fr.functions[ev];
           if (!f || !f.attending) return '<td style="text-align:center;color:#CCC;">—</td>';
           var nk = noKidsFunctions&&noKidsFunctions[ev];
-          return '<td style="text-align:center;font-size:11px;color:#1B5E20;font-weight:700;">'+f.adults+((!nk&&f.kids>0)?'+'+f.kids+'k':'')+'</td>';
+          var totalKidsDisp=Number(f.kids||0)+Number(f.kids12||0); return '<td style="text-align:center;font-size:11px;color:#1B5E20;font-weight:700;">'+f.adults+((!nk&&totalKidsDisp>0)?'+'+totalKidsDisp+'k':'')+'</td>';
         }).join('')
         +'<td style="text-align:center;font-size:11px;color:#555;">'+(fr.foodPref||'—')+'</td>'
         +'<td style="text-align:center;">'+(fr.needHotel?'🏨':'—')+'</td>'
@@ -5059,410 +5061,6 @@ function renderFuncRsvpDashboard() {
     html += '</tbody></table></div>';
   }
 
-  // ── Logistics Planning (Hotel Rooms + Cars) ──────────────────────────────
-  // Include both: guests who submitted via link (funcRsvp.needHotel) AND manually flagged by admin (g.needsHotel)
-  // Also include guests where stay.type==='host' or pickup.type==='host' even if needHotel/needPickup flag not set
-  var guestsNeedHotel = (guests||[]).filter(function(g){ var fr=g.funcRsvp||{}; return (fr.needHotel||(fr.stay&&fr.stay.type==='host')) || g.needsHotel; });
-  var guestsNeedPickup = (guests||[]).filter(function(g){ var fr=g.funcRsvp||{}; return (fr.needPickup||(fr.pickup&&fr.pickup.type==='host')) || g.needsPickup; });
-
-  if (guestsNeedHotel.length > 0 || guestsNeedPickup.length > 0) {
-    html += '<div style="margin-top:18px;border-top:1.5px solid #E0E0E0;padding-top:16px;">';
-    html += '<div style="font-size:14px;font-weight:800;color:#333;margin-bottom:4px;">🏨 Logistics Planner — Hotel & Transport</div>';
-    html += '<div style="font-size:11px;color:#777;margin-bottom:14px;">Auto-estimated from RSVP data · 2 adults/room · 6 passengers/car</div>';
-    html += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">';
-
-    if (guestsNeedHotel.length > 0) {
-      var totalAdultsH = guestsNeedHotel.reduce(function(sum,g){
-        var fr=g.funcRsvp||{}; var mx=0;
-        Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0));});
-        // Fallback to confirmedAdults if no per-function data
-        if(mx===0 && (fr.confirmedAdults||g.confirmedAdults)) mx=Number(fr.confirmedAdults||g.confirmedAdults||0);
-        return sum+mx;
-      }, 0);
-      var totalKidsH = guestsNeedHotel.reduce(function(sum,g){
-        var fr=g.funcRsvp||{}; var mx=0;
-        // f.kids is total kids, f.kids6 is kids under 6 (subset) — use f.kids only to avoid double-counting
-        Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.kids||0));});
-        if(mx===0 && fr.confirmedKids6) mx=Number(fr.confirmedKids6||0);
-        return sum+mx;
-      }, 0);
-      var estRooms = Math.ceil(totalAdultsH / 2) + (totalKidsH > 2 ? Math.ceil(totalKidsH / 3) : 0);
-      var arrivalDates = guestsNeedHotel.map(function(g){return g.funcRsvp.arrivalDate||'';}).filter(Boolean).sort();
-      var earliestArrival = arrivalDates.length ? arrivalDates[0] : '—';
-
-      html += '<div style="flex:1;min-width:220px;background:#EDE7F6;border-radius:10px;padding:14px;">'
-        +'<div style="font-size:13px;font-weight:800;color:#4A148C;margin-bottom:8px;">🏨 Hotel Rooms Needed</div>'
-        +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">'
-        +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:22px;font-weight:800;color:#6A1B9A;">'+guestsNeedHotel.length+'</div><div style="font-size:10px;color:#777;">families</div></div>'
-        +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:22px;font-weight:800;color:#6A1B9A;">~'+estRooms+'</div><div style="font-size:10px;color:#777;">rooms est.</div></div>'
-        +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:18px;font-weight:800;color:#6A1B9A;">'+totalAdultsH+'</div><div style="font-size:10px;color:#777;">adults</div></div>'
-        +'<div style="background:#fff;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:18px;font-weight:800;color:#6A1B9A;">'+totalKidsH+'</div><div style="font-size:10px;color:#777;">children</div></div>'
-        +'</div>'
-        +(earliestArrival!=='—'?'<div style="font-size:11px;color:#555;margin-bottom:6px;">📅 Earliest arrival: <b>'+earliestArrival+'</b></div>':'')
-        +'<div style="font-size:11px;color:#555;font-weight:600;margin-bottom:4px;">Guests requesting hotel:</div>'
-        +'<div style="font-size:11px;color:#555;max-height:100px;overflow-y:auto;">'
-        +guestsNeedHotel.map(function(g){
-          var fr = g.funcRsvp||{};
-          var ar = fr.arrivalDate ? ' (arr: '+fr.arrivalDate+')' : '';
-          var mx=0; Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0));});
-          return '<div>• '+escHtml(g.name||'')+(mx?' — '+mx+' adults':'')+(g.needsHotel&&!fr.needHotel?' <span style="color:#888;">(manual)</span>':'')+ar+'</div>';
-        }).join('')
-        +'</div>'
-        +'</div>';
-    }
-
-    if (guestsNeedPickup.length > 0) {
-      var totalPickupPax = guestsNeedPickup.reduce(function(sum,g){
-        var fr=g.funcRsvp||{}; var mx=0;
-        // Use per-function RSVP data if available (guest clicked WhatsApp link)
-        Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0));});
-        // Fallback: use g.events (guest list invitation counts) — max adults+kids across invited functions
-        if(mx===0 && g.events) {
-          Object.values(g.events).forEach(function(ev){
-            var evPax = Number(ev.adults||0)+Number(ev.kids||0)+Number(ev.ladies||0);
-            if(evPax>mx) mx=evPax;
-          });
-        }
-        // Last resort: confirmedAdults from call log
-        if(mx===0 && (fr.confirmedAdults||g.confirmedAdults)) mx=Number(fr.confirmedAdults||g.confirmedAdults||0);
-        return sum+mx;
-      }, 0);
-      var estCars = Math.ceil(totalPickupPax / 6);
-      var estVans = totalPickupPax > 18 ? Math.ceil(totalPickupPax / 10) : 0;
-
-      // ── Full Transport Report ─────────────────────────────────────────────
-      (function(){
-        // Helper: get pax count for a guest
-        function gPax(g){ var fr=g.funcRsvp||{}; var mx=0; Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0));}); if(mx===0&&g.events){Object.values(g.events).forEach(function(ev){var p=Number(ev.adults||0)+Number(ev.kids||0)+Number(ev.ladies||0);if(p>mx)mx=p;});} if(mx===0&&(g.funcRsvp&&g.funcRsvp.confirmedAdults||g.confirmedAdults))mx=Number((g.funcRsvp&&g.funcRsvp.confirmedAdults)||g.confirmedAdults||0); return mx||1; }
-        // Helper: format date nicely
-        function fmtDate(d){ if(!d)return ''; try{var dt=new Date(d+'T00:00:00'); return dt.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});}catch(e){return d;} }
-        // Helper: location label
-        function locLbl(from,other){ if(!from||from==='no')return ''; if(from==='airport')return '✈️ Airport'; if(from==='railway')return '🚂 Railway'; if(from==='bus')return '🚌 Bus Stand'; return other||from; }
-        function dropLbl(to,other){ if(!to||to==='no')return ''; if(to==='airport')return '✈️ Airport'; if(to==='railway')return '🚂 Railway'; if(to==='bus')return '🚌 Bus Stand'; return other||to; }
-        // Helper: is airport/railway (needs 6-seater for luggage)
-        function needsBig(loc){ return loc==='airport'||loc==='railway'||loc==='bus'; }
-
-        // Build pickup slots
-        var pickupSlots = {}; // key: date+time
-        var dropSlots = {};
-        guestsNeedPickup.forEach(function(g){
-          var fr=g.funcRsvp||{}; var pk=fr.pickup||{}; var dp=fr.drop||{};
-          var pax=gPax(g);
-          // Pickup
-          if(pk.type==='host'&&pk.date){
-            var key=pk.date+'|'+(pk.time||'00:00');
-            if(!pickupSlots[key]) pickupSlots[key]={date:pk.date,time:pk.time||'',from:pk.from||'',guests:[]};
-            pickupSlots[key].guests.push({g:g,pax:pax,flightNo:pk.flightNo||'',fr:fr});
-          } else if(fr.needPickup&&fr.arrivalDate){
-            var key2=fr.arrivalDate+'|00:00';
-            if(!pickupSlots[key2]) pickupSlots[key2]={date:fr.arrivalDate,time:'',from:'',guests:[]};
-            pickupSlots[key2].guests.push({g:g,pax:pax,flightNo:'',fr:fr});
-          } else if(g.needsPickup){
-            var key3='unscheduled|';
-            if(!pickupSlots[key3]) pickupSlots[key3]={date:'',time:'',from:'',guests:[]};
-            pickupSlots[key3].guests.push({g:g,pax:pax,flightNo:'',fr:fr});
-          }
-          // Drop
-          var dp2=fr.drop||{};
-          if(dp2.type==='host'&&dp2.date){
-            var dkey=dp2.date+'|'+(dp2.time||'00:00');
-            if(!dropSlots[dkey]) dropSlots[dkey]={date:dp2.date,time:dp2.time||'',to:dp2.to||'',guests:[]};
-            dropSlots[dkey].guests.push({g:g,pax:pax,fr:fr,drop:dp2});
-          }
-        });
-
-        // Sort slots by date+time
-        function sortedSlots(obj){ return Object.values(obj).sort(function(a,b){ var ka=(a.date||'9999')+'|'+(a.time||'99:99'); var kb=(b.date||'9999')+'|'+(b.time||'99:99'); return ka>kb?1:-1; }); }
-        var pSlots=sortedSlots(pickupSlots);
-        var dSlots=sortedSlots(dropSlots);
-
-        // Count totals
-        var totalAirportPax=0,totalLocalPax=0,totalDropAirportPax=0,totalDropLocalPax=0;
-        var totalAirportCars=0,totalLocalCars=0,totalDropAirportCars=0,totalDropLocalCars=0;
-        pSlots.forEach(function(sl){ var slPax=sl.guests.reduce(function(s,x){return s+x.pax;},0); if(needsBig(sl.from)){totalAirportPax+=slPax;totalAirportCars+=Math.ceil(slPax/6);}else{totalLocalPax+=slPax;totalLocalCars+=Math.ceil(slPax/4);} });
-        dSlots.forEach(function(sl){ var slPax=sl.guests.reduce(function(s,x){return s+x.pax;},0); if(needsBig(sl.to)){totalDropAirportPax+=slPax;totalDropAirportCars+=Math.ceil(slPax/6);}else{totalDropLocalPax+=slPax;totalDropLocalCars+=Math.ceil(slPax/4);} });
-        var totalCars6=totalAirportCars+totalDropAirportCars, totalCars4=totalLocalCars+totalDropLocalCars;
-
-        var uid='tr'+Date.now();
-
-        // Render slot cards
-        function slotCard(sl,isPickup){
-          var slPax=sl.guests.reduce(function(s,x){return s+x.pax;},0);
-          var loc=isPickup?sl.from:sl.to;
-          var big=needsBig(loc); var carCap=big?6:4;
-          var cars=Math.ceil(slPax/carCap);
-          var bgColor=big?'linear-gradient(135deg,#1565C0,#1976D2)':'linear-gradient(135deg,#2E7D32,#388E3C)';
-          var slotTitle=isPickup?(locLbl(sl.from,'')||'📍 Pickup'):(dropLbl(sl.to,'')||'📍 Drop');
-          var timeStr=sl.time?sl.time:'Time TBD';
-          var dateStr=sl.date?fmtDate(sl.date):'Date TBD';
-          var carLabel=big?'Innova/6-seater':'4-seater';
-          return '<div style="background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);margin-bottom:12px;">'
-            // Slot header
-            +'<div style="background:'+bgColor+';padding:12px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">'
-            +'<div>'
-            +'<div style="color:#fff;font-size:13px;font-weight:800;">'+slotTitle+'</div>'
-            +'<div style="color:rgba(255,255,255,0.85);font-size:11px;margin-top:2px;">📅 '+dateStr+' &nbsp;⏰ '+timeStr+'</div>'
-            +'</div>'
-            +'<div style="display:flex;gap:8px;align-items:center;">'
-            +'<div style="background:rgba(255,255,255,0.2);border-radius:8px;padding:5px 10px;text-align:center;">'
-            +'<div style="color:#fff;font-size:16px;font-weight:900;">'+slPax+'</div>'
-            +'<div style="color:rgba(255,255,255,0.8);font-size:9px;">PAX</div>'
-            +'</div>'
-            +'<div style="background:rgba(255,255,255,0.9);border-radius:8px;padding:5px 10px;text-align:center;">'
-            +'<div style="color:'+( big?'#1565C0':'#2E7D32' )+';font-size:16px;font-weight:900;">~'+cars+'</div>'
-            +'<div style="color:#555;font-size:9px;">'+carLabel+'</div>'
-            +'</div>'
-            +'</div>'
-            +'</div>'
-            // Guest list
-            +'<div style="padding:10px 14px;">'
-            +sl.guests.map(function(x){
-              var fr=x.fr||{}; var pk=fr.pickup||{}; var dp2=fr.drop||{}; var stay=fr.stay||{};
-              var statusOk=isPickup?(pk.date&&pk.type==='host'):(dp2.date&&dp2.type==='host');
-              var statusDot=statusOk?'🟢':'🟡';
-              var flightLine=x.flightNo?'<span style="background:#E3F2FD;color:#1565C0;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:700;">✈️ '+escHtml(x.flightNo)+'</span>':'';
-              var stayLine=(stay.type==='host'&&stay.checkin)?'<span style="background:#E8F5E9;color:#2E7D32;border-radius:4px;padding:1px 5px;font-size:10px;">🏨 '+stay.checkin+' → '+(stay.checkout||'?')+'</span>':'';
-              var la=x.g.logisticsAssign||{};
-              var assignedCar=la.carPlate||la.car||'';
-              var assignLine=assignedCar?'<span style="background:#FFF3E0;color:#E65100;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:700;">🚗 '+escHtml(assignedCar)+'</span>':'';
-              return '<div style="padding:8px 0;border-bottom:1px solid #f0f0f0;display:flex;align-items:flex-start;gap:8px;">'
-                +'<div style="font-size:14px;margin-top:1px;">'+statusDot+'</div>'
-                +'<div style="flex:1;min-width:0;">'
-                +'<div style="font-size:12px;font-weight:700;color:#222;">'+escHtml(x.g.name||'Guest')+'</div>'
-                +'<div style="font-size:11px;color:#555;margin-top:2px;">👥 '+x.pax+' pax'+(x.g.phone?' &nbsp;📞 '+escHtml(x.g.phone):'')+'</div>'
-                +(flightLine||stayLine||assignLine?'<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">'+flightLine+stayLine+assignLine+'</div>':'')
-                +'</div>'
-                +'</div>';
-            }).join('')
-            +'</div>'
-            +'</div>';
-        }
-
-        // Tab IDs
-        var tabPk=uid+'_pk', tabDp=uid+'_dp', tabSm=uid+'_sm';
-
-        // ── STATUS BOARD (injected, filled by renderLogisticsStatusBoard) ──
-        html += '<div style="margin-bottom:16px;">'
-          +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">'
-          +'<div style="font-size:13px;font-weight:800;color:#5C1A2B;">📊 Logistics Status Board</div>'
-          +'<div style="font-size:11px;color:#888;">Track hotel · car · travel details per guest</div>'
-          +'</div>'
-          +'<div id="logisticsStatusBoard" style="background:#fff;border-radius:12px;border:1px solid #e8d8e0;padding:12px;">'
-          +'<div style="text-align:center;color:#aaa;padding:16px;font-size:12px;">Loading status…</div>'
-          +'</div>'
-          +'</div>';
-
-        html += '<div class="transport-report-wrap" style="width:100%;margin-top:4px;">'
-          // Summary tiles row
-          +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:12px;">'
-          +'<div style="background:linear-gradient(135deg,#1565C0,#1976D2);border-radius:12px;padding:10px;text-align:center;">'
-          +'<div style="font-size:11px;color:rgba(255,255,255,0.8);font-weight:700;">PICKUP FAMILIES</div>'
-          +'<div style="font-size:24px;font-weight:900;color:#fff;">'+guestsNeedPickup.length+'</div>'
-          +'</div>'
-          +(totalAirportCars>0?'<div style="background:linear-gradient(135deg,#1565C0,#42A5F5);border-radius:12px;padding:10px;text-align:center;">'
-          +'<div style="font-size:11px;color:rgba(255,255,255,0.8);font-weight:700;">✈️ AIRPORT CARS</div>'
-          +'<div style="font-size:24px;font-weight:900;color:#fff;">~'+totalAirportCars+'</div>'
-          +'<div style="font-size:9px;color:rgba(255,255,255,0.7);">6-seater (Innova)</div>'
-          +'</div>':'')
-          +(totalLocalCars>0?'<div style="background:linear-gradient(135deg,#2E7D32,#43A047);border-radius:12px;padding:10px;text-align:center;">'
-          +'<div style="font-size:11px;color:rgba(255,255,255,0.8);font-weight:700;">🚗 LOCAL CARS</div>'
-          +'<div style="font-size:24px;font-weight:900;color:#fff;">~'+totalLocalCars+'</div>'
-          +'<div style="font-size:9px;color:rgba(255,255,255,0.7);">4-seater</div>'
-          +'</div>':'')
-          +(totalDropAirportCars>0?'<div style="background:linear-gradient(135deg,#6A1B9A,#8E24AA);border-radius:12px;padding:10px;text-align:center;">'
-          +'<div style="font-size:11px;color:rgba(255,255,255,0.8);font-weight:700;">✈️ DROP CARS</div>'
-          +'<div style="font-size:24px;font-weight:900;color:#fff;">~'+totalDropAirportCars+'</div>'
-          +'<div style="font-size:9px;color:rgba(255,255,255,0.7);">6-seater (Innova)</div>'
-          +'</div>':'')
-          +'</div>'
-          // Tabs
-          +'<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">'
-          +'<button onclick="(function(){[\''+tabPk+'\',\''+tabDp+'\',\''+tabSm+'\'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=\'none\';}); var t=document.getElementById(\''+tabPk+'\');if(t)t.style.display=\'block\'; [\''+tabPk+'btn\',\''+tabDp+'btn\',\''+tabSm+'btn\'].forEach(function(id){var el=document.getElementById(id);if(el){el.style.background=\'#e0e0e0\';el.style.color=\'#555\';}}); var ab=document.getElementById(\''+tabPk+'btn\');if(ab){ab.style.background=\'#1565C0\';ab.style.color=\'#fff\';}})()" id="'+tabPk+'btn" style="background:#1565C0;color:#fff;border:none;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;">🚐 Pickups ('+pSlots.length+')</button>'
-          +'<button onclick="(function(){[\''+tabPk+'\',\''+tabDp+'\',\''+tabSm+'\'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=\'none\';}); var t=document.getElementById(\''+tabDp+'\');if(t)t.style.display=\'block\'; [\''+tabPk+'btn\',\''+tabDp+'btn\',\''+tabSm+'btn\'].forEach(function(id){var el=document.getElementById(id);if(el){el.style.background=\'#e0e0e0\';el.style.color=\'#555\';}}); var ab=document.getElementById(\''+tabDp+'btn\');if(ab){ab.style.background=\'#6A1B9A\';ab.style.color=\'#fff\';}})()" id="'+tabDp+'btn" style="background:#e0e0e0;color:#555;border:none;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;">🏁 Drops ('+dSlots.length+')</button>'
-          +'<button onclick="(function(){[\''+tabPk+'\',\''+tabDp+'\',\''+tabSm+'\'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=\'none\';}); var t=document.getElementById(\''+tabSm+'\');if(t)t.style.display=\'block\'; [\''+tabPk+'btn\',\''+tabDp+'btn\',\''+tabSm+'btn\'].forEach(function(id){var el=document.getElementById(id);if(el){el.style.background=\'#e0e0e0\';el.style.color=\'#555\';}}); var ab=document.getElementById(\''+tabSm+'btn\');if(ab){ab.style.background=\'#E65100\';ab.style.color=\'#fff\';}})()" id="'+tabSm+'btn" style="background:#e0e0e0;color:#555;border:none;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;">📋 Summary</button>'
-          +'<div style="margin-left:auto;display:flex;gap:6px;">'
-          +'<button onclick="exportTransportExcel()" style="background:#217346;color:#fff;border:none;border-radius:20px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer;">📊 Excel</button>'
-          +'<button onclick="printTransportReport(\''+uid+'\')" style="background:#37474F;color:#fff;border:none;border-radius:20px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer;">🖨 Print</button>'
-          +'</div>'
-          +'</div>'
-          // Tab: Pickups
-          +'<div id="'+tabPk+'" style="display:block;">'
-          +(pSlots.length===0?'<div style="text-align:center;color:#888;padding:20px;font-size:13px;">No pickup requests yet</div>':pSlots.map(function(sl){return slotCard(sl,true);}).join(''))
-          +'</div>'
-          // Tab: Drops
-          +'<div id="'+tabDp+'" style="display:none;">'
-          +(dSlots.length===0?'<div style="text-align:center;color:#888;padding:20px;font-size:13px;">No drop requests yet</div>':dSlots.map(function(sl){return slotCard(sl,false);}).join(''))
-          +'</div>'
-          // Tab: Summary
-          +'<div id="'+tabSm+'" style="display:none;">'
-          +'<div style="background:linear-gradient(135deg,#E65100,#F57C00);border-radius:14px;padding:14px;color:#fff;margin-bottom:10px;">'
-          +'<div style="font-size:13px;font-weight:800;margin-bottom:10px;">📋 Final Transport Order for Vendor</div>'
-          +(totalAirportCars>0?'<div style="background:rgba(255,255,255,0.15);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12px;">✈️ <b>'+totalAirportCars+' × Innova / 6-seater</b> for airport pickups &amp; drops<br><span style="opacity:0.8;font-size:11px;">'+totalAirportPax+' pax pickup + '+totalDropAirportPax+' pax drop</span></div>':'')
-          +(totalLocalCars>0?'<div style="background:rgba(255,255,255,0.15);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12px;">🚗 <b>'+totalLocalCars+' × 4-seater</b> for local pickups &amp; drops<br><span style="opacity:0.8;font-size:11px;">'+totalLocalPax+' pax</span></div>':'')
-          +'<div style="font-size:11px;opacity:0.75;margin-top:6px;">Based on 6-seat for airport (luggage), 4-seat for local. Adjust if you prefer only Innovas.</div>'
-          +'</div>'
-          // Day-wise breakdown table
-          +'<div style="background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e0e0e0;">'
-          +'<div style="background:#37474F;color:#fff;padding:10px 14px;font-size:12px;font-weight:800;">📅 Day-wise Breakdown</div>'
-          +[].concat(
-            pSlots.map(function(sl){ var slPax=sl.guests.reduce(function(s,x){return s+x.pax;},0); var big=needsBig(sl.from); return {date:sl.date,time:sl.time,type:'🚐 Pickup',from:locLbl(sl.from,'')||'—',pax:slPax,cars:Math.ceil(slPax/(big?6:4)),carType:big?'Innova':'4-seat',color:big?'#1565C0':'#2E7D32',names:sl.guests.map(function(x){return x.g.name;}).join(', ')}; }),
-            dSlots.map(function(sl){ var slPax=sl.guests.reduce(function(s,x){return s+x.pax;},0); var big=needsBig(sl.to); return {date:sl.date,time:sl.time,type:'🏁 Drop',from:dropLbl(sl.to,'')||'—',pax:slPax,cars:Math.ceil(slPax/(big?6:4)),carType:big?'Innova':'4-seat',color:big?'#6A1B9A':'#2E7D32',names:sl.guests.map(function(x){return x.g.name;}).join(', ')}; })
-          ).sort(function(a,b){return ((a.date||'9999')+(a.time||'99:99'))>((b.date||'9999')+(b.time||'99:99'))?1:-1;}).map(function(row){
-            return '<div style="padding:10px 14px;border-bottom:1px solid #f0f0f0;">'
-              +'<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">'
-              +'<div>'
-              +'<span style="font-size:12px;font-weight:700;color:'+row.color+';">'+row.type+'</span>'
-              +'<span style="font-size:11px;color:#555;margin-left:8px;">'+fmtDate(row.date)+(row.time?' · '+row.time:'')+'</span>'
-              +'</div>'
-              +'<div style="display:flex;gap:6px;align-items:center;">'
-              +'<span style="background:#f5f5f5;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;">'+row.pax+' pax</span>'
-              +'<span style="background:'+row.color+';color:#fff;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;">~'+row.cars+' '+row.carType+'</span>'
-              +'</div>'
-              +'</div>'
-              +'<div style="font-size:11px;color:#777;margin-top:3px;">'+row.from+' &nbsp;·&nbsp; '+escHtml(row.names)+'</div>'
-              +'</div>';
-          }).join('')
-          +'</div>'
-          +'</div>'
-          +'</div>';
-      })();
-    }
-    html += '</div>'; // end logistics flex row
-
-    // Combined summary callout
-    var totalAdultsH2 = guestsNeedHotel.reduce(function(sum,g){
-      var fr=g.funcRsvp||{}; var mx=0;
-      Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0));});
-      if(mx===0 && (fr.confirmedAdults||g.confirmedAdults)) mx=Number(fr.confirmedAdults||g.confirmedAdults||0);
-      return sum+mx;
-    }, 0);
-    var totalKidsH2 = guestsNeedHotel.reduce(function(sum,g){
-      var fr=g.funcRsvp||{}; var mx=0;
-      Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.kids||0));});
-      if(mx===0 && fr.confirmedKids6) mx=Number(fr.confirmedKids6||0);
-      return sum+mx;
-    }, 0);
-    var estRooms2 = Math.ceil(totalAdultsH2 / 2) + (totalKidsH2 > 2 ? Math.ceil(totalKidsH2 / 3) : 0);
-    var totalPickupPax2 = guestsNeedPickup.reduce(function(sum,g){
-      var fr=g.funcRsvp||{}; var mx=0;
-      Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0));});
-      if(mx===0 && g.events) {
-        Object.values(g.events).forEach(function(ev){
-          var evPax=Number(ev.adults||0)+Number(ev.kids||0)+Number(ev.ladies||0);
-          if(evPax>mx) mx=evPax;
-        });
-      }
-      if(mx===0 && (fr.confirmedAdults||g.confirmedAdults)) mx=Number(fr.confirmedAdults||g.confirmedAdults||0);
-      return sum+mx;
-    }, 0);
-    var estCars2Airport = 0, estCars2Local = 0;
-    guestsNeedPickup.forEach(function(g){
-      var fr=g.funcRsvp||{}; var pk=fr.pickup||{}; var pax=0;
-      Object.values(fr.functions||{}).forEach(function(f){if(f.attending)pax=Math.max(pax,Number(f.adults||0)+Number(f.kids||0));});
-      if(pax===0&&g.events){Object.values(g.events).forEach(function(ev){var p=Number(ev.adults||0)+Number(ev.kids||0)+Number(ev.ladies||0);if(p>pax)pax=p;});}
-      if(pax===0)pax=Number((fr.confirmedAdults||g.confirmedAdults)||1);
-      var isAirport=(pk.from==='airport'||pk.from==='railway'||pk.from==='bus');
-      if(isAirport) estCars2Airport+=Math.ceil(pax/6); else estCars2Local+=Math.ceil(pax/4);
-    });
-
-    html += '<div style="background:#FFFDE7;border:1px solid #F9A825;border-radius:8px;padding:12px;font-size:12px;color:#333;line-height:1.7;">'
-      +'<b>📋 Summary for hotel & transport booking:</b><br>'
-      +(guestsNeedHotel.length>0?'• Hotel: Book approximately <b>'+estRooms2+' rooms</b> for '+guestsNeedHotel.length+' families ('+totalAdultsH2+' adults'+(totalKidsH2>0?', '+totalKidsH2+' children':'')+')<br>':'')
-      +(estCars2Airport>0?'• Airport/Station transport: <b>~'+estCars2Airport+' Innova/6-seater</b> (with luggage space)<br>':'')
-      +(estCars2Local>0?'• Local transport: <b>~'+estCars2Local+' 4-seater</b><br>':'')
-      +'<span style="color:#888;font-size:11px;">6-seat for airport (luggage), 4-seat for local. See Transport Report above for day-wise breakdown.</span>'
-      +'</div>';
-
-    // ── Guest Logistics Assignment Cards ─────────────────────────────────
-    var assignableGuests = [];
-    (guests||[]).forEach(function(g){
-      var fr2=g.funcRsvp||{}; if(((fr2.needHotel||(fr2.stay&&fr2.stay.type==='host'))||g.needsHotel)||((fr2.needPickup||(fr2.pickup&&fr2.pickup.type==='host'))||g.needsPickup)) assignableGuests.push(g);
-    });
-    if(assignableGuests.length > 0){
-      html += '<div style="margin-top:18px;">'
-        +'<div style="font-size:13px;font-weight:800;color:#333;margin-bottom:4px;">📌 Assign Hotel & Car to Guests</div>'
-        +'<div style="font-size:11px;color:#777;margin-bottom:12px;">Fill in confirmed details once booked — then send each guest their travel info on WhatsApp</div>';
-      html += assignableGuests.map(function(g){
-        var la = g.logisticsAssign || {};
-        var fr = g.funcRsvp||{};
-        var needH = !!(fr.needHotel||g.needsHotel||(fr.stay&&fr.stay.type==='host'));
-        var needP = !!(fr.needPickup||g.needsPickup||(fr.pickup&&fr.pickup.type==='host'));
-        var pk = fr.pickup||{};
-        var dp = fr.drop||{};
-        var locN = function(v,o){return v==='airport'?'Airport':v==='railway'?'Railway Stn':v==='bus'?'Bus Stand':o||v||'';};
-        // Auto-fill pickup/drop from RSVP data
-        var autoP2=''; if(needP){ var pp2=[]; if(pk.date)pp2.push(pk.date); if(pk.time)pp2.push(pk.time); var pf2=locN(pk.from,pk.otherLoc); if(pf2)pp2.push('— '+pf2+' → Hotel'); if(pk.flightNo)pp2.push('('+pk.flightNo+')'); autoP2=pp2.join(', '); }
-        var autoD2=''; if(dp.date||dp.to){ var dp3=[]; if(dp.date)dp3.push(dp.date); if(dp.time)dp3.push(dp.time); var dt2=locN(dp.to,dp.otherLoc); if(dt2)dp3.push('— Hotel → '+dt2); autoD2=dp3.join(', '); }
-        var pickupVal2=la.pickupTime||autoP2, dropVal2=la.dropInfo||autoD2;
-        // Build guest-submitted travel info banner
-        var guestInfo = [];
-        if(needP) {
-          var fromLoc = locN(pk.from, pk.otherLoc);
-          var pickLine = [pk.date, pk.time].filter(Boolean).join(' ');
-          if(fromLoc) pickLine += (pickLine?' · ':'')+fromLoc;
-          if(pk.flightNo) pickLine += ' · '+pk.flightNo;
-          guestInfo.push('🚐 Pickup: '+(pickLine||'requested'));
-        }
-        if(dp.date||dp.to) {
-          var toLoc = locN(dp.to, dp.otherLoc);
-          var dropLine = [dp.date, dp.time].filter(Boolean).join(' ');
-          if(toLoc) dropLine += (dropLine?' → ':'')+toLoc;
-          if(dropLine) guestInfo.push('🏁 Drop: '+dropLine);
-        }
-        var travelShared2 = !!(pk.date||pk.time||pk.from||pk.flightNo||dp.date||dp.to);
-        var guestBanner = needP ? (travelShared2
-          ? '<div style="background:#E8F5E9;border:1px solid #A5D6A7;border-radius:7px;padding:8px 10px;margin-bottom:10px;font-size:11px;color:#2E7D32;line-height:1.6;"><b>📋 Guest submitted:</b> '+guestInfo.join(' &nbsp;·&nbsp; ')+'</div>'
-          : '<div style="background:#FFF8E1;border:1px solid #FFE082;border-radius:7px;padding:7px 10px;margin-bottom:10px;font-size:11px;color:#795548;">⏳ Guest hasn\'t shared travel details yet — they can update via their RSVP link</div>') : '';
-        // ── Confirmed booking summary banner ──
-        var td2 = g.travelDetails || {};
-        var hasAssigned = !!(la.hotelName || la.carDriver || la.taxiNum);
-        var hasTravelDetails = !!(td2.mode || td2.vehicleNumber);
-        var confirmedBanner = '';
-        if (hasAssigned) {
-          var confLines = [];
-          if (la.hotelName) confLines.push('<span style="background:#E8F5E9;border-radius:5px;padding:2px 8px;margin:2px;display:inline-block;">🏨 <b>'+escHtml(la.hotelName)+'</b>'+(la.roomNum?' · Room <b>'+escHtml(la.roomNum)+'</b>':'')+'</span>');
-          if (la.carDriver) confLines.push('<span style="background:#E3F2FD;border-radius:5px;padding:2px 8px;margin:2px;display:inline-block;">🚗 <b>'+escHtml(la.carDriver)+'</b>'+(la.taxiNum?' · <b>'+escHtml(la.taxiNum)+'</b>':'')+'</span>');
-          else if (la.taxiNum) confLines.push('<span style="background:#E3F2FD;border-radius:5px;padding:2px 8px;margin:2px;display:inline-block;">🚗 Vehicle: <b>'+escHtml(la.taxiNum)+'</b></span>');
-          if (la.driverPhone) confLines.push('<span style="background:#FFF3E0;border-radius:5px;padding:2px 8px;margin:2px;display:inline-block;">📞 <b>'+escHtml(la.driverPhone)+'</b></span>');
-          if (la.pickupTime||pickupVal2) confLines.push('<span style="background:#F3E5F5;border-radius:5px;padding:2px 8px;margin:2px;display:inline-block;">🛬 '+escHtml(la.pickupTime||pickupVal2)+'</span>');
-          if (la.dropInfo||dropVal2) confLines.push('<span style="background:#FCE4EC;border-radius:5px;padding:2px 8px;margin:2px;display:inline-block;">🛫 '+escHtml(la.dropInfo||dropVal2)+'</span>');
-          confirmedBanner = '<div style="background:#F1F8F1;border:1.5px solid #81C784;border-radius:8px;padding:8px 10px;margin-bottom:10px;">'
-            +'<div style="font-size:10px;font-weight:800;color:#2E7D32;margin-bottom:5px;">✅ CONFIRMED BOOKING</div>'
-            +'<div style="display:flex;flex-wrap:wrap;gap:3px;line-height:1.8;font-size:12px;">'+confLines.join('')+'</div>'
-            +(hasTravelDetails?'<div style="margin-top:6px;font-size:11px;color:#1565C0;font-weight:700;">✈️ Travel received: '+(td2.mode==='flight'?'Flight':td2.mode==='train'?'Train':td2.mode==='bus'?'Bus':'Vehicle')+(td2.vehicleNumber?' '+escHtml(td2.vehicleNumber):'')+(td2.operator?' · '+escHtml(td2.operator):'')+(td2.pnr?' · PNR:'+escHtml(td2.pnr):'')+(td2.arrivalDate?' · Arr '+td2.arrivalDate+(td2.arrivalTime?' '+td2.arrivalTime:''):'')+'</div>':'<div style="margin-top:5px;font-size:11px;color:#E65100;">⏳ Travel details not yet received from guest</div>')
-            +'</div>';
-        }
-        // WA button — use sendBookingConfirmWA if assigned, else sendLogisticsWA
-        var waBtn = hasAssigned
-          ? '<button onclick="sendBookingConfirmWA(\''+g.id+'\')" style="padding:7px 14px;border-radius:8px;background:#25D366;color:#fff;border:none;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">📲 Send Booking + Link</button>'
-          : '<button onclick="sendLogisticsWA(\''+g.id+'\')" style="padding:7px 14px;border-radius:8px;background:#128C7E;color:#fff;border:none;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">📲 Send Details</button>';
-
-        return '<div style="background:#fff;border:1px solid #E0E0E0;border-radius:10px;padding:12px;margin-bottom:10px;">'
-          +'<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">'
-          +'<div>'
-          +'<div style="font-size:14px;font-weight:700;">'+escHtml(g.name||'')+'</div>'
-          +'<div style="font-size:11px;color:#888;">'+(fr.arrivalDate?'Arrival: '+fr.arrivalDate+' &bull; ':'')+[needH?'🏨 Hotel':'',needP?'🚐 Pickup':''].filter(Boolean).join(', ')+'</div>'
-          +'</div>'
-          +waBtn
-          +'</div>'
-          +confirmedBanner
-          +guestBanner
-          +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
-          +(needH?'<div><label style="font-size:10px;color:#555;display:block;margin-bottom:3px;">🏨 Hotel name</label><input type="text" placeholder="e.g. Marriott" value="'+escHtml(la.hotelName||'')+'" onchange="setGuestLogisticsField(\''+g.id+'\',\'hotelName\',this.value)" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid #ddd;font-size:12px;"></div>':'<div></div>')
-          +(needH?'<div><label style="font-size:10px;color:#555;display:block;margin-bottom:3px;">🚪 Room number</label><input type="text" placeholder="e.g. 302" value="'+escHtml(la.roomNum||'')+'" onchange="setGuestLogisticsField(\''+g.id+'\',\'roomNum\',this.value)" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid #ddd;font-size:12px;"></div>':'<div></div>')
-          +(needP?'<div><label style="font-size:10px;color:#555;display:block;margin-bottom:3px;">🚗 Car / driver</label><input type="text" placeholder="e.g. Ramesh - Innova" value="'+escHtml(la.carDriver||'')+'" onchange="setGuestLogisticsField(\''+g.id+'\',\'carDriver\',this.value)" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid #ddd;font-size:12px;"></div>':'<div></div>')
-          +(needP?'<div><label style="font-size:10px;color:#555;display:block;margin-bottom:3px;">🔢 Car / taxi number</label><input type="text" placeholder="e.g. GJ01AB1234" value="'+escHtml(la.taxiNum||'')+'" onchange="setGuestLogisticsField(\''+g.id+'\',\'taxiNum\',this.value)" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid #ddd;font-size:12px;"></div>':'<div></div>')
-          +(needP?'<div><label style="font-size:10px;color:#555;display:block;margin-bottom:3px;">📞 Driver phone</label><input type="text" placeholder="e.g. 98765 43210" value="'+escHtml(la.driverPhone||'')+'" onchange="setGuestLogisticsField(\''+g.id+'\',\'driverPhone\',this.value)" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid #ddd;font-size:12px;"></div>':'<div></div>')
-          +(needP?'<div><label style="font-size:10px;color:#555;display:block;margin-bottom:3px;">🚐 Pickup — From → To (date &amp; time)</label><input type="text" placeholder="e.g. 8 Dec, 10:30 AM — Airport → Hotel" value="'+escHtml(pickupVal2)+'" onchange="setGuestLogisticsField(\''+g.id+'\',\'pickupTime\',this.value)" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid #ddd;font-size:12px;"></div>':'<div></div>')
-          +(needP?'<div><label style="font-size:10px;color:#555;display:block;margin-bottom:3px;">🏁 Drop — From → To (date &amp; time)</label><input type="text" placeholder="e.g. 10 Dec, 9:00 AM — Hotel → Airport" value="'+escHtml(dropVal2)+'" onchange="setGuestLogisticsField(\''+g.id+'\',\'dropInfo\',this.value)" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid #ddd;font-size:12px;"></div>':'<div></div>')
-          +'</div>'
-          +'</div>';
-      }).join('');
-      html += '</div>';
-    }
-
-    html += '</div>'; // end logistics section div
-  }
 
   el.innerHTML = html;
   // Update sent/unsent progress after rendering
@@ -5651,7 +5249,13 @@ function sendBookingConfirmWA(guestId) {
   var phone = (g.phone||'').replace(/\D/g,'');
   if (!phone) { showToast('No phone number for this guest'); return; }
 
-  // Mark booking sent in KV + locally
+  // Open WhatsApp FIRST (must be synchronous within click handler — mobile blocks window.open after async)
+  var url = 'https://wa.me/' + (phone.startsWith('91')?'':phone.length===10?'91':'')+phone
+    + '?text=' + encodeURIComponent(msg);
+  window.open(url, '_blank');
+  showToast('📲 Booking confirmation sent to ' + (g.name||'guest'));
+
+  // Mark booking sent in KV + locally (after opening WhatsApp — safe to be async now)
   if (!g.logisticsAssign) g.logisticsAssign = {};
   g.logisticsAssign.bookingSentAt = Date.now();
   storageSet('wedding-guests', JSON.stringify(guests));
@@ -5661,11 +5265,6 @@ function sendBookingConfirmWA(guestId) {
   } catch(e) {}
 
   if (typeof renderLogisticsStatusBoard === 'function') renderLogisticsStatusBoard();
-
-  var url = 'https://wa.me/' + (phone.startsWith('91')?'':phone.length===10?'91':'')+phone
-    + '?text=' + encodeURIComponent(msg);
-  window.open(url, '_blank');
-  showToast('📲 Booking confirmation sent to ' + (g.name||'guest'));
 }
 
 // ── TRAVEL REMINDER WA — nudge guest who hasn't filled travel details ──
@@ -5687,17 +5286,18 @@ function sendTravelReminderWA(guestId) {
   var phone = (g.phone||'').replace(/\D/g,'');
   if (!phone) { showToast('No phone number for this guest'); return; }
 
-  // Update reminder sent time
+  // Open WhatsApp FIRST (synchronous within click handler — mobile blocks window.open after async)
+  var url = 'https://wa.me/' + (phone.startsWith('91')?'':phone.length===10?'91':'')+phone
+    + '?text=' + encodeURIComponent(msg);
+  window.open(url, '_blank');
+  showToast('🔔 Travel reminder sent to ' + (g.name||'guest') + ' (' + sentDaysAgo + ' days since booking)');
+
+  // Update reminder sent time (after opening WhatsApp)
   if (!g.logisticsAssign) g.logisticsAssign = {};
   g.logisticsAssign.reminderSentAt = Date.now();
   storageSet('wedding-guests', JSON.stringify(guests));
   if (typeof queueCloudSave==='function') queueCloudSave();
   if (typeof renderLogisticsStatusBoard === 'function') renderLogisticsStatusBoard();
-
-  var url = 'https://wa.me/' + (phone.startsWith('91')?'':phone.length===10?'91':'')+phone
-    + '?text=' + encodeURIComponent(msg);
-  window.open(url, '_blank');
-  showToast('🔔 Travel reminder sent to ' + (g.name||'guest') + ' (' + sentDaysAgo + ' days since booking)');
 }
 
 // ── LOGISTICS STATUS BOARD — compact table in Transport tab ──
@@ -5847,6 +5447,10 @@ function renderDesktopTransportSection() {
   setTimeout(function(){ if(typeof renderLogisticsStatusBoard==='function') renderLogisticsStatusBoard(); }, 150);
 }
 window.renderDesktopTransportSection = renderDesktopTransportSection;
+window._refreshTransport = function() {
+  if (document.getElementById('desktopTransportContent')) renderDesktopTransportSection();
+  else if (typeof mobRenderHotelCar === 'function') mobRenderHotelCar();
+};
 
 // ── TRAVEL DETAILS RSVP PORTAL — opened via ?travelRsvp=GUESTID ──
 function showTravelRsvpPortal(guestId) {
@@ -6469,6 +6073,10 @@ function generateThankYouNotes() {
   listEl.innerHTML = allCards || '<div style="padding:14px;color:#888;text-align:center;font-size:13px;">No guests found.</div>';
 
   tySetMode('individual');
+  // Update Thank-You section header badges
+  var totalSent = (guests||[]).filter(function(g){return g.tySent;}).length;
+  var tyHdrSent = document.getElementById('tyHeaderSent'); if(tyHdrSent) tyHdrSent.textContent = totalSent;
+  var tyHdrPend = document.getElementById('tyHeaderPending'); if(tyHdrPend) tyHdrPend.textContent = Math.max(0, nTotal - totalSent);
 }
 
 // Called when user changes a guest's category from the dropdown
@@ -7602,6 +7210,7 @@ function toggleSecBody(headerId, bodyId) {
     ['epSectionHeader','epSecBody'],
     ['rsvpSectionHeader','rsvpSecBody'],
     ['transportSectionHeader','transportSecBody'],
+    ['thankYouSectionHeader','thankYouSecBody'],
     ['prefnRsvpSectionHeader','prefnRsvpSecBody']
   ];
   document.addEventListener('DOMContentLoaded', function() {
@@ -10272,22 +9881,31 @@ function renderCatering(){
     caterVendors.map(v=>'<option value="'+v.id+'">'+escapeHtml(v.name)+'</option>').join('');
 
   grid.innerHTML = '<table class="fn-table"><thead><tr>' +
-    '<th style="width:25%">Function</th>' +
-    '<th style="width:11%">Guests</th>' +
-    '<th style="width:13%">Rate/plate (₹)</th>' +
-    '<th style="width:14%">Cost</th>' +
-    '<th style="width:30%">Caterer</th>' +
+    '<th style="width:22%">Function</th>' +
+    '<th style="width:10%">Guests</th>' +
+    '<th style="width:12%">Rate/plate (₹)</th>' +
+    '<th style="width:12%">Cost</th>' +
+    '<th style="width:26%">Caterer</th>' +
+    '<th style="width:14%">Menu</th>' +
     '<th style="width:4%"></th>' +
     '</tr></thead><tbody>' +
     functions.map(f=>{
       const cost = (Number(f.guests||0)*Number(f.rate||0));
       const opts = caterOptions.replace('value="'+f.vendorId+'"','value="'+f.vendorId+'" selected');
+      const evName = (f.name||'').trim();
+      const tl = (typeof eventTimeline!=='undefined' && eventTimeline && eventTimeline[evName]) || {};
+      const hasMenu = !!(tl.menuData);
+      const menuCell = hasMenu
+        ? '<button onclick="cateringViewMenu(\''+encodeURIComponent(evName)+'\')" style="font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid #1565C0;background:#E3F2FD;color:#1565C0;cursor:pointer;margin-right:4px;">👁 View</button>'
+          +'<button onclick="cateringClearMenu(\''+encodeURIComponent(evName)+'\')" style="font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid #B71C1C;background:#FFEBEE;color:#B71C1C;cursor:pointer;">✕</button>'
+        : '<button onclick="cateringUploadMenu(\''+encodeURIComponent(evName)+'\')" style="font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid #555;background:#F5F5F5;color:#555;cursor:pointer;">📎 Upload</button>';
       return '<tr>' +
         '<td><input class="fn-inp" type="text" data-fn-field="name" data-fn-id="'+f.id+'" value="'+escapeHtml(f.name)+'" placeholder="e.g. Sangeet"></td>' +
         '<td><input class="fn-inp" type="number" data-fn-field="guests" data-fn-id="'+f.id+'" value="'+(f.guests||0)+'" min="0" style="width:70px"></td>' +
         '<td><input class="fn-inp" type="number" data-fn-field="rate" data-fn-id="'+f.id+'" value="'+(f.rate||0)+'" min="0" style="width:80px"></td>' +
         '<td><span class="fn-cost-cell">'+fmt(cost)+'</span></td>' +
         '<td><select class="fn-sel" data-fn-field="vendorId" data-fn-id="'+f.id+'">'+opts+'</select></td>' +
+        '<td>'+menuCell+'<input type="file" id="menuInput_'+encodeURIComponent(evName)+'" accept="image/*,application/pdf" style="display:none" onchange="cateringMenuFileChosen(this,\''+encodeURIComponent(evName)+'\')"></td>' +
         '<td><button class="fn-del" data-remove-fn="'+f.id+'" title="Remove">✕</button></td>' +
         '</tr>';
     }).join('') +
@@ -10316,6 +9934,86 @@ function renderCatering(){
   if(linkMsg) linkMsg.textContent = '';
   // Auto-apply caterer costs to vendor quotes
   setTimeout(autoApplyCaterers, 0);
+}
+
+// ── Sync Catering Functions from RSVP data ───────────────────────────────
+function syncCateringFromRsvp() {
+  var existingNames = functions.map(function(f){ return (f.name||'').trim().toLowerCase(); });
+  var rsvpEvents = {};
+  (guests||[]).forEach(function(g){
+    var fr = g.funcRsvp;
+    if (!fr || !fr.functions) return;
+    Object.keys(fr.functions).forEach(function(ev){
+      var f = fr.functions[ev];
+      if (!f || !f.attending) return;
+      if (!rsvpEvents[ev]) rsvpEvents[ev] = {adults:0, kids:0, families:0};
+      rsvpEvents[ev].adults += Number(f.adults||0);
+      rsvpEvents[ev].kids += Number(f.kids||0) + Number(f.kids12||0);
+      rsvpEvents[ev].families++;
+    });
+  });
+  var added = 0;
+  Object.keys(rsvpEvents).forEach(function(ev){
+    if (existingNames.indexOf(ev.trim().toLowerCase()) === -1) {
+      var total = rsvpEvents[ev].adults + rsvpEvents[ev].kids;
+      functions.push({ id: 'fn_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), name: ev, guests: total, rate: 0, vendorId: '' });
+      added++;
+    }
+  });
+  if (added > 0) {
+    saveFunctions();
+    renderCatering();
+    showToast('✅ Added ' + added + ' function' + (added>1?'s':'') + ' from RSVP data');
+  } else {
+    showToast('ℹ️ All RSVP functions already in catering list');
+  }
+}
+
+// ── Catering Menu Upload helpers (shared storage with Timeline) ──────────
+function cateringUploadMenu(evEncoded) {
+  var evName = decodeURIComponent(evEncoded);
+  var inp = document.getElementById('menuInput_'+evEncoded);
+  if (inp) inp.click();
+}
+function cateringMenuFileChosen(inp, evEncoded) {
+  var evName = decodeURIComponent(evEncoded);
+  var file = inp.files && inp.files[0];
+  if (!file) return;
+  if (file.size > 3 * 1024 * 1024) { showToast('⚠️ File too large — max 3MB'); inp.value=''; return; }
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    if (!eventTimeline[evName]) eventTimeline[evName] = {};
+    eventTimeline[evName].menuData = e.target.result;
+    eventTimeline[evName].menuFileName = file.name;
+    eventTimeline[evName].menuFileType = file.type;
+    saveTimeline();
+    renderCatering();
+    showToast('✅ Menu uploaded for ' + evName);
+  };
+  reader.readAsDataURL(file);
+}
+function cateringViewMenu(evEncoded) {
+  var evName = decodeURIComponent(evEncoded);
+  var tl = eventTimeline && eventTimeline[evName];
+  if (!tl || !tl.menuData) { showToast('No menu uploaded for ' + evName); return; }
+  var w = window.open('', '_blank');
+  if (!w) { showToast('⚠️ Popup blocked — allow popups to view menu'); return; }
+  if (tl.menuFileType && tl.menuFileType.startsWith('image/')) {
+    w.document.write('<html><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="'+tl.menuData+'" style="max-width:100%;max-height:100vh;object-fit:contain;"></body></html>');
+  } else {
+    w.document.write('<html><body style="margin:0;"><embed src="'+tl.menuData+'" type="application/pdf" width="100%" height="100%" style="position:fixed;inset:0;"></body></html>');
+  }
+}
+function cateringClearMenu(evEncoded) {
+  var evName = decodeURIComponent(evEncoded);
+  if (eventTimeline && eventTimeline[evName]) {
+    delete eventTimeline[evName].menuData;
+    delete eventTimeline[evName].menuFileName;
+    delete eventTimeline[evName].menuFileType;
+    saveTimeline();
+  }
+  renderCatering();
+  showToast('🗑️ Menu removed for ' + evName);
 }
 
 // ── Auto-apply caterer costs to vendor quotes ─────────────────────────────
@@ -12437,7 +12135,7 @@ function printPageSection(mode,eventFilter){
       funcRsvpCount2++;
       ALL_EV_PRINT.forEach(function(ev){
         var f=g.funcRsvp.functions[ev];
-        if(f&&f.attending){totals2[ev].adults+=Number(f.adults||0);totals2[ev].kids+=Number(f.kids||0);totals2[ev].families++;}
+        if(f&&f.attending){totals2[ev].adults+=Number(f.adults||0);totals2[ev].kids+=Number(f.kids||0)+Number(f.kids12||0);totals2[ev].families++;}
       });
     });
 
@@ -12459,7 +12157,7 @@ function printPageSection(mode,eventFilter){
       var evCells=ALL_EV_PRINT.map(function(ev){
         var f=fr.functions&&fr.functions[ev];
         if(!f||!f.attending) return '<td style="text-align:center;color:#ccc;padding:4px 6px;">—</td>';
-        return '<td style="text-align:center;color:#1B5E20;font-weight:700;padding:4px 6px;">'+Number(f.adults||0)+(Number(f.kids||0)>0?'+'+f.kids+'k':'')+'</td>';
+        var tkPrint=Number(f.kids||0)+Number(f.kids12||0); return '<td style="text-align:center;color:#1B5E20;font-weight:700;padding:4px 6px;">'+Number(f.adults||0)+(tkPrint>0?'+'+tkPrint+'k':'')+'</td>';
       }).join('');
       return '<tr style="background:'+(i%2===0?'#f9f9f9':'#fff')+';font-size:11px;">'
         +'<td style="padding:4px 8px;font-weight:600;">'+escapeHtml(g.name||'')+'</td>'
@@ -18131,7 +17829,7 @@ function renderDesktopCateringFoodPref() {
       if (!f || !f.attending) return;
       var fp = f.foodPref || fr.foodPref || '';
       var adults = Number(f.adults||0);
-      var kids = Number(f.kids||0) || (Number(f.kids6||0) + Number(f.kids12||0));
+      var kids = Number(f.kids||0) + Number(f.kids12||0);
       foodByEv[ev].adults += adults;
       foodByEv[ev].kids += kids;
       if (fp === 'Veg')     { foodByEv[ev].aVeg += adults; foodByEv[ev].kVeg += kids; }
@@ -19729,11 +19427,11 @@ function mobRenderHotelCar() {
 
   html += '<div style="margin:14px 0 10px;">'
     +'<div style="display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;">'
-    +'<button onclick="window._transFilterState=\'rsvp\';mobRenderHotelCar()" style="flex-shrink:0;padding:6px 14px;border-radius:20px;border:none;font-size:12px;font-weight:700;cursor:pointer;'+(filterState==='rsvp'?'background:#1A237E;color:#fff;':'background:#E8EAF6;color:#3949AB;')+'">📋 RSVP Done ('+rsvpGuests.length+')</button>'
-    +'<button onclick="window._transFilterState=\'assigned\';mobRenderHotelCar()" style="flex-shrink:0;padding:6px 14px;border-radius:20px;border:none;font-size:12px;font-weight:700;cursor:pointer;'+(filterState==='assigned'?'background:#1A237E;color:#fff;':'background:#E8EAF6;color:#3949AB;')+'">🏨 Hotel+Car Assigned ('+assignedGuests.length+')</button>'
-    +'<button onclick="window._transFilterState=\'travelpending\';mobRenderHotelCar()" style="flex-shrink:0;padding:6px 14px;border-radius:20px;border:none;font-size:12px;font-weight:700;cursor:pointer;'+(filterState==='travelpending'?'background:#E65100;color:#fff;':'background:#FBE9E7;color:#BF360C;')+'">⏳ Travel Pending ('+travelPendingGuests.length+')</button>'
+    +'<button onclick="window._transFilterState=\'rsvp\';window._refreshTransport()" style="flex-shrink:0;padding:6px 14px;border-radius:20px;border:none;font-size:12px;font-weight:700;cursor:pointer;'+(filterState==='rsvp'?'background:#1A237E;color:#fff;':'background:#E8EAF6;color:#3949AB;')+'">📋 RSVP Done ('+rsvpGuests.length+')</button>'
+    +'<button onclick="window._transFilterState=\'assigned\';window._refreshTransport()" style="flex-shrink:0;padding:6px 14px;border-radius:20px;border:none;font-size:12px;font-weight:700;cursor:pointer;'+(filterState==='assigned'?'background:#1A237E;color:#fff;':'background:#E8EAF6;color:#3949AB;')+'">🏨 Hotel+Car Assigned ('+assignedGuests.length+')</button>'
+    +'<button onclick="window._transFilterState=\'travelpending\';window._refreshTransport()" style="flex-shrink:0;padding:6px 14px;border-radius:20px;border:none;font-size:12px;font-weight:700;cursor:pointer;'+(filterState==='travelpending'?'background:#E65100;color:#fff;':'background:#E8EAF6;color:#E65100;')+'">⏳ Travel Pending ('+travelPendingGuests.length+')</button>'
     +'</div>'
-    +'<input type="text" placeholder="🔍 Search by name..." oninput="window._transSearch=this.value.toLowerCase();mobRenderHotelCar()" value="'+(window._transSearch||'')+'" style="width:100%;box-sizing:border-box;padding:10px 14px;border-radius:10px;border:1.5px solid #E8E8E8;font-size:13px;background:#FAFAFA;-webkit-appearance:none;outline:none;">'
+    +'<input type="text" placeholder="🔍 Search by name..." oninput="window._transSearch=this.value.toLowerCase();window._refreshTransport()" value="'+(window._transSearch||'')+'" style="width:100%;box-sizing:border-box;padding:10px 14px;border-radius:10px;border:1.5px solid #E8E8E8;font-size:13px;background:#FAFAFA;-webkit-appearance:none;outline:none;">'
     +'</div>';
 
   // Build list based on selected tab
