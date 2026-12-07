@@ -5196,7 +5196,7 @@ function sendLogisticsWA(guestId) {
   if (!phone) { showToast('No phone number for this guest'); return; }
   var url = 'https://wa.me/' + (phone.startsWith('91')?'':phone.length===10?'91':'')+phone
     + '?text=' + encodeURIComponent(msg);
-  window.open(url, '_blank');
+  window.location.href = url;
 }
 
 // ── BOOKING CONFIRMATION WA — sends hotel+transport details + travel details link ──
@@ -5249,10 +5249,10 @@ function sendBookingConfirmWA(guestId) {
   var phone = (g.phone||'').replace(/\D/g,'');
   if (!phone) { showToast('No phone number for this guest'); return; }
 
-  // Open WhatsApp FIRST (must be synchronous within click handler — mobile blocks window.open after async)
+  // Open WhatsApp — use location.href for Safari PWA compatibility (window.open crashes Safari standalone)
   var url = 'https://wa.me/' + (phone.startsWith('91')?'':phone.length===10?'91':'')+phone
     + '?text=' + encodeURIComponent(msg);
-  window.open(url, '_blank');
+  window.location.href = url;
   showToast('📲 Booking confirmation sent to ' + (g.name||'guest'));
 
   // Mark booking sent in KV + locally (after opening WhatsApp — safe to be async now)
@@ -5286,10 +5286,10 @@ function sendTravelReminderWA(guestId) {
   var phone = (g.phone||'').replace(/\D/g,'');
   if (!phone) { showToast('No phone number for this guest'); return; }
 
-  // Open WhatsApp FIRST (synchronous within click handler — mobile blocks window.open after async)
+  // Open WhatsApp — use location.href for Safari PWA compatibility
   var url = 'https://wa.me/' + (phone.startsWith('91')?'':phone.length===10?'91':'')+phone
     + '?text=' + encodeURIComponent(msg);
-  window.open(url, '_blank');
+  window.location.href = url;
   showToast('🔔 Travel reminder sent to ' + (g.name||'guest') + ' (' + sentDaysAgo + ' days since booking)');
 
   // Update reminder sent time (after opening WhatsApp)
@@ -18317,20 +18317,43 @@ window.mobTyUpdateSentProgress = function() {
     if(b.dataset.f==='unsent') b.textContent='📤 Unsent ('+(total-sent)+')';
   });
 };
-window.mobGenerateTY = function() {
+window.mobGenerateTY = function(retryCount) {
   var listEl = document.getElementById('mobTyList');
   if (!listEl) return;
   // Sync addr mode with desktop
   window._tyAddrMode = window._mobTyAddrMode;
   var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
   var familyName = (typeof branding!=='undefined'&&branding&&branding.familyName) ? branding.familyName : 'Shah Family';
-  var allGuests = (guests||[]).filter(function(g){ return g.name && g.name.trim(); });
+
+  // If guests not loaded yet, try loading from localStorage directly then retry
+  var allGuests = (typeof guests!=='undefined'&&guests&&guests.length) ? guests.filter(function(g){ return g.name && g.name.trim(); }) : [];
   if (!allGuests.length) {
-    listEl.innerHTML='<div style="padding:20px;text-align:center;color:#888;">No guests found.</div>';
+    // Try loading guests directly from localStorage as fallback
+    try {
+      var raw = localStorage.getItem('wedding-guests');
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.length) {
+          guests = parsed;
+          allGuests = guests.filter(function(g){ return g.name && g.name.trim(); });
+        }
+      }
+    } catch(e) { /* ignore */ }
+  }
+  if (!allGuests.length) {
+    var rc = retryCount || 0;
+    if (rc < 4) {
+      listEl.innerHTML='<div style="padding:30px;text-align:center;color:#888;"><div style="font-size:24px;margin-bottom:8px;">⏳</div>Loading guest list...</div>';
+      setTimeout(function(){ window.mobGenerateTY(rc+1); }, 600);
+    } else {
+      listEl.innerHTML='<div style="padding:20px;text-align:center;color:#888;">No guests found. Please sync data first.</div>';
+    }
     return;
   }
   var html = '';
   var counts = {all:0, some:0, missed:0, none:0};
+  var mobTyErr = null;
+  try {
   allGuests.forEach(function(g, idx) {
     var override = g.tyOverride;
     var fr = g.funcRsvp;
@@ -18349,7 +18372,8 @@ window.mobGenerateTY = function() {
     else if (g.callStatus==='declined') { type='none'; }
     else { type='all'; } // default: assumed attended all invited
     counts[type]=(counts[type]||0)+1;
-    var msg = (typeof _buildThankYouMsg === 'function') ? _buildThankYouMsg(g, type, coupleName, familyName, idx) : '';
+    var msg = '';
+    try { msg = (typeof _buildThankYouMsg === 'function') ? _buildThankYouMsg(g, type, coupleName, familyName, idx) : ''; } catch(em){ msg = 'Dear '+g.name+',\n\nThank you for being part of our celebrations. 🌸'; }
     var ph = (g.phone||'').replace(/\D/g,'');
     var knownPfx=['91','65','971','974','966','968','973','965','44','1','61','64','60','852','81','49','33','39','41','31','46','27','254'];
     var hasCode = ph.length>=10&&knownPfx.some(function(p){return ph.startsWith(p);});
@@ -18357,7 +18381,8 @@ window.mobGenerateTY = function() {
     var tagInfo = {all:{c:'#1B5E20',bg:'#E8F5E9',l:'🎉 Attended All'},some:{c:'#E65100',bg:'#FFF3E0',l:'✨ Partial'},missed:{c:'#B71C1C',bg:'#FFEBEE',l:'💔 Missed You'},none:{c:'#555',bg:'#F5F5F5',l:'🙏 Couldn\'t Come'}};
     var ti = tagInfo[type]||tagInfo.none;
     var catOpts = ['all','some','missed','none'].map(function(c){return '<option value="'+c+'"'+(type===c?' selected':'')+'>'+tagInfo[c].l+'</option>';}).join('');
-    var salutation = (typeof _tyGetSalutation==='function') ? _tyGetSalutation(g.name) : g.name;
+    var salutation = g.name;
+    try { salutation = (typeof _tyGetSalutation==='function') ? _tyGetSalutation(g.name) : g.name; } catch(es){ salutation = g.name; }
     var isSent = !!g.tySent;
     var genc = encodeURIComponent(g.name||'');
     html += '<div class="mob-ty-card" data-type="'+type+'" data-gname="'+genc+'" data-sent="'+(isSent?'1':'0')+'" style="background:'+(isSent?'#F1F8E9':'#fff')+';border:1.5px solid '+(isSent?'#A5D6A7':'#E0E0E0')+';border-radius:12px;padding:12px;margin-bottom:10px;">'
@@ -18371,10 +18396,20 @@ window.mobGenerateTY = function() {
       +'<div style="background:#FAFAFA;border:1px solid #EEE;border-radius:8px;padding:8px 10px;font-size:11px;white-space:pre-wrap;color:#333;line-height:1.6;max-height:120px;overflow-y:auto;font-family:inherit;">'+mobEsc(msg)+'</div>'
       +'<div style="display:flex;gap:6px;margin-top:8px;">'
         +'<button onclick="mobTyCopy(this)" data-msg="'+encodeURIComponent(msg)+'" style="flex:1;padding:7px;border-radius:8px;border:1px solid #1565C0;background:#E3F2FD;color:#1565C0;font-size:11px;font-weight:700;cursor:pointer;">📋 Copy</button>'
-        +(waLink?'<button onclick="mobTyMarkSent(this);window.location.href=\''+waLink.replace(/'/g,"\\'")+'\';" data-gname="'+genc+'" class="mob-ty-wa-btn" style="flex:2;padding:7px;border-radius:8px;background:'+(isSent?'#1B5E20':'#25D366')+';color:#fff;font-size:11px;font-weight:700;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;">'+(isSent?'📲 Resend':'📲 Send WhatsApp')+'</button>':'<span style="font-size:10px;color:#aaa;padding:7px 0;">No phone</span>')
+        +(waLink?'<button onclick="mobTyMarkSent(this);window.location.href=this.dataset.url;" data-url="'+waLink.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" data-gname="'+genc+'" class="mob-ty-wa-btn" style="flex:2;padding:7px;border-radius:8px;background:'+(isSent?'#1B5E20':'#25D366')+';color:#fff;font-size:11px;font-weight:700;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;">'+(isSent?'📲 Resend':'📲 Send WhatsApp')+'</button>':'<span style="font-size:10px;color:#aaa;padding:7px 0;">No phone</span>')
       +'</div>'
     +'</div>';
   });
+  } catch(eMain) {
+    mobTyErr = eMain;
+    console.error('mobGenerateTY error:', eMain);
+  }
+  if (mobTyErr && !html) {
+    listEl.innerHTML='<div style="padding:20px;background:#FFF3E0;border-radius:10px;margin:10px;font-size:12px;color:#E65100;">'
+      +'<strong>Error generating notes:</strong><br>'+mobTyErr.message+'<br><br>'
+      +'<button onclick="mobGenerateTY()" style="padding:8px 16px;background:#E65100;color:#fff;border:none;border-radius:8px;font-size:12px;cursor:pointer;">🔄 Retry</button></div>';
+    return;
+  }
   listEl.innerHTML = html || '<div style="padding:20px;text-align:center;color:#888;">No guests found.</div>';
   // Update filter pill counts
   var total = counts.all+counts.some+counts.missed+counts.none;
