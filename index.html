@@ -5538,6 +5538,8 @@ function showTravelRsvpPortal(guestId) {
     + '<input type="text" id="trDepVehicleNo" placeholder="e.g. 6E-205 / 12010">'
     + '<label id="trDepTermLabel">Departure Terminal / Platform <span style="font-weight:400;color:#aaa;">(optional)</span></label>'
     + '<input type="text" id="trDepTerminal" placeholder="e.g. T1 / Platform 2">'
+    + '<label>Departure PNR / Ticket No <span style="font-weight:400;color:#aaa;">(optional)</span></label>'
+    + '<input type="text" id="trDepPnr" placeholder="e.g. ABC123 / 4567890">'
     + '</div>'
     + '</div>'
 
@@ -5585,6 +5587,7 @@ function showTravelRsvpPortal(guestId) {
         if (t.departureTime) document.getElementById('trDepTime').value = t.departureTime;
         if (t.depVehicleNo) { var dv = document.getElementById('trDepVehicleNo'); if(dv) dv.value = t.depVehicleNo; }
         if (t.depTerminal) { var dt2 = document.getElementById('trDepTerminal'); if(dt2) dt2.value = t.depTerminal; }
+        if (t.depPnr) { var dp2 = document.getElementById('trDepPnr'); if(dp2) dp2.value = t.depPnr; }
         if (t.terminal) document.getElementById('trTerminal').value = t.terminal;
         if (t.notes) document.getElementById('trNotes').value = t.notes;
       }).catch(function(){});
@@ -5616,6 +5619,7 @@ function submitTravelRsvp(guestId) {
   var terminal = ((document.getElementById('trTerminal')||{}).value||'').trim();
   var operator = ((document.getElementById('trOperator')||{}).value||'').trim();
   var pnr = ((document.getElementById('trPnr')||{}).value||'').trim();
+  var depPnr = ((document.getElementById('trDepPnr')||{}).value||'').trim();
   var notes = ((document.getElementById('trNotes')||{}).value||'').trim();
 
   if (!mode) { showToast('Please select your travel mode'); return; }
@@ -5624,7 +5628,7 @@ function submitTravelRsvp(guestId) {
   var g = (guests||[]).find(function(x){return x.id===guestId;});
   var gName = g ? (g.name||'') : '';
 
-  var payload = { guestId: guestId, guestName: gName, mode: mode, vehicleNumber: vehicleNumber, operator: operator, pnr: pnr, arrivalDate: arrivalDate, arrivalTime: arrivalTime, departureDate: departureDate, departureTime: departureTime, depVehicleNo: depVehicleNo, depTerminal: depTerminal, terminal: terminal, notes: notes };
+  var payload = { guestId: guestId, guestName: gName, mode: mode, vehicleNumber: vehicleNumber, operator: operator, pnr: pnr, depPnr: depPnr, arrivalDate: arrivalDate, arrivalTime: arrivalTime, departureDate: departureDate, departureTime: departureTime, depVehicleNo: depVehicleNo, depTerminal: depTerminal, terminal: terminal, notes: notes };
   var payloadStr = JSON.stringify(payload);
   var endpoint = WORKER + '/travel-rsvp';
 
