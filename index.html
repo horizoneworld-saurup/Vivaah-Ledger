@@ -5688,7 +5688,8 @@ window.sendTravelReminderWA = sendTravelReminderWA;
 // ── SYNC TRAVEL DETAILS FROM KV ON LOAD ──
 function syncTravelDetails(retryIfNoGuests) {
   try {
-    fetch(WORKER + '/get-travel-rsvps')
+    var _workerUrl = (typeof WORKER!=='undefined'&&WORKER) ? WORKER : 'https://vivaah-auth.rms-d21.workers.dev';
+    fetch(_workerUrl + '/get-travel-rsvps')
       .then(function(r){return r.json();})
       .then(function(d){
         if (!d.rsvps || !d.rsvps.length) return;
@@ -19500,8 +19501,20 @@ function mobRenderHotelCar() {
     if(!mx) mx=Number((g.funcRsvp||{}).confirmedAdults||g.confirmedAdults||0);
     totalPickupPax+=mx;
   });
-  var estRooms = Math.ceil(totalAdultsH/2)+(totalKidsH>2?Math.ceil(totalKidsH/3):0);
-  var estCars = Math.ceil(totalPickupPax/6);
+  // India logic: kids sleep with parents — 1 room per family unit (pair of adults)
+  var estRooms = guestsNeedHotel.length; // 1 room per guest entry (family unit)
+  // Car logic: families with 3+ pax need 6-seater (luggage), families with 1-2 pax need 4-seater
+  var cars6 = 0, cars4 = 0;
+  guestsNeedPickup.forEach(function(g){
+    var fr=g.funcRsvp||{},mx=0;
+    Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids6||f.kids||0)+Number(f.kids12||0));});
+    if(!mx&&g.events)Object.values(g.events).forEach(function(ev){var p=Number(ev.adults||0)+Number(ev.kids||0)+Number(ev.ladies||0);if(p>mx)mx=p;});
+    if(!mx)mx=Number((g.funcRsvp||{}).confirmedAdults||g.confirmedAdults||0);
+    // 3+ pax = needs 6-seater (luggage space); 1-2 pax = 4-seater fine
+    if(mx>=3) cars6++; else cars4++;
+  });
+  var estCars = cars6 + cars4;
+  var carLabel = (cars6>0&&cars4>0) ? cars6+'×6-seat + '+cars4+'×4-seat' : (cars6>0 ? cars6+'×6-seat' : cars4+'×4-seat');
 
   if(guestsNeedHotel.length>0 || guestsNeedPickup.length>0){
     html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 0 4px;">';
@@ -19510,7 +19523,7 @@ function mobRenderHotelCar() {
         +'<div style="font-size:11px;font-weight:700;opacity:0.8;margin-bottom:8px;letter-spacing:0.5px;">🏨 HOTEL</div>'
         +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">'
         +'<div style="background:rgba(255,255,255,0.15);border-radius:9px;padding:8px;text-align:center;"><div style="font-size:20px;font-weight:800;">'+guestsNeedHotel.length+'</div><div style="font-size:9px;opacity:0.75;margin-top:1px;">families</div></div>'
-        +'<div style="background:rgba(255,255,255,0.15);border-radius:9px;padding:8px;text-align:center;"><div style="font-size:20px;font-weight:800;">~'+estRooms+'</div><div style="font-size:9px;opacity:0.75;margin-top:1px;">rooms</div></div>'
+        +'<div style="background:rgba(255,255,255,0.15);border-radius:9px;padding:8px;text-align:center;"><div style="font-size:20px;font-weight:800;">'+estRooms+'</div><div style="font-size:9px;opacity:0.75;margin-top:1px;">rooms</div></div>'
         +'<div style="background:rgba(255,255,255,0.15);border-radius:9px;padding:8px;text-align:center;"><div style="font-size:20px;font-weight:800;">'+totalAdultsH+'</div><div style="font-size:9px;opacity:0.75;margin-top:1px;">adults</div></div>'
         +'<div style="background:rgba(255,255,255,0.15);border-radius:9px;padding:8px;text-align:center;"><div style="font-size:20px;font-weight:800;">'+totalKidsH+'</div><div style="font-size:9px;opacity:0.75;margin-top:1px;">children</div></div>'
         +'</div></div>';
@@ -19521,7 +19534,7 @@ function mobRenderHotelCar() {
         +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">'
         +'<div style="background:rgba(255,255,255,0.15);border-radius:9px;padding:8px;text-align:center;"><div style="font-size:20px;font-weight:800;">'+guestsNeedPickup.length+'</div><div style="font-size:9px;opacity:0.75;margin-top:1px;">families</div></div>'
         +'<div style="background:rgba(255,255,255,0.15);border-radius:9px;padding:8px;text-align:center;"><div style="font-size:20px;font-weight:800;">'+totalPickupPax+'</div><div style="font-size:9px;opacity:0.75;margin-top:1px;">total pax</div></div>'
-        +'<div style="background:rgba(255,255,255,0.15);border-radius:9px;padding:8px;text-align:center;grid-column:1/-1;"><div style="font-size:20px;font-weight:800;">~'+estCars+'</div><div style="font-size:9px;opacity:0.75;margin-top:1px;">cars needed (6-seat)</div></div>'
+        +'<div style="background:rgba(255,255,255,0.15);border-radius:9px;padding:8px;text-align:center;grid-column:1/-1;"><div style="font-size:16px;font-weight:800;">'+carLabel+'</div><div style="font-size:9px;opacity:0.75;margin-top:1px;">cars needed</div></div>'
         +'</div></div>';
     }
     html += '</div>';
