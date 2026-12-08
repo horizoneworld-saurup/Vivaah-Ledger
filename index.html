@@ -5672,6 +5672,7 @@ function submitTravelRsvp(guestId) {
         + (arrivalDate ? '<div>🛬 Arrival: <b>' + arrivalDate + '</b>' + (arrivalTime?' at '+arrivalTime:'') + '</div>' : '')
         + (departureDate ? '<div>🛫 Departure: <b>' + departureDate + '</b>' + (departureTime?' at '+departureTime:'') + '</div>' : '')
         + (depVehicleNo ? '<div>' + modeIcon + ' Return No: <b>' + depVehicleNo + '</b></div>' : '')
+        + (depPnr ? '<div>🎫 Dep PNR / Ticket: <b>' + depPnr + '</b></div>' : '')
         + (depTerminal ? '<div>🏢 Dep Terminal: <b>' + depTerminal + '</b></div>' : '')
       + '</div>'
       + '<p style="color:#1a7a1a;font-size:14px;margin-top:20px;font-weight:600;">We look forward to celebrating with you! 💕</p>'
@@ -5711,8 +5712,8 @@ function syncTravelDetails(retryIfNoGuests) {
         });
         if (changed) {
           storageSet('wedding-guests', JSON.stringify(guests));
-          // Also persist to Sheets so it survives future syncFromSheets calls
-          if (typeof queueCloudSave==='function') queueCloudSave();
+          // NOTE: Do NOT call queueCloudSave here — race condition risk if guests not fully loaded.
+          // KV is the source of truth for travelDetails; syncTravelDetails is called on every sign-in + tab open.
           if (typeof renderLogisticsStatusBoard==='function') renderLogisticsStatusBoard();
           if (typeof mobRenderTransportTab==='function') mobRenderTransportTab();
         }
@@ -9648,7 +9649,10 @@ async function onSignedIn(){
     // Pull any waSent updates made by EVT Manager and merge into guest list (forced on sign-in)
     setTimeout(function(){ pullWAUpdatesFromKV(true); }, 1500);
     // Pull travel details from KV after cloud sync — guests are now fully loaded
+    // Run immediately + retry at 5s and 12s to handle slow mobile sign-in
     setTimeout(function(){ if(typeof syncTravelDetails==='function') syncTravelDetails(); }, 2000);
+    setTimeout(function(){ if(typeof syncTravelDetails==='function') syncTravelDetails(); }, 5000);
+    setTimeout(function(){ if(typeof syncTravelDetails==='function') syncTravelDetails(); }, 12000);
     // Start periodic KV polls so admin sees updates live without manual refresh
     if (window._waKvPollTimer) clearInterval(window._waKvPollTimer);
     window._waKvPollTimer = setInterval(function(){
@@ -19696,12 +19700,17 @@ function mobRenderHotelCar() {
             var travelUrl = window.location.origin + '/?travelRsvp=' + gid;
             var travelStatusHtml = travelConfirmed
               ? '<div style="background:#E8F5E9;border-radius:10px;padding:11px 14px;margin-bottom:12px;border:1.5px solid #A5D6A7;">'
-                  +'<div style="font-size:12px;font-weight:800;color:#1B5E20;margin-bottom:4px;">✅ TRAVEL DETAILS RECEIVED</div>'
-                  +(td.mode?'<div style="font-size:12px;color:#2E7D32;">Mode: <b>'+escHtml(td.mode)+'</b>'+(td.vehicleNumber?' · No: <b>'+escHtml(td.vehicleNumber)+'</b>':'')+'</div>':'')
+                  +'<div style="font-size:12px;font-weight:800;color:#1B5E20;margin-bottom:6px;">✅ TRAVEL DETAILS RECEIVED</div>'
+                  +(td.mode?'<div style="font-size:12px;color:#2E7D32;margin-top:2px;">🚗 Mode: <b>'+escHtml(td.mode)+'</b>'+(td.vehicleNumber?' · No: <b>'+escHtml(td.vehicleNumber)+'</b>':'')+'</div>':'')
                   +(td.operator?'<div style="font-size:12px;color:#2E7D32;margin-top:2px;">'+(td.mode==='flight'?'✈️ Airline':'🏢 Operator')+': <b>'+escHtml(td.operator)+'</b></div>':'')
-                  +(td.pnr?'<div style="font-size:12px;color:#2E7D32;margin-top:2px;">🎫 PNR/Ticket: <b>'+escHtml(td.pnr)+'</b></div>':'')
-                  +(td.arrivalDate||td.arrivalTime?'<div style="font-size:12px;color:#2E7D32;margin-top:3px;">🛬 Arrival: <b>'+(td.arrivalDate?escHtml(td.arrivalDate):'')+(td.arrivalTime?' at '+escHtml(td.arrivalTime):'')+'</b></div>':'')
+                  +(td.pnr?'<div style="font-size:12px;color:#2E7D32;margin-top:2px;">🎫 Arrival PNR/Ticket: <b>'+escHtml(td.pnr)+'</b></div>':'')
+                  +(td.terminal?'<div style="font-size:12px;color:#2E7D32;margin-top:2px;">🏢 Arrival Terminal: <b>'+escHtml(td.terminal)+'</b></div>':'')
+                  +(td.arrivalDate||td.arrivalTime?'<div style="font-size:12px;color:#2E7D32;margin-top:4px;padding-top:4px;border-top:1px solid #C8E6C9;">🛬 Arrival: <b>'+(td.arrivalDate?escHtml(td.arrivalDate):'')+(td.arrivalTime?' at '+escHtml(td.arrivalTime):'')+'</b></div>':'')
                   +(td.departureDate||td.departureTime?'<div style="font-size:12px;color:#2E7D32;margin-top:2px;">🛫 Departure: <b>'+(td.departureDate?escHtml(td.departureDate):'')+(td.departureTime?' at '+escHtml(td.departureTime):'')+'</b></div>':'')
+                  +(td.depVehicleNo?'<div style="font-size:12px;color:#2E7D32;margin-top:2px;">🔄 Return '+(td.mode==='flight'?'Flight':'Vehicle')+' No: <b>'+escHtml(td.depVehicleNo)+'</b></div>':'')
+                  +(td.depPnr?'<div style="font-size:12px;color:#2E7D32;margin-top:2px;">🎫 Departure PNR/Ticket: <b>'+escHtml(td.depPnr)+'</b></div>':'')
+                  +(td.depTerminal?'<div style="font-size:12px;color:#2E7D32;margin-top:2px;">🏢 Dep Terminal/Platform: <b>'+escHtml(td.depTerminal)+'</b></div>':'')
+                  +(td.notes?'<div style="font-size:12px;color:#2E7D32;margin-top:4px;padding-top:4px;border-top:1px solid #C8E6C9;">📝 Notes: '+escHtml(td.notes)+'</div>':'')
                 +'</div>'
               : '<div style="background:#FFF8E1;border-radius:10px;padding:11px 14px;margin-bottom:12px;border:1.5px solid #FFE082;">'
                   +'<div style="font-size:12px;font-weight:800;color:#F57F17;margin-bottom:4px;">⏳ TRAVEL DETAILS PENDING</div>'
@@ -19711,7 +19720,8 @@ function mobRenderHotelCar() {
                     +'<div style="font-size:10px;color:#1565C0;word-break:break-all;font-family:monospace;">'+escHtml(travelUrl)+'</div>'
                     +'<div style="font-size:9px;color:#888;margin-top:3px;">↑ This link is included in the WhatsApp booking message below</div>'
                   +'</div>'
-                  +(bookingSent?'<button onclick="if(typeof sendTravelReminderWA===\'function\')sendTravelReminderWA(\''+gid+'\')" style="background:#FF6F00;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer;">🔔 Send Travel Reminder</button>':'')
+                  +(bookingSent?'<button onclick="if(typeof sendTravelReminderWA===\'function\')sendTravelReminderWA(\''+gid+'\')" style="background:#FF6F00;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer;margin-right:6px;">🔔 Send Travel Reminder</button>':'')
+                  +'<button onclick="if(typeof syncTravelDetails===\'function\'){syncTravelDetails();setTimeout(function(){if(typeof mobRenderTransportTab===\'function\')mobRenderTransportTab();},2000);}this.textContent=\'⏳ Syncing...\'" style="background:#1565C0;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer;margin-top:6px;">🔄 Refresh Travel Data</button>'
                 +'</div>';
             var waBtn = isAssigned
               ? '<button onclick="sendBookingConfirmWA(\''+gid+'\')" style="width:100%;padding:13px;border-radius:12px;background:linear-gradient(90deg,#25D366,#128C7E);color:#fff;border:none;font-size:14px;font-weight:800;cursor:pointer;letter-spacing:0.3px;box-shadow:0 3px 8px rgba(37,211,102,0.3);">📲 Send Booking Confirmation + Travel Link</button>'
