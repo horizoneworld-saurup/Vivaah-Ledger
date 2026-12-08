@@ -5705,6 +5705,7 @@ function syncTravelDetails(retryIfNoGuests) {
         if (changed) {
           storageSet('wedding-guests', JSON.stringify(guests));
           if (typeof renderLogisticsStatusBoard==='function') renderLogisticsStatusBoard();
+          if (typeof mobRenderTransportTab==='function') mobRenderTransportTab();
         }
       }).catch(function(){});
   } catch(e) {}
@@ -19840,12 +19841,13 @@ function mobRenderRsvpStats() {
       {icon:'🤔', val:maybe, lbl:'Maybe', bg:'#FFFDE7', color:'#856404'},
       {icon:'⏳', val:noReply, lbl:'No Reply', bg:'#FFF3E0', color:'#E65100'},
     ];
-    // Compact single-row tiles
+    // Ultra-compact single-row horizontal tiles
+    statsEl.style.flexWrap = 'nowrap';
     statsEl.innerHTML = tiles.map(function(t){
-      return '<div style="flex-shrink:0;min-width:66px;background:'+t.bg+';border-radius:12px;padding:9px 6px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,0.06);">'
-        +'<div style="font-size:15px;line-height:1.2;">'+t.icon+'</div>'
-        +'<div style="font-size:20px;font-weight:800;color:'+t.color+';line-height:1.1;margin-top:2px;">'+t.val+'</div>'
-        +'<div style="font-size:9px;color:'+t.color+';opacity:0.75;margin-top:2px;font-weight:600;letter-spacing:0.3px;">'+t.lbl+'</div>'
+      return '<div style="flex-shrink:0;display:flex;align-items:center;gap:4px;background:'+t.bg+';border-radius:8px;padding:4px 8px;white-space:nowrap;">'
+        +'<span style="font-size:12px;">'+t.icon+'</span>'
+        +'<span style="font-size:14px;font-weight:800;color:'+t.color+';">'+t.val+'</span>'
+        +'<span style="font-size:9px;color:'+t.color+';opacity:0.8;font-weight:600;">'+t.lbl+'</span>'
         +'</div>';
     }).join('');
   }
