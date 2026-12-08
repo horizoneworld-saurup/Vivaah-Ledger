@@ -5693,9 +5693,10 @@ function syncTravelDetails(retryIfNoGuests) {
         if (!d.rsvps || !d.rsvps.length) return;
         var changed = false;
         var guestsLoaded = (guests||[]).length > 0;
-        // If guests not loaded yet and this is the initial load call, retry after 6s
+        // If guests not loaded yet and this is the initial load call, retry after delays
         if (!guestsLoaded && retryIfNoGuests) {
-          setTimeout(function(){ syncTravelDetails(false); }, 6000);
+          setTimeout(function(){ syncTravelDetails(false); }, 8000);
+          setTimeout(function(){ syncTravelDetails(false); }, 15000);
           return;
         }
         d.rsvps.forEach(function(td){
@@ -9646,6 +9647,8 @@ async function onSignedIn(){
     setSyncStatus('ok','Synced just now');
     // Pull any waSent updates made by EVT Manager and merge into guest list (forced on sign-in)
     setTimeout(function(){ pullWAUpdatesFromKV(true); }, 1500);
+    // Pull travel details from KV after cloud sync — guests are now fully loaded
+    setTimeout(function(){ if(typeof syncTravelDetails==='function') syncTravelDetails(); }, 2000);
     // Start periodic KV polls so admin sees updates live without manual refresh
     if (window._waKvPollTimer) clearInterval(window._waKvPollTimer);
     window._waKvPollTimer = setInterval(function(){
