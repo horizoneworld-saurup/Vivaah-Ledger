@@ -10158,7 +10158,9 @@ function autoApplyCaterers() {
     byVendor[f.vendorId].push(f);
   });
 
-  // Update each caterer vendor's quoted amount
+  // Update each caterer vendor's quoted amount ONLY if they have no manual quote yet
+  // This prevents the calculator from silently overwriting a quote Sai gave you separately.
+  // If vendor already has a quote, the tally just shows it as a comparison — no overwrite.
   var updated = false;
   Object.keys(byVendor).forEach(function(vid) {
     var v = vendors.find(function(x){ return x.id === vid; });
@@ -10166,8 +10168,14 @@ function autoApplyCaterers() {
     var cost = byVendor[vid].reduce(function(s,f){
       return s + Number(f.guests||0) * Number(f.rate||0);
     }, 0);
-    v.quoted = Math.round(cost);
-    updated = true;
+    // Only auto-set if vendor has no quote OR quote was previously auto-set (matches calculator)
+    // Never silently overwrite a manually-entered vendor quote
+    var existingQuote = Number(v.quoted||0);
+    if (existingQuote === 0 || v._quotedAutoSet) {
+      v.quoted = Math.round(cost);
+      v._quotedAutoSet = true;
+      updated = true;
+    }
   });
 
   if (updated) saveData();
@@ -10195,7 +10203,17 @@ function autoApplyCaterers() {
     var pct = totalAllCaterers > 0 ? (cost / totalAllCaterers * 100).toFixed(0) : 0;
     var fnNames = fns.map(function(f){ return f.name || 'Function'; }).join(' · ');
     var paid = v ? (v.payments||[]).reduce(function(s,p){ return s+Number(p.amount||0); }, 0) : 0;
-    var outstanding = Math.max(0, cost - paid);
+    var vendorQuote = v ? Number(v.quoted||0) : 0;
+    var outstanding = Math.max(0, vendorQuote - paid);
+    var diff = vendorQuote - cost; // positive = vendor quoted more than calculator
+    var quoteMatchHtml = vendorQuote === 0
+      ? '<div style="font-size:10px;color:#888;">No vendor quote yet</div>'
+      : vendorQuote === cost
+        ? '<div style="font-size:10px;color:var(--sage);">✅ Vendor quote matches estimate</div>'
+        : '<div style="font-size:10px;color:' + (diff > 0 ? 'var(--rust)' : 'var(--sage)') + ';">'
+            + (diff > 0 ? '⚠️ Vendor quote ' + fmt(vendorQuote) + ' (' + fmt(diff) + ' more than estimate)'
+                        : '✅ Vendor quote ' + fmt(vendorQuote) + ' (' + fmt(Math.abs(diff)) + ' less than estimate)')
+          + '</div>';
     return '<div class="caterer-tally-row">' +
       '<div>' +
         '<div class="caterer-tally-name">🍽️ ' + escapeHtml(vName) +
@@ -10205,8 +10223,8 @@ function autoApplyCaterers() {
         '<div class="caterer-tally-bar"><div class="caterer-tally-bar-fill" style="width:' + pct + '%"></div></div>' +
       '</div>' +
       '<div style="text-align:right;">' +
-        '<div class="caterer-tally-cost">' + fmt(cost) + '</div>' +
-        '<div class="caterer-tally-updated" style="color:var(--sage);">✅ Vendor quote updated</div>' +
+        '<div class="caterer-tally-cost">' + fmt(cost) + ' <span style="font-size:10px;color:#888;">(estimate)</span></div>' +
+        quoteMatchHtml +
         (outstanding > 0 ? '<div style="font-size:10px;color:var(--rust);">Due: ' + fmt(outstanding) + '</div>' : '') +
       '</div>' +
     '</div>';
