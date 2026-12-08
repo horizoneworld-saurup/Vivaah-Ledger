@@ -2069,6 +2069,7 @@ saasInit();
         var b=document.getElementById('btnSyncKV'); b.textContent='⏳ Syncing…'; b.disabled=true;
         if(typeof pullWAUpdatesFromKV==='function') await pullWAUpdatesFromKV(true);
         if(typeof pollGuestRsvpsFromKV==='function') pollGuestRsvpsFromKV(true);
+        if(typeof syncTravelDetails==='function') syncTravelDetails(false,true);
         b.textContent='🔄 Sync KV'; b.disabled=false;
         showToast('✅ KV synced!');
       })()">🔄 Sync KV</button>
@@ -4816,10 +4817,12 @@ function handleTravelRsvpUrlParam() {
 }
 window.addEventListener('load', handleTravelRsvpUrlParam);
 
-// ── SYNC TRAVEL RSVPS + BOOKING SENT FROM KV ON APP LOAD ──
+// ── SYNC BOOKING SENT FROM KV ON APP LOAD ──
+// NOTE: syncTravelDetails is NOT called here — guests[] is empty at load time so it would
+// hit KV for nothing. It runs after onSignedIn() when guests are fully loaded, using localStorage
+// cache (10-min TTL) so only 1 KV read per 10 minutes regardless of tab switches or retries.
 window.addEventListener('load', function() {
   setTimeout(function(){
-    if (typeof syncTravelDetails==='function') syncTravelDetails(true);
     // Also sync booking-sent timestamps
     try {
       fetch(WORKER + '/get-booking-sent')
@@ -16304,6 +16307,7 @@ function runGlobalSearch(q, gsInput, gsResults){
         var b=document.getElementById('mobBtnSyncKV'); b.textContent='⏳…'; b.disabled=true;
         if(typeof pullWAUpdatesFromKV==='function') await pullWAUpdatesFromKV(true);
         if(typeof pollGuestRsvpsFromKV==='function') pollGuestRsvpsFromKV(true);
+        if(typeof syncTravelDetails==='function') syncTravelDetails(false,true);
         b.textContent='🔄'; b.disabled=false;
         showToast('✅ KV synced!');
       })()" style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);border-radius:12px;font-size:11px;color:#fff;cursor:pointer;padding:3px 7px;white-space:nowrap;">🔄</button>
@@ -17172,11 +17176,11 @@ window.mobSyncNow = function(){
       // Also pull latest WA sent status + guest RSVPs from KV (forced on manual sync)
       if(typeof pullWAUpdatesFromKV==='function') pullWAUpdatesFromKV(true);
       if(typeof pollGuestRsvpsFromKV==='function') pollGuestRsvpsFromKV(true);
-      if(typeof syncTravelDetails==='function') syncTravelDetails();
+      // Travel details: use cache unless user explicitly tapped 🔄 Refresh Travel Data
     }).catch(function(){ mobSetSync('error','Sync failed'); });
   } else {
-    // Even without full sync, still pull WA updates from KV (forced on manual sync)
-    if(typeof syncTravelDetails==='function') syncTravelDetails();
+    // Even without full sync, still pull WA updates from KV — travel uses cache
+
     if(typeof pullWAUpdatesFromKV==='function') pullWAUpdatesFromKV(true).then(function(){
       mobSetSync('ok','Synced '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}));
     });
@@ -18534,12 +18538,8 @@ var MOB_SECS={
   rsvp:        {title:'📲 RSVP Tracker',   nav:null,            topTab:'mobTabRsvp',   render:function(){if(typeof mobRenderRsvpMobile==='function')mobRenderRsvpMobile();}},
   transport:   {title:'🚐 Transport',      nav:null,            topTab:'mobTabTransport',render:function(){
     if(typeof mobRenderTransportTab==='function') mobRenderTransportTab();
-    // Also sync travel details from KV so pending → done updates immediately on tab open
-    if(typeof syncTravelDetails==='function'){
-      syncTravelDetails();
-      // Re-render after fetch completes
-      setTimeout(function(){ if(typeof mobRenderTransportTab==='function') mobRenderTransportTab(); }, 2500);
-    }
+    // NOTE: syncTravelDetails NOT called here — cache is applied on sign-in already.
+    // Use the 🔄 Refresh Travel Data button in the PENDING card to force a fresh KV fetch.
   }},
   thankyou:    {title:'💌 Thank-You Notes',nav:null,            topTab:'mobTabThankyou',render:function(){ window._tyAddrMode=window._mobTyAddrMode||'surname'; }}
 };
@@ -19185,10 +19185,10 @@ function exportTransportExcel() {
   var list = (guests||[]).filter(function(g){ return g.needsPickup || (g.funcRsvp && (g.funcRsvp.needPickup || (g.funcRsvp.pickup && g.funcRsvp.pickup.type==='host') || (g.funcRsvp.drop && g.funcRsvp.drop.type==='host'))); });
 
   function gPax(g){ var fr=g.funcRsvp||{}; var mx=0; Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids||0));}); if(mx===0&&g.events){Object.values(g.events).forEach(function(ev){var p=Number(ev.adults||0)+Number(ev.kids||0)+Number(ev.ladies||0);if(p>mx)mx=p;});} if(mx===0&&(fr.confirmedAdults||g.confirmedAdults))mx=Number((fr.confirmedAdults||g.confirmedAdults)||0); return mx||1; }
-  function needsBig(loc){ return loc==='airport'||loc==='railway'||loc==='bus'; }
   function locLabel(loc){ if(loc==='airport')return 'Airport'; if(loc==='railway')return 'Railway Station'; if(loc==='bus')return 'Bus Stand'; return loc||'—'; }
-  function carType(loc){ return needsBig(loc)?'Innova/6-seater':'4-seater'; }
-  function carsNeeded(pax,loc){ return Math.ceil(pax/(needsBig(loc)?6:4)); }
+  // Car type by pax count: 4+ pax needs Innova/6-seater (luggage); 3 or fewer fits in 4-seater
+  function carType(pax){ return pax>=4?'Innova/6-seater':'4-seater'; }
+  function carsNeeded(pax){ return Math.ceil(pax/(pax>=4?6:4)); }
 
   // Sheet 1: Pickups
   var pkRows = [['#','Guest / Family Name','Phone','Pax','Pickup Date','Pickup Time','From','Car Type','Cars Needed','Flight No','Hotel Name','Hotel Room','Vehicle No','Driver Name','Driver Phone','Food Preference','Notes']];
@@ -19198,7 +19198,7 @@ function exportTransportExcel() {
     if(pk.type==='host'&&pk.date || (fr.needPickup&&fr.arrivalDate) || g.needsPickup){
       var pax=gPax(g);
       var from=pk.from||''; var date=pk.date||fr.arrivalDate||''; var time=pk.time||'';
-      pkRows.push([rowNum++, g.name||'', g.phone||'', pax, date, time, locLabel(from), carType(from), carsNeeded(pax,from), pk.flightNo||'', la.hotelName||'', la.roomNum||stay.room||'', la.taxiNum||'', la.carDriver||'', la.driverPhone||'', fr.foodPref||'', pk.notes||fr.notes||'']);
+      pkRows.push([rowNum++, g.name||'', g.phone||'', pax, date, time, locLabel(from), carType(pax), carsNeeded(pax), pk.flightNo||'', la.hotelName||'', la.roomNum||stay.room||'', la.taxiNum||'', la.carDriver||'', la.driverPhone||'', fr.foodPref||'', pk.notes||fr.notes||'']);
     }
   });
 
@@ -19210,7 +19210,7 @@ function exportTransportExcel() {
     if(dp.type==='host'&&dp.date){
       var pax=gPax(g);
       var to=dp.to||'';
-      dpRows.push([rowNum++, g.name||'', g.phone||'', pax, dp.date||'', dp.time||'', locLabel(to), carType(to), carsNeeded(pax,to), la.hotelName||'', la.roomNum||stay.room||'', la.taxiNum||'', la.carDriver||'', la.driverPhone||'', fr.foodPref||'', la.dropInfo||'', dp.notes||fr.notes||'']);
+      dpRows.push([rowNum++, g.name||'', g.phone||'', pax, dp.date||'', dp.time||'', locLabel(to), carType(pax), carsNeeded(pax), la.hotelName||'', la.roomNum||stay.room||'', la.taxiNum||'', la.carDriver||'', la.driverPhone||'', fr.foodPref||'', la.dropInfo||'', dp.notes||fr.notes||'']);
     }
   });
 
@@ -19222,8 +19222,8 @@ function exportTransportExcel() {
     var pax=gPax(g);
     allRows.push([rowNum++, g.name||'', g.side||'', g.phone||'', pax,
       la.hotelName||'', la.roomNum||stay.room||'', fr.foodPref||'',
-      pk.date||fr.arrivalDate||'', pk.time||'', locLabel(pk.from||''), carType(pk.from||'local'), carsNeeded(pax,pk.from||'local'),
-      dp.date||'', dp.time||'', locLabel(dp.to||''), carsNeeded(pax,dp.to||'local'),
+      pk.date||fr.arrivalDate||'', pk.time||'', locLabel(pk.from||''), carType(pax), carsNeeded(pax),
+      dp.date||'', dp.time||'', locLabel(dp.to||''), carsNeeded(pax),
       la.taxiNum||'', la.carDriver||'', la.driverPhone||'', la.dropInfo||''
     ]);
   });
@@ -19245,31 +19245,50 @@ function exportTransportExcel() {
 
     // ── Sheet 4: Status — logistics status per guest ──
     var now = Date.now();
-    var statusRows = [['#','Guest Name','Phone','Pax','Hotel Asked','Car/Transport Asked','Hotel Assigned','Car Assigned','Hotel Name','Room','Driver','Vehicle No','Booking WA Sent','Booking Sent Date','Travel Details Received','Mode','Flight/Train/Bus No','Arrival Date','Arrival Time','Departure Date','Departure Time','Days Waiting']];
+    var statusRows = [['#','Guest Name','Phone','Pax',
+      'Hotel Asked','Car Asked','Hotel Assigned','Car Assigned','Hotel Name','Room','Driver','Vehicle No',
+      'Booking WA Sent','Booking Sent Date','Travel Details Received',
+      'Mode','Arrival Flight/Train No','Arrival Operator','Arrival Terminal',
+      'Arrival Date','Arrival Time','Pickup From',
+      'Dep Vehicle/Flight No','Dep PNR/Ticket','Dep Operator','Dep Terminal',
+      'Departure Date','Departure Time','Drop To',
+      'Days at Wedding','Days Waiting (no reply)']];
     var sn = 1;
     list.forEach(function(g){
       var fr=g.funcRsvp||{}; var la=g.logisticsAssign||{}; var td=g.travelDetails||{};
+      var pk=fr.pickup||{}; var dp=fr.drop||{};
       var needH=!!(fr.needHotel||(fr.stay&&fr.stay.type==='host')||g.needsHotel);
       var needP=!!(fr.needPickup||(fr.pickup&&fr.pickup.type==='host')||g.needsPickup||(fr.drop&&fr.drop.type==='host'));
       var hotelBooked=!!(la.hotelName);
       var carBooked=!!(la.carDriver||la.taxiNum);
       var bookingSent=!!(la.bookingSentAt);
-      var travelFilled=!!(td.mode||td.vehicleNumber);
+      var travelFilled=!!(td.mode||td.vehicleNumber||td.arrivalDate);
       var sentDate=bookingSent?new Date(la.bookingSentAt).toLocaleDateString('en-IN'):'';
       var daysWaiting=(bookingSent&&!travelFilled)?Math.floor((now-la.bookingSentAt)/86400000):'';
+      // Days staying at wedding (arrival → departure)
+      var daysStay='';
+      if(td.arrivalDate && td.departureDate){
+        try{
+          var arr=new Date(td.arrivalDate); var dep=new Date(td.departureDate);
+          var diff=Math.round((dep-arr)/86400000);
+          if(diff>0) daysStay=diff;
+        }catch(e2){}
+      }
       statusRows.push([sn++, g.name||'', g.phone||'', gPax(g),
         needH?'Yes':'No', needP?'Yes':'No',
         hotelBooked?'Yes':'No', carBooked?'Yes':'No',
         la.hotelName||'', la.roomNum||'', la.carDriver||'', la.taxiNum||'',
         bookingSent?'Yes':'No', sentDate,
         travelFilled?'Yes':'No',
-        td.mode||'', td.vehicleNumber||'', td.arrivalDate||'', td.arrivalTime||'',
-        td.departureDate||'', td.departureTime||'',
-        daysWaiting
+        td.mode||'', td.vehicleNumber||'', td.operator||'', td.terminal||'',
+        td.arrivalDate||'', td.arrivalTime||'', locLabel(pk.from||''),
+        td.depVehicleNo||'', td.depPnr||'', td.depOperator||'', td.depTerminal||'',
+        td.departureDate||'', td.departureTime||'', locLabel(dp.to||''),
+        daysStay, daysWaiting
       ]);
     });
     var wsSt = XLSX.utils.aoa_to_sheet(statusRows);
-    wsSt['!cols'] = [{wch:4},{wch:22},{wch:14},{wch:5},{wch:12},{wch:16},{wch:14},{wch:12},{wch:20},{wch:8},{wch:18},{wch:14},{wch:14},{wch:16},{wch:16},{wch:10},{wch:16},{wch:14},{wch:12},{wch:14},{wch:12},{wch:12}];
+    wsSt['!cols'] = [{wch:4},{wch:22},{wch:14},{wch:5},{wch:11},{wch:10},{wch:14},{wch:12},{wch:20},{wch:8},{wch:18},{wch:14},{wch:14},{wch:16},{wch:16},{wch:10},{wch:20},{wch:16},{wch:16},{wch:14},{wch:12},{wch:16},{wch:18},{wch:16},{wch:16},{wch:16},{wch:14},{wch:12},{wch:14},{wch:14},{wch:18}];
     XLSX.utils.book_append_sheet(wb, wsSt, 'Status');
 
     // ── Sheet 5: Pending — guests still awaiting travel details ──
