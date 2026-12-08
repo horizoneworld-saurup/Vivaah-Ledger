@@ -5700,10 +5700,18 @@ function syncTravelDetails(retryIfNoGuests) {
         }
         d.rsvps.forEach(function(td){
           var g = (guests||[]).find(function(x){return x.id===td.guestId;});
-          if (g && td.mode) { g.travelDetails = td; changed = true; }
+          // Accept any rsvp entry that has mode OR arrivalDate (guest may not fill vehicle no)
+          if (g && (td.mode || td.arrivalDate)) {
+            // Only update if KV data is newer than what we have stored
+            var existing = g.travelDetails || {};
+            var kvNewer = !existing.submittedAt || (td.submittedAt && td.submittedAt > existing.submittedAt);
+            if (kvNewer) { g.travelDetails = td; changed = true; }
+          }
         });
         if (changed) {
           storageSet('wedding-guests', JSON.stringify(guests));
+          // Also persist to Sheets so it survives future syncFromSheets calls
+          if (typeof queueCloudSave==='function') queueCloudSave();
           if (typeof renderLogisticsStatusBoard==='function') renderLogisticsStatusBoard();
           if (typeof mobRenderTransportTab==='function') mobRenderTransportTab();
         }
@@ -18485,7 +18493,15 @@ var MOB_SECS={
   catering:    {title:'🍽️ Catering',      nav:null,            topTab:'mobTabCater',  render:mobRenderCatering},
   eventplanner:{title:'🌺 Event Planner',  nav:null,            topTab:'mobTabEP',     render:mobRenderEP},
   rsvp:        {title:'📲 RSVP Tracker',   nav:null,            topTab:'mobTabRsvp',   render:function(){if(typeof mobRenderRsvpMobile==='function')mobRenderRsvpMobile();}},
-  transport:   {title:'🚐 Transport',      nav:null,            topTab:'mobTabTransport',render:function(){if(typeof mobRenderTransportTab==='function')mobRenderTransportTab();}},
+  transport:   {title:'🚐 Transport',      nav:null,            topTab:'mobTabTransport',render:function(){
+    if(typeof mobRenderTransportTab==='function') mobRenderTransportTab();
+    // Also sync travel details from KV so pending → done updates immediately on tab open
+    if(typeof syncTravelDetails==='function'){
+      syncTravelDetails();
+      // Re-render after fetch completes
+      setTimeout(function(){ if(typeof mobRenderTransportTab==='function') mobRenderTransportTab(); }, 2500);
+    }
+  }},
   thankyou:    {title:'💌 Thank-You Notes',nav:null,            topTab:'mobTabThankyou',render:function(){ window._tyAddrMode=window._mobTyAddrMode||'surname'; }}
 };
 
