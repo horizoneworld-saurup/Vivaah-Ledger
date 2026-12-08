@@ -4063,21 +4063,30 @@ function showFuncRsvpPortal(guestId) {
   // Then re-build once KV data loads (to pre-fill any previous selections)
   _buildFuncRsvpPortal(guestId, guestName, coupleName, familyName, invitedEvents, maxGuests, tl, EMOJIS, {}, WORKER);
 
-  // Fetch existing func-RSVP from KV to get saved name + pre-fill prior selections
-  fetch(WORKER+'/get-func-rsvp?guestId='+encodeURIComponent(guestId))
-    .then(function(r){return r.json();})
-    .catch(function(){return {};})
-    .then(function(existing){
-      var saved = (existing && existing.data) ? existing.data : {};
-      var resolvedName = guestName;
-      // Upgrade name from KV if we only had 'Guest'
-      if (saved.guestName && saved.guestName !== 'Guest') resolvedName = saved.guestName;
-      var hasSaved = !!(saved.functions || saved.stay || saved.pickup);
-      // Re-render if name improved OR there is saved data to pre-fill
-      if (resolvedName !== guestName || hasSaved) {
-        _buildFuncRsvpPortal(guestId, resolvedName, coupleName, familyName, invitedEvents, maxGuests, tl, EMOJIS, saved, WORKER);
-      }
-    });
+  // Fetch guest name from guestdata KV (saved when admin sends invite) + existing func-RSVP
+  var nameFromKV = guestName;
+  var maxGuestsFromKV = maxGuests;
+  Promise.all([
+    fetch(WORKER+'/get-guest-data?guestId='+encodeURIComponent(guestId)).then(function(r){return r.json();}).catch(function(){return {};}),
+    fetch(WORKER+'/get-func-rsvp?guestId='+encodeURIComponent(guestId)).then(function(r){return r.json();}).catch(function(){return {};})
+  ]).then(function(results){
+    var gd = (results[0] && results[0].data) ? results[0].data : {};
+    var existing = results[1] || {};
+    var saved = (existing && existing.data) ? existing.data : {};
+    var resolvedName = guestName;
+    // Get name from guestdata KV (most reliable — set by admin when sending invite)
+    if (gd.name && gd.name !== 'Guest') resolvedName = gd.name;
+    // Fall back to func-rsvp saved name
+    else if (saved.guestName && saved.guestName !== 'Guest') resolvedName = saved.guestName;
+    // Get maxGuests from guestdata KV
+    var resolvedMax = maxGuests;
+    if (gd.maxGuests) resolvedMax = Number(gd.maxGuests||0)||0;
+    var hasSaved = !!(saved.functions || saved.stay || saved.pickup);
+    // Re-render if name improved OR there is saved data to pre-fill
+    if (resolvedName !== guestName || resolvedMax !== maxGuests || hasSaved) {
+      _buildFuncRsvpPortal(guestId, resolvedName, coupleName, familyName, invitedEvents, resolvedMax, tl, EMOJIS, saved, WORKER);
+    }
+  });
 }
 
 function _buildFuncRsvpPortal(guestId, guestName, coupleName, familyName, invitedEvents, maxGuests, tl, EMOJIS, saved, WORKER) {
