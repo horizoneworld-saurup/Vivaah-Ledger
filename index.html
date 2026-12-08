@@ -4819,7 +4819,7 @@ window.addEventListener('load', handleTravelRsvpUrlParam);
 // ── SYNC TRAVEL RSVPS + BOOKING SENT FROM KV ON APP LOAD ──
 window.addEventListener('load', function() {
   setTimeout(function(){
-    if (typeof syncTravelDetails==='function') syncTravelDetails();
+    if (typeof syncTravelDetails==='function') syncTravelDetails(true);
     // Also sync booking-sent timestamps
     try {
       fetch(WORKER + '/get-booking-sent')
@@ -4927,6 +4927,9 @@ async function pullFuncRsvpsFromKV(force) {
       if (!g) { unmatched.push(normalized.guestId + ' (name: ' + (normalized.guestName||'?') + ')'); return; }
 
       g.funcRsvp = normalized;
+      // Also update callStatus based on func-rsvp attending flags
+      var anyAtt = normalized.functions && Object.values(normalized.functions).some(function(f){return f && f.attending;});
+      if (anyAtt && !g.callStatus) g.callStatus = 'confirmed';
       matched++;
     });
 
@@ -5682,13 +5685,19 @@ window.sendBookingConfirmWA = sendBookingConfirmWA;
 window.sendTravelReminderWA = sendTravelReminderWA;
 
 // ── SYNC TRAVEL DETAILS FROM KV ON LOAD ──
-function syncTravelDetails() {
+function syncTravelDetails(retryIfNoGuests) {
   try {
     fetch(WORKER + '/get-travel-rsvps')
       .then(function(r){return r.json();})
       .then(function(d){
         if (!d.rsvps || !d.rsvps.length) return;
         var changed = false;
+        var guestsLoaded = (guests||[]).length > 0;
+        // If guests not loaded yet and this is the initial load call, retry after 6s
+        if (!guestsLoaded && retryIfNoGuests) {
+          setTimeout(function(){ syncTravelDetails(false); }, 6000);
+          return;
+        }
         d.rsvps.forEach(function(td){
           var g = (guests||[]).find(function(x){return x.id===td.guestId;});
           if (g && td.mode) { g.travelDetails = td; changed = true; }
