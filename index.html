@@ -17124,9 +17124,11 @@ window.mobSyncNow = function(){
       // Also pull latest WA sent status + guest RSVPs from KV (forced on manual sync)
       if(typeof pullWAUpdatesFromKV==='function') pullWAUpdatesFromKV(true);
       if(typeof pollGuestRsvpsFromKV==='function') pollGuestRsvpsFromKV(true);
+      if(typeof syncTravelDetails==='function') syncTravelDetails();
     }).catch(function(){ mobSetSync('error','Sync failed'); });
   } else {
     // Even without full sync, still pull WA updates from KV (forced on manual sync)
+    if(typeof syncTravelDetails==='function') syncTravelDetails();
     if(typeof pullWAUpdatesFromKV==='function') pullWAUpdatesFromKV(true).then(function(){
       mobSetSync('ok','Synced '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}));
     });
@@ -17140,6 +17142,8 @@ if(typeof _origSync === 'function'){
   window.syncFromSheets = function(){
     return _origSync.apply(this,arguments).then ? _origSync.apply(this,arguments).then(function(r){
       if(_mobActive){ mobUpdateDash(); mobStartCountdown(); mobRenderBudgetChart(); }
+      // After guests reload from Sheets, also sync travel details from KV
+      if(typeof syncTravelDetails==='function') syncTravelDetails();
       return r;
     }) : _origSync.apply(this,arguments);
   };
