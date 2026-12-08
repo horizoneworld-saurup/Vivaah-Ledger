@@ -5686,14 +5686,55 @@ window.sendBookingConfirmWA = sendBookingConfirmWA;
 window.sendTravelReminderWA = sendTravelReminderWA;
 
 // ── SYNC TRAVEL DETAILS FROM KV ON LOAD ──
-function syncTravelDetails(retryIfNoGuests) {
+var _travelRsvpCacheKey = 'vivaah-travel-rsvps-cache';
+var _travelRsvpCacheTTL = 10 * 60 * 1000; // 10 minutes in ms
+
+function _applyTravelRsvps(rsvps) {
+  // Apply a list of rsvp objects to in-memory guests; returns true if any changed
+  var changed = false;
+  (rsvps||[]).forEach(function(td){
+    var g = (guests||[]).find(function(x){return x.id===td.guestId;});
+    if (g && (td.mode || td.arrivalDate)) {
+      var existing = g.travelDetails || {};
+      var kvNewer = !existing.submittedAt || (td.submittedAt && td.submittedAt > existing.submittedAt);
+      if (kvNewer) { g.travelDetails = td; changed = true; }
+    }
+  });
+  return changed;
+}
+
+function syncTravelDetails(retryIfNoGuests, forceRefresh) {
   try {
+    // ── KV CACHE: skip fetch if cache is fresh (reduces KV daily reads dramatically) ──
+    if (!forceRefresh) {
+      try {
+        var cached = localStorage.getItem(_travelRsvpCacheKey);
+        if (cached) {
+          var cacheObj = JSON.parse(cached);
+          var age = Date.now() - (cacheObj.ts || 0);
+          if (age < _travelRsvpCacheTTL && cacheObj.rsvps && cacheObj.rsvps.length) {
+            var guestsLoaded = (guests||[]).length > 0;
+            if (guestsLoaded) {
+              var changed = _applyTravelRsvps(cacheObj.rsvps);
+              if (changed) {
+                storageSet('wedding-guests', JSON.stringify(guests));
+                if (typeof renderLogisticsStatusBoard==='function') renderLogisticsStatusBoard();
+                if (typeof mobRenderTransportTab==='function') mobRenderTransportTab();
+              }
+              return; // served from cache — no KV read needed
+            }
+          }
+        }
+      } catch(cacheErr) {}
+    }
+    // ── FETCH FROM KV (cache miss, expired, or forced refresh) ──
     var _workerUrl = (typeof WORKER!=='undefined'&&WORKER) ? WORKER : 'https://vivaah-auth.rms-d21.workers.dev';
     fetch(_workerUrl + '/get-travel-rsvps')
       .then(function(r){return r.json();})
       .then(function(d){
         if (!d.rsvps || !d.rsvps.length) return;
-        var changed = false;
+        // Save fresh data to localStorage cache (10-min TTL)
+        try { localStorage.setItem(_travelRsvpCacheKey, JSON.stringify({ts: Date.now(), rsvps: d.rsvps})); } catch(e2) {}
         var guestsLoaded = (guests||[]).length > 0;
         // If guests not loaded yet and this is the initial load call, retry after delays
         if (!guestsLoaded && retryIfNoGuests) {
@@ -5701,20 +5742,10 @@ function syncTravelDetails(retryIfNoGuests) {
           setTimeout(function(){ syncTravelDetails(false); }, 15000);
           return;
         }
-        d.rsvps.forEach(function(td){
-          var g = (guests||[]).find(function(x){return x.id===td.guestId;});
-          // Accept any rsvp entry that has mode OR arrivalDate (guest may not fill vehicle no)
-          if (g && (td.mode || td.arrivalDate)) {
-            // Only update if KV data is newer than what we have stored
-            var existing = g.travelDetails || {};
-            var kvNewer = !existing.submittedAt || (td.submittedAt && td.submittedAt > existing.submittedAt);
-            if (kvNewer) { g.travelDetails = td; changed = true; }
-          }
-        });
+        var changed = _applyTravelRsvps(d.rsvps);
         if (changed) {
           storageSet('wedding-guests', JSON.stringify(guests));
           // NOTE: Do NOT call queueCloudSave here — race condition risk if guests not fully loaded.
-          // KV is the source of truth for travelDetails; syncTravelDetails is called on every sign-in + tab open.
           if (typeof renderLogisticsStatusBoard==='function') renderLogisticsStatusBoard();
           if (typeof mobRenderTransportTab==='function') mobRenderTransportTab();
         }
@@ -19501,17 +19532,17 @@ function mobRenderHotelCar() {
     if(!mx) mx=Number((g.funcRsvp||{}).confirmedAdults||g.confirmedAdults||0);
     totalPickupPax+=mx;
   });
-  // India logic: kids sleep with parents — 1 room per family unit (pair of adults)
-  var estRooms = guestsNeedHotel.length; // 1 room per guest entry (family unit)
-  // Car logic: families with 3+ pax need 6-seater (luggage), families with 1-2 pax need 4-seater
+  // Hotel: 1 room per 2 adults (rounded up) — kids can share parents' room by default
+  var estRooms = Math.ceil(totalAdultsH / 2) || guestsNeedHotel.length;
+  // Car logic: total pax per family >= 4 → 6-seater; <= 3 → 4-seater fits fine
   var cars6 = 0, cars4 = 0;
   guestsNeedPickup.forEach(function(g){
     var fr=g.funcRsvp||{},mx=0;
     Object.values(fr.functions||{}).forEach(function(f){if(f.attending)mx=Math.max(mx,Number(f.adults||0)+Number(f.kids6||f.kids||0)+Number(f.kids12||0));});
     if(!mx&&g.events)Object.values(g.events).forEach(function(ev){var p=Number(ev.adults||0)+Number(ev.kids||0)+Number(ev.ladies||0);if(p>mx)mx=p;});
     if(!mx)mx=Number((g.funcRsvp||{}).confirmedAdults||g.confirmedAdults||0);
-    // 3+ pax = needs 6-seater (luggage space); 1-2 pax = 4-seater fine
-    if(mx>=3) cars6++; else cars4++;
+    // 4+ pax = 6-seater (cost/liability: 2+2 needs luggage space); 3 or less = 4-seater fits
+    if(mx>=4) cars6++; else cars4++;
   });
   var estCars = cars6 + cars4;
   var carLabel = (cars6>0&&cars4>0) ? cars6+'×6-seat + '+cars4+'×4-seat' : (cars6>0 ? cars6+'×6-seat' : cars4+'×4-seat');
@@ -19734,7 +19765,7 @@ function mobRenderHotelCar() {
                     +'<div style="font-size:9px;color:#888;margin-top:3px;">↑ This link is included in the WhatsApp booking message below</div>'
                   +'</div>'
                   +(bookingSent?'<button onclick="if(typeof sendTravelReminderWA===\'function\')sendTravelReminderWA(\''+gid+'\')" style="background:#FF6F00;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer;margin-right:6px;">🔔 Send Travel Reminder</button>':'')
-                  +'<button onclick="if(typeof syncTravelDetails===\'function\'){syncTravelDetails();setTimeout(function(){if(typeof mobRenderTransportTab===\'function\')mobRenderTransportTab();},2000);}this.textContent=\'⏳ Syncing...\'" style="background:#1565C0;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer;margin-top:6px;">🔄 Refresh Travel Data</button>'
+                  +'<button onclick="if(typeof syncTravelDetails===\'function\'){syncTravelDetails(false,true);setTimeout(function(){if(typeof mobRenderTransportTab===\'function\')mobRenderTransportTab();},2000);}this.textContent=\'⏳ Syncing...\'" style="background:#1565C0;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer;margin-top:6px;">🔄 Refresh Travel Data</button>'
                 +'</div>';
             var waBtn = isAssigned
               ? '<button onclick="sendBookingConfirmWA(\''+gid+'\')" style="width:100%;padding:13px;border-radius:12px;background:linear-gradient(90deg,#25D366,#128C7E);color:#fff;border:none;font-size:14px;font-weight:800;cursor:pointer;letter-spacing:0.3px;box-shadow:0 3px 8px rgba(37,211,102,0.3);">📲 Send Booking Confirmation + Travel Link</button>'
