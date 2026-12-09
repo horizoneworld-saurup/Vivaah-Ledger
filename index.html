@@ -3120,6 +3120,7 @@ saasInit();
         <button class="ep-tab" onclick="epShowTab('carnival',this)">&#127914; Carnival</button>
         <button class="ep-tab" onclick="epShowTab('clothes',this)">&#128087; Clothes</button>
         <button class="ep-tab" onclick="epShowTab('reminders',this)">&#128276; Reminders</button>
+        <button class="ep-tab" onclick="epShowTab('covers',this)">&#128181; Covers Received</button>
       </div>
       <button onclick="epRefreshFromCloud()" style="font-size:11px;padding:5px 10px;border-radius:8px;background:#f0e8f0;border:1px solid #d4b0c8;color:#8B1A6B;cursor:pointer;white-space:nowrap;" title="Pull latest data from cloud">&#8635; Sync latest</button>
       <button onclick="epPrint()" style="font-size:11px;padding:5px 10px;border-radius:8px;background:#f0e8f0;border:1px solid #d4b0c8;color:#8B1A6B;cursor:pointer;white-space:nowrap;">&#128438; Print EP</button>
@@ -3131,6 +3132,7 @@ saasInit();
     <div class="ep-panel" id="epPanelCarnival"></div>
     <div class="ep-panel" id="epPanelClothes"></div>
     <div class="ep-panel" id="epPanelReminders"></div>
+    <div class="ep-panel" id="epPanelCovers"></div>
   </div>
 
 </div><!-- end wrap -->
@@ -3163,6 +3165,13 @@ saasInit();
         <label>Phone</label>
         <input type="text" id="vPhone" placeholder="Optional">
       </div>
+    </div>
+    <div class="field" id="vDocsField">
+      <label>📎 Quotes &amp; documents — optional</label>
+      <div id="vDocsList"></div>
+      <input type="file" id="vDocsInput" accept="application/pdf,image/*" multiple style="display:none;">
+      <button class="btn btn-ghost" id="vDocsBtn" type="button" onclick="document.getElementById('vDocsInput').click()">Attach PDF / photo</button>
+      <div class="field-hint">Saved privately in your own Google Drive (Vivaah Ledger &gt; Vendors). Up to 10 MB each.</div>
     </div>
     <div class="field">
       <label>Initial advance paid (₹) — optional</label>
@@ -8895,7 +8904,8 @@ var eventPlanner = {
   puja:      {},
   gifts:     {},
   carnival:  { stalls:[] },
-  clothes:   []
+  clothes:   [],
+  covers:    []
 };
 let kankotriCards = {vip:'', premium:'', normal:''}; // card design images per tier
 let kankotriFilter = ''; // '', 'vip', 'premium', 'normal', 'sent', 'pending'
@@ -9139,7 +9149,8 @@ async function loadData(){
         puja:      epData.puja      || {},
         gifts:     epData.gifts     || {},
         carnival:  epData.carnival  || { stalls:[] },
-        clothes:   epData.clothes   || []
+        clothes:   epData.clothes   || [],
+        covers:    epData.covers    || []
       };
     }
   }catch(e){ /* keep defaults */ }
@@ -9620,7 +9631,8 @@ async function onSignedIn(){
           puja:      cloudData._ep.puja      || eventPlanner.puja      || {},
           gifts:     cloudData._ep.gifts     || eventPlanner.gifts     || {},
           carnival:  cloudData._ep.carnival  || eventPlanner.carnival  || { stalls:[] },
-          clothes:   cloudData._ep.clothes   || eventPlanner.clothes   || []
+          clothes:   cloudData._ep.clothes   || eventPlanner.clothes   || [],
+          covers:    cloudData._ep.covers    || eventPlanner.covers    || []
         };
         await storageSet('wedding-eventplanner', JSON.stringify(eventPlanner));
       }
@@ -10459,6 +10471,7 @@ function renderTable(){
           ${v.featured ? '<span class="featured-badge" title="Featured in advertisement banner">📢</span>' : ''}
           ${v.rating ? '<span style="font-size:11px;" title="'+(['','Poor','Fair','Good','Very Good','Excellent'][v.rating]||'')+'">'+'⭐'.repeat(v.rating)+'</span>' : ''}
           ${v._communityRating ? '<span class="community-badge" data-vn="'+encodeURIComponent(v.name)+'" onclick="event.stopPropagation();showCommunityRating(decodeURIComponent(this.dataset.vn))" title="Vivaah community rating">\ud83c\udf38 '+v._communityRating.toFixed(1)+'\u2b50 community</span>' : ''}
+          ${(v.attachments&&v.attachments.length)?'<span title="'+v.attachments.length+' attached document(s)" style="font-size:11px;color:#8A5F14;margin-left:4px;">📎'+v.attachments.length+'</span>':''}
           ${vendorSchedAlert(v)}
         </td>
         <td class="cat"><span class="cat-pill">${escapeHtml(v.category||'Uncategorized')}</span></td>
@@ -10488,9 +10501,44 @@ function renderTable(){
 /* ---------------- Modal ---------------- */
 let pendingVendorLogo = undefined; // undefined = no change; null = explicit remove; string = new logo
 
+/* ---------------- Vendor documents (quotes / invoices) ---------------- */
+var pendingVendorDocs = [];
+function vendorDocIcon(d){ return /pdf/i.test(d.mime||d.name||'') ? '📄' : '🖼️'; }
+function renderVendorDocsList(){
+  var el=document.getElementById('vDocsList'); if(!el) return;
+  el.innerHTML = pendingVendorDocs.map(function(d,i){
+    return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;padding:6px 10px;background:#fafafa;border:1px solid #eee;border-radius:8px;">'+
+      '<span style="font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">'+vendorDocIcon(d)+' '+escapeHtml(d.name||'File')+'</span>'+
+      '<a href="'+escapeHtml(d.webViewLink||'#')+'" target="_blank" rel="noopener" style="font-size:12px;color:var(--maroon);">Open</a>'+
+      '<button type="button" onclick="removeVendorDoc('+i+')" style="background:none;border:none;color:#999;cursor:pointer;font-size:14px;" title="Remove from this vendor">✕</button></div>';
+  }).join('');
+}
+window.removeVendorDoc=function(i){ pendingVendorDocs.splice(i,1); renderVendorDocsList(); };
+window.vendorDocUpload=async function(file, vendorName, module){
+  if(!googleAccessToken){ showToast('Sign in with Google first to attach files'); return null; }
+  var okType = /^application\/pdf$/i.test(file.type) || /^image\//i.test(file.type);
+  if(!okType){ showToast('Only PDF or photo files can be attached'); return null; }
+  if(file.size>10*1024*1024){ showToast(file.name+' is too large (max 10 MB)'); return null; }
+  showToast('Uploading '+file.name+'…');
+  try{
+    var r=await gDriveUpload(file,module||'Vendors',(vendorName||'General').replace(/[\\\/'"]/g,' ').trim()||'General',{private:true});
+    return {id:r.id,name:r.name,webViewLink:r.webViewLink,mime:file.type,size:file.size,added:new Date().toISOString().slice(0,10)};
+  }catch(e){ console.warn(e); showToast('Upload failed: '+(e.message||e)); return null; }
+};
+document.getElementById('vDocsInput').addEventListener('change', async function(){
+  var files=Array.from(this.files||[]); this.value='';
+  var nm=document.getElementById('vName').value.trim();
+  for(var i=0;i<files.length;i++){
+    var d=await vendorDocUpload(files[i],nm);
+    if(d){ pendingVendorDocs.push(d); renderVendorDocsList(); showToast('Attached '+d.name); }
+  }
+});
+
 function openVendorModal(vendor){
   editingVendorId = vendor ? vendor.id : null;
   pendingVendorLogo = undefined;
+  pendingVendorDocs = vendor && Array.isArray(vendor.attachments) ? vendor.attachments.slice() : [];
+  renderVendorDocsList();
   document.getElementById('modalTitle').textContent = vendor ? 'Edit vendor' : 'Add vendor';
   document.getElementById('vName').value = vendor ? vendor.name : '';
   document.getElementById('vCategory').value = vendor ? vendor.category : '';
@@ -10598,6 +10646,7 @@ document.getElementById('vendorSaveBtn').onclick = ()=>{
     if(v){
       v.name=name; v.category=category; v.quoted=quoted; v.contact=contact; v.phone=phone;
       v.featured=featured; v.website=website; v.tagline=tagline;
+      v.attachments=pendingVendorDocs.slice();
       v.review=(document.getElementById('vReview')?document.getElementById('vReview').value.trim():'');
       v.rating=_currentVendorStar||0;
       if(pendingVendorLogo !== undefined) v.logo = pendingVendorLogo || '';
@@ -10609,7 +10658,7 @@ document.getElementById('vendorSaveBtn').onclick = ()=>{
     const newVendor = {
       id: uid(), name, category, quoted, contact, phone, notes:'',
       review: vendorReview, rating: vendorRating,
-      featured, website, tagline, logo: pendingVendorLogo || '',
+      featured, website, tagline, logo: pendingVendorLogo || '', attachments: pendingVendorDocs.slice(),
       payments: initialPaid>0 ? [{id:uid(), date:new Date().toISOString().slice(0,10), amount:initialPaid, note:'Initial advance'}] : []
     };
     vendors.push(newVendor);
@@ -13973,7 +14022,7 @@ window.epShowTab=epShowTab;
 // Uploads a file to Google Drive under Vivaah Ledger/[module]/[subfolder]/
 // Returns: { id, name, webViewLink } or throws error
 
-async function gDriveUpload(file, module, subfolder){
+async function gDriveUpload(file, module, subfolder, opts){
   if(!googleAccessToken) throw new Error('Not signed in to Google');
 
   // Step 1: Find or create folder structure
@@ -14025,8 +14074,8 @@ async function gDriveUpload(file, module, subfolder){
   var ud = await up.json();
   if(!ud.id) throw new Error('Upload failed: '+(ud.error&&ud.error.message||JSON.stringify(ud)));
 
-  // Step 3: Make file viewable by anyone with link
-  await fetch('https://www.googleapis.com/drive/v3/files/'+ud.id+'/permissions',{
+  // Step 3: Make file viewable by anyone with link (skipped for private uploads such as vendor quotes)
+  if(!(opts && opts.private)) await fetch('https://www.googleapis.com/drive/v3/files/'+ud.id+'/permissions',{
     method:'POST',
     headers:{'Authorization':'Bearer '+googleAccessToken,'Content-Type':'application/json'},
     body:JSON.stringify({role:'reader',type:'anyone'})
@@ -14431,6 +14480,7 @@ function epRenderPuja(){
     if(puja.maharajPhone) html+='<div style="font-size:12px;margin-bottom:8px;">&#128222; '+puja.maharajPhone+'</div>';
     if(puja.listText) html+='<div style="font-size:11px;color:#666;margin-bottom:8px;padding:6px;background:#fdf5f8;border-radius:6px;">'+puja.listText+'</div>';
     if(puja.listImages&&puja.listImages.length) html+='<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;">'+epRenderThumbs(puja.listImages)+'</div>';
+    html+=epPujaFilesHtml(puja.listFiles);
     // Two columns
     html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">';
     // Maharaj brings
@@ -14463,9 +14513,40 @@ function epRenderPuja(){
 }
 
 var _epPujaEv='';
+var _epPujaFiles=[];
+function epRenderPujaFilesList(){
+  var el=document.getElementById('epPujaFilesList'); if(!el) return;
+  el.innerHTML=_epPujaFiles.map(function(d,i){
+    return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;padding:5px 8px;background:#fafafa;border:1px solid #eee;border-radius:8px;font-size:12px;">'+
+      '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+(/pdf/i.test(d.mime||d.name||'')?'&#128196;':'&#128444;&#65039;')+' '+escapeHtml(d.name||'File')+'</span>'+
+      '<a href="'+escapeHtml(d.webViewLink||'#')+'" target="_blank" rel="noopener" style="color:#8B1A6B;">Open</a>'+
+      '<button type="button" onclick="epRemovePujaFile('+i+')" style="background:none;border:none;color:#999;cursor:pointer;">&#10005;</button></div>';
+  }).join('');
+}
+function epRemovePujaFile(i){ _epPujaFiles.splice(i,1); epRenderPujaFilesList(); }
+function epPujaFilesHtml(files){
+  if(!files||!files.length) return '';
+  return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">'+files.map(function(d){
+    return '<a href="'+escapeHtml(d.webViewLink||'#')+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:11px;padding:4px 8px;border:1px solid #e8c8d8;border-radius:12px;background:#fdf5f8;color:#8B1A6B;text-decoration:none;">'+(/pdf/i.test(d.mime||d.name||'')?'&#128196;':'&#128444;&#65039;')+' '+escapeHtml(d.name||'File')+'</a>';
+  }).join('')+'</div>';
+}
+document.addEventListener('change', async function(ev0){
+  var inp=ev0.target; if(!inp||inp.id!=='epPujaImgInput') return;
+  var files=Array.from(inp.files||[]); if(!files.length) return;
+  if(!googleAccessToken){
+    if(files.some(function(f){return !/^image\//i.test(f.type);})){ showToast('Sign in with Google to attach PDF files'); inp.value=''; }
+    return; // photos only: stored as before when you press Save
+  }
+  inp.value='';
+  for(var i=0;i<files.length;i++){
+    var d=await vendorDocUpload(files[i],'Puja - '+_epPujaEv,'Event Planner');
+    if(d){ _epPujaFiles.push(d); epRenderPujaFilesList(); showToast('Attached '+d.name); }
+  }
+});
 function epOpenPujaModal(ev){
   _epPujaEv=ev;
   var puja=eventPlanner.puja[ev]||{};
+  _epPujaFiles=(puja.listFiles||[]).slice(); epRenderPujaFilesList();
   document.getElementById('epPujaModalTitle').textContent='&#128367; Puja — '+ev;
   document.getElementById('epPujaMaharajName').value=puja.maharajName||'';
   document.getElementById('epPujaMaharajPhone').value=puja.maharajPhone||'';
@@ -14489,6 +14570,7 @@ async function epSavePuja(){
   eventPlanner.puja[ev].maharajPhone=document.getElementById('epPujaMaharajPhone').value.trim();
   eventPlanner.puja[ev].listText=document.getElementById('epPujaListText').value.trim();
   eventPlanner.puja[ev].listImages=imgs;
+  eventPlanner.puja[ev].listFiles=_epPujaFiles.slice();
   await storageSet('wedding-eventplanner',JSON.stringify(eventPlanner));
   if(typeof queueCloudSave==='function') queueCloudSave();
   document.getElementById('epPujaModal').classList.remove('show');
@@ -15581,7 +15663,7 @@ async function epSyncRemindersToKV(){
 window.epSyncRemindersToKV=epSyncRemindersToKV;
 
 function epShowTabFromReminder(tab){
-  var tabMap={catering:0,decor:1,puja:2,gifts:3,carnival:4,clothes:5,reminders:6};
+  var tabMap={catering:0,decor:1,puja:2,gifts:3,carnival:4,clothes:5,reminders:6,covers:7};
   var idx=tabMap[tab];
   if(idx===undefined) return;
   if(window._mobActive){
@@ -15883,7 +15965,129 @@ function epShowTab(tab, btn){
   else if(tab==='carnival') epRenderCarnival();
   else if(tab==='clothes') epRenderClothes();
   else if(tab==='reminders') epRenderReminders();
+  else if(tab==='covers') epRenderCovers(document.getElementById('epPanelCovers'));
 }
+
+/* ===== Covers Received (money / gifts received from guests) ===== */
+var EP_COVER_RECEIVERS={'Bride side':['Bride','Bride - Father','Bride - Mother','Bride - Dada','Bride - Dadi','Bride - Brother & wife','Bride - Sister & husband','Bride - Other family'],'Groom side':['Groom','Groom - Father','Groom - Mother','Groom - Dada','Groom - Dadi','Groom - Brother & wife','Groom - Sister & husband','Groom - Other family']};
+var _covFiles=[]; var _covEditId=null;
+function covGuests(){try{return (typeof guests!=='undefined'&&Array.isArray(guests))?guests:[];}catch(e){return [];}}
+function covEsc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function covInr(n){return '₹'+(Number(n)||0).toLocaleString('en-IN');}
+function epRenderCovers(el){
+  if(!el) return;
+  if(!Array.isArray(eventPlanner.covers)) eventPlanner.covers=[];
+  var list=covFiltered(), gs=covGuests();
+  var total=list.reduce(function(a,c){return a+(Number(c.amount)||0);},0);
+  var byEv={}, byRec={}; list.forEach(function(c){byEv[c.occasion]=(byEv[c.occasion]||0)+(Number(c.amount)||0);byRec[c.receiver]=(byRec[c.receiver]||0)+(Number(c.amount)||0);});
+  var h='<div style="padding:8px 0;">';
+  var cnt={}; list.forEach(function(c){cnt[c.occasion]=(cnt[c.occasion]||0)+1;});
+  h+='<div style="background:#fff8f0;border:1px solid #f0d8b8;border-radius:12px;padding:12px;margin-bottom:10px;">';
+  h+='<div style="font-weight:700;color:#7a1f3d;margin-bottom:6px;">Total received per function</div><table style="width:100%;border-collapse:collapse;font-size:13px;">';
+  WEDDING_EVENTS.forEach(function(e){h+='<tr style="border-bottom:1px solid #f0e0c8;"><td style="padding:5px 0;">'+covEsc(e)+'</td><td style="text-align:center;color:#888;font-size:11px;">'+(cnt[e]||0)+' cover'+((cnt[e]||0)===1?'':'s')+'</td><td style="text-align:right;font-weight:600;">'+covInr(byEv[e]||0)+'</td></tr>';});
+  h+='<tr style="background:#7a1f3d;color:#fff;"><td style="padding:8px 6px;font-weight:700;border-radius:6px 0 0 6px;">GRAND TOTAL</td><td style="text-align:center;font-size:11px;">'+list.length+' covers</td><td style="text-align:right;font-weight:700;font-size:15px;padding-right:6px;border-radius:0 6px 6px 0;">'+covInr(total)+'</td></tr></table>';
+  var rk=Object.keys(byRec); if(rk.length){h+='<div style="font-size:11px;margin-top:8px;color:#555;"><b>By receiver:</b> '+rk.map(function(k){return covEsc(k)+' '+covInr(byRec[k]);}).join(' &middot; ')+'</div>';}
+  h+='</div>';
+  var fi='padding:7px;border:1px solid #d9c4cc;border-radius:8px;font-size:13px;margin:0 6px 6px 0;max-width:100%;box-sizing:border-box;';
+  h+='<div style="background:#f6f0f8;border:1px solid #e0d0e8;border-radius:12px;padding:10px;margin-bottom:10px;"><div style="font-weight:700;font-size:13px;margin-bottom:6px;">&#128202; Report &amp; filters</div>';
+  h+='<input id="covFGuest" list="covGuestList" value="'+covEsc(_covF.guest)+'" onchange="covSetF()" placeholder="Filter by guest (e.g. Ami Dapaki)" style="'+fi+'width:100%;">';
+  h+='<select id="covFEvent" onchange="covSetF()" style="'+fi+'"><option value="">All functions</option>'+WEDDING_EVENTS.map(function(e){return '<option'+(_covF.event===e?' selected':'')+'>'+e+'</option>';}).join('')+'</select>';
+  h+='<select id="covFRecv" onchange="covSetF()" style="'+fi+'"><option value="">All receivers</option>'+Object.keys(EP_COVER_RECEIVERS).map(function(g){return '<optgroup label="'+g+'">'+EP_COVER_RECEIVERS[g].map(function(r){return '<option'+(_covF.recv===r?' selected':'')+'>'+covEsc(r)+'</option>';}).join('')+'</optgroup>';}).join('')+'</select>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="ep-add-btn" onclick="covClearF()">Clear filters</button><button class="ep-add-btn" style="background:#e6f4ea;border-color:#9ccfa8;" onclick="covExcel()">&#128215; Excel</button><button class="ep-add-btn" style="background:#fdecea;border-color:#e8a9a3;" onclick="covPrint()">&#128438; Print / PDF</button></div>';
+  if(_covF.guest||_covF.event||_covF.recv) h+='<div style="font-size:11px;color:#7a1f3d;margin-top:4px;">Showing filtered results: '+list.length+' of '+eventPlanner.covers.length+'</div>';
+  h+='</div>';
+  h+='<div style="border:1px solid #e8d0d8;border-radius:12px;padding:12px;margin-bottom:10px;background:#fff;">';
+  h+='<div style="font-weight:700;margin-bottom:8px;" id="covFormTitle">&#128181; Add cover received</div>';
+  var inp='width:100%;box-sizing:border-box;padding:8px;border:1px solid #d9c4cc;border-radius:8px;font-size:14px;margin-bottom:8px;';
+  h+='<input id="covGuest" list="covGuestList" placeholder="Given by (pick from guest list)" style="'+inp+'" autocomplete="off"><datalist id="covGuestList">'+gs.map(function(g){return '<option value="'+covEsc(g.name)+'">';}).join('')+'</datalist>';
+  h+='<select id="covEvent" style="'+inp+'">'+WEDDING_EVENTS.map(function(e){return '<option>'+e+'</option>';}).join('')+'</select>';
+  h+='<select id="covRecv" style="'+inp+'">'+Object.keys(EP_COVER_RECEIVERS).map(function(g){return '<optgroup label="'+g+'">'+EP_COVER_RECEIVERS[g].map(function(r){return '<option>'+covEsc(r)+'</option>';}).join('')+'</optgroup>';}).join('')+'</select>';
+  h+='<input id="covAmt" type="number" inputmode="numeric" min="0" placeholder="Cover amount (₹)" style="'+inp+'">';
+  h+='<input id="covGift" placeholder="Gift (optional) - e.g. silver plate, saree" style="'+inp+'">';
+  h+='<input id="covNote" placeholder="Note (optional)" style="'+inp+'">';
+  h+='<div style="margin-bottom:8px;"><label style="display:inline-block;padding:7px 12px;border:1px dashed #b88; border-radius:8px;font-size:13px;cursor:pointer;">&#128206; Attach gift photo / PDF<input type="file" id="covFiles" accept="image/*,application/pdf" multiple style="display:none;"></label><div id="covFilesList" style="margin-top:6px;font-size:12px;"></div></div>';
+  h+='<div style="display:flex;gap:8px;"><button class="ep-add-btn" onclick="covSave()">&#128190; Save</button><button class="ep-add-btn" style="background:#f5f5f5;" onclick="covReset()">Clear</button></div></div>';
+  if(!list.length) h+='<div style="text-align:center;color:#999;padding:16px;font-size:13px;">No covers recorded yet.</div>';
+  list.slice().reverse().forEach(function(c){
+    h+='<div style="border:1px solid #eadde2;border-radius:10px;padding:10px;margin-bottom:6px;background:#fff;"><div style="display:flex;justify-content:space-between;gap:8px;"><div><b>'+covEsc(c.guestName)+'</b><div style="font-size:11px;color:#777;">'+covEsc(c.occasion)+' &rarr; '+covEsc(c.receiver)+'</div></div><div style="font-weight:700;color:#7a1f3d;">'+(c.amount?covInr(c.amount):'')+'</div></div>';
+    if(c.gift) h+='<div style="font-size:12px;margin-top:4px;">&#127873; '+covEsc(c.gift)+'</div>';
+    if(c.note) h+='<div style="font-size:12px;color:#666;">'+covEsc(c.note)+'</div>';
+    (c.files||[]).forEach(function(f){h+='<a href="'+covEsc(f.webViewLink)+'" target="_blank" rel="noopener" style="display:inline-block;margin:4px 6px 0 0;font-size:11px;padding:2px 8px;background:#f0e8f0;border-radius:10px;color:#8B1A6B;text-decoration:none;">&#128206; '+covEsc(f.name)+'</a>';});
+    h+='<div style="margin-top:6px;"><button onclick="covEdit(\''+c.id+'\')" style="font-size:11px;border:1px solid #ccc;background:#fff;border-radius:6px;padding:3px 8px;">Edit</button> <button onclick="covDelete(\''+c.id+'\')" style="font-size:11px;border:1px solid #f5c0c0;background:#fff0f0;color:#c62828;border-radius:6px;padding:3px 8px;">Delete</button></div></div>';
+  });
+  el.innerHTML=h+'</div>';
+  covRenderFiles();
+}
+var _covF={guest:'',event:'',recv:''};
+function covFiltered(){var g=_covF.guest.trim().toLowerCase();return (eventPlanner.covers||[]).filter(function(c){return (!g||(c.guestName||'').toLowerCase().indexOf(g)>=0)&&(!_covF.event||c.occasion===_covF.event)&&(!_covF.recv||c.receiver===_covF.recv);});}
+window.covSetF=function(){_covF.guest=document.getElementById('covFGuest').value;_covF.event=document.getElementById('covFEvent').value;_covF.recv=document.getElementById('covFRecv').value;epRenderCovers(covPanel());};
+window.covClearF=function(){_covF={guest:'',event:'',recv:''};epRenderCovers(covPanel());};
+function covFilterText(){var a=[];if(_covF.guest)a.push('Guest: '+_covF.guest);if(_covF.event)a.push('Function: '+_covF.event);if(_covF.recv)a.push('Receiver: '+_covF.recv);return a.length?a.join(' | '):'All guests, all functions';}
+function covMatrix(list){var m={};list.forEach(function(c){var r=m[c.guestName]=m[c.guestName]||{total:0};r[c.occasion]=(r[c.occasion]||0)+(Number(c.amount)||0);r.total+=Number(c.amount)||0;});return m;}
+window.covExcel=function(){
+  if(typeof XLSX==='undefined'){showToast('Excel library not loaded - check internet');return;}
+  var list=covFiltered(); if(!list.length){showToast('No covers to export');return;}
+  var m=covMatrix(list), evs=WEDDING_EVENTS.filter(function(e){return list.some(function(c){return c.occasion===e;});});
+  var sum=Object.keys(m).sort().map(function(n){var o={'Guest':n};evs.forEach(function(e){o[e]=m[n][e]||0;});o['Total']=m[n].total;return o;});
+  var tot={'Guest':'GRAND TOTAL'};evs.forEach(function(e){tot[e]=list.filter(function(c){return c.occasion===e;}).reduce(function(a,c){return a+(Number(c.amount)||0);},0);});tot['Total']=list.reduce(function(a,c){return a+(Number(c.amount)||0);},0);sum.push(tot);
+  var det=list.map(function(c){return {'Guest':c.guestName,'Function':c.occasion,'Received by':c.receiver,'Amount (INR)':Number(c.amount)||0,'Gift':c.gift||'','Note':c.note||'','Date':c.date||''};});
+  det.push({'Guest':'GRAND TOTAL','Function':'','Received by':'','Amount (INR)':tot['Total'],'Gift':'','Note':'','Date':''});
+  var wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sum),'Guest x Function');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(det),'Details');
+  XLSX.writeFile(wb,'Vivaah_Covers_Report.xlsx');
+};
+window.covPrint=function(){
+  var list=covFiltered(); if(!list.length){showToast('No covers to print');return;}
+  var m=covMatrix(list), evs=WEDDING_EVENTS.filter(function(e){return list.some(function(c){return c.occasion===e;});});
+  var total=list.reduce(function(a,c){return a+(Number(c.amount)||0);},0);
+  var t='<h3 style="margin:14px 0 6px;color:#7a1f3d;">Guest-wise summary</h3><table><tr><th>Guest</th>'+evs.map(function(e){return '<th class="r">'+covEsc(e)+'</th>';}).join('')+'<th class="r">Total</th></tr>';
+  Object.keys(m).sort().forEach(function(n){t+='<tr><td>'+covEsc(n)+'</td>'+evs.map(function(e){return '<td class="r">'+(m[n][e]?covInr(m[n][e]):'-')+'</td>';}).join('')+'<td class="r"><b>'+covInr(m[n].total)+'</b></td></tr>';});
+  t+='<tr class="tot"><td>GRAND TOTAL</td>'+evs.map(function(e){return '<td class="r">'+covInr(list.filter(function(c){return c.occasion===e;}).reduce(function(a,c){return a+(Number(c.amount)||0);},0))+'</td>';}).join('')+'<td class="r">'+covInr(total)+'</td></tr></table>';
+  t+='<h3 style="margin:18px 0 6px;color:#7a1f3d;">Details</h3><table><tr><th>Guest</th><th>Function</th><th>Received by</th><th class="r">Amount</th><th>Gift / Note</th></tr>';
+  list.slice().sort(function(a,b){return (a.guestName||'').localeCompare(b.guestName||'');}).forEach(function(c){t+='<tr><td>'+covEsc(c.guestName)+'</td><td>'+covEsc(c.occasion)+'</td><td>'+covEsc(c.receiver)+'</td><td class="r">'+(c.amount?covInr(c.amount):'-')+'</td><td>'+covEsc([c.gift,c.note].filter(Boolean).join(' / '))+'</td></tr>';});
+  t+='<tr class="tot"><td colspan="3">GRAND TOTAL</td><td class="r">'+covInr(total)+'</td><td></td></tr></table>';
+  var d=new Date().toLocaleString('en-IN');
+  var doc='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Covers Received Report</title><style>body{margin:0;font-family:Arial,sans-serif;color:#222;}.hd{background:#3E0F1C;color:#fff;padding:18px 26px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.br{font-size:10px;letter-spacing:.18em;font-weight:700;color:#E8C77F;}.hd h2{margin:4px 0;font-family:Georgia,serif;}.mt{font-size:11px;opacity:.8;}.bd{padding:10px 26px 70px;}table{width:100%;border-collapse:collapse;}th{background:#7a1f3d;color:#fff;padding:6px 8px;font-size:11px;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact;}td{padding:5px 8px;font-size:12px;border-bottom:1px solid #e3d7c2;}.r{text-align:right;}tr{page-break-inside:avoid;}.tot td{background:#e8d5b0;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact;}#pa{position:fixed;bottom:16px;right:16px;display:flex;gap:8px;}@media print{#pa{display:none;}@page{margin:8mm;}}</style></head><body><div class="hd"><div class="br">A PRODUCT OF RMS FINCORE SOLUTIONS</div><h2>Covers Received Report</h2><div class="mt">'+covEsc(covFilterText())+' &nbsp;&middot;&nbsp; '+covEsc(d)+'</div></div><div class="bd">'+t+'</div><div id="pa"><button onclick="window.close()" style="padding:9px 16px;">Close</button><button onclick="window.print()" style="padding:9px 16px;background:#3E0F1C;color:#fff;border:0;border-radius:6px;">Print / Save PDF</button></div></body></html>';
+  var w=window.open('','_blank','width=1000,height=800,scrollbars=yes');
+  if(w){w.document.open();w.document.write(doc);w.document.close();}else showToast('Allow pop-ups to open the report',4000);
+};
+function covRenderFiles(){var d=document.getElementById('covFilesList'); if(d) d.innerHTML=_covFiles.map(function(f,i){return '<span style="display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;background:#f0e8f0;border-radius:10px;">'+covEsc(f.name)+' <a href="#" onclick="covRmFile('+i+');return false;" style="color:#c62828;text-decoration:none;">&times;</a></span>';}).join('');}
+window.covRmFile=function(i){_covFiles.splice(i,1);covRenderFiles();};
+document.addEventListener('change',async function(e){
+  if(!e.target||e.target.id!=='covFiles') return;
+  var fs=Array.prototype.slice.call(e.target.files||[]); e.target.value='';
+  for(var i=0;i<fs.length;i++){var d=await vendorDocUpload(fs[i],'Covers','Event Planner'); if(d){_covFiles.push(d);covRenderFiles();}}
+});
+function covPanel(){var m=document.getElementById('mobEPContent'); return (m&&m.offsetParent!==null&&_mobEPTabIdx===7)?m:document.getElementById('epPanelCovers');}
+window.covReset=function(){_covFiles=[];_covEditId=null;epRenderCovers(covPanel());};
+window.covSave=async function(){
+  var name=(document.getElementById('covGuest').value||'').trim();
+  var g=covGuests().filter(function(x){return (x.name||'').trim().toLowerCase()===name.toLowerCase();})[0];
+  if(!g){showToast('Pick the giver from the guest list');return;}
+  var amt=Number(document.getElementById('covAmt').value)||0, gift=document.getElementById('covGift').value.trim();
+  if(!amt&&!gift&&!_covFiles.length){showToast('Enter an amount or a gift');return;}
+  var rec={id:_covEditId||('cv'+Date.now()),guestId:g.id,guestName:g.name,occasion:document.getElementById('covEvent').value,receiver:document.getElementById('covRecv').value,amount:amt,gift:gift,note:document.getElementById('covNote').value.trim(),files:_covFiles.slice(),date:new Date().toISOString().slice(0,10)};
+  var i=eventPlanner.covers.findIndex(function(c){return c.id===rec.id;});
+  if(i>=0){rec.date=eventPlanner.covers[i].date;eventPlanner.covers[i]=rec;}else eventPlanner.covers.push(rec);
+  await storageSet('wedding-eventplanner',JSON.stringify(eventPlanner));
+  if(typeof queueCloudSave==='function') queueCloudSave();
+  _covFiles=[];_covEditId=null; epRenderCovers(covPanel()); showToast('Cover saved ✅');
+};
+window.covEdit=function(id){
+  var c=eventPlanner.covers.filter(function(x){return x.id===id;})[0]; if(!c) return;
+  _covEditId=id;_covFiles=(c.files||[]).slice(); epRenderCovers(covPanel());
+  document.getElementById('covGuest').value=c.guestName;document.getElementById('covEvent').value=c.occasion;document.getElementById('covRecv').value=c.receiver;
+  document.getElementById('covAmt').value=c.amount||'';document.getElementById('covGift').value=c.gift||'';document.getElementById('covNote').value=c.note||'';
+  document.getElementById('covFormTitle').textContent='Edit cover'; document.getElementById('covGuest').scrollIntoView({block:'center'});
+};
+window.covDelete=async function(id){
+  if(!window.confirm('Delete this cover entry?')) return;
+  eventPlanner.covers=eventPlanner.covers.filter(function(c){return c.id!==id;});
+  await storageSet('wedding-eventplanner',JSON.stringify(eventPlanner));
+  if(typeof queueCloudSave==='function') queueCloudSave(); epRenderCovers(covPanel());
+};
+window.epRenderCovers=epRenderCovers;
 function epRenderActive(){
   var activeTab = document.querySelector('.ep-tab.active');
   if(activeTab) activeTab.click();
@@ -15901,7 +16105,8 @@ async function epRefreshFromCloud(){
         puja:      cloudData._ep.puja      || eventPlanner.puja      || {},
         gifts:     cloudData._ep.gifts     || eventPlanner.gifts     || {},
         carnival:  cloudData._ep.carnival  || eventPlanner.carnival  || { stalls:[] },
-        clothes:   cloudData._ep.clothes   || eventPlanner.clothes   || []
+        clothes:   cloudData._ep.clothes   || eventPlanner.clothes   || [],
+          covers:    cloudData._ep.covers    || eventPlanner.covers    || []
       };
       await storageSet('wedding-eventplanner', JSON.stringify(eventPlanner));
       epRenderActive();
@@ -16630,6 +16835,7 @@ function runGlobalSearch(q, gsInput, gsResults){
       <button class="mob-evt-chip" id="mobEPTab4" onclick="mobEPTab(4)">Carnival</button>
       <button class="mob-evt-chip" id="mobEPTab5" onclick="mobEPTab(5)">Clothes</button>
       <button class="mob-evt-chip" id="mobEPTab6" onclick="mobEPTab(6)">Reminders</button>
+      <button class="mob-evt-chip" id="mobEPTab7" onclick="mobEPTab(7)">Covers</button>
     </div>
     <div id="mobEPContent" style="padding:12px;padding-bottom:72px;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;">
       <div class="mob-empty">Tap a tab above to view</div>
@@ -16752,6 +16958,7 @@ function runGlobalSearch(q, gsInput, gsResults){
       <div class="mob-detail-sub" id="mobVdSub">—</div>
       <div id="mobVdRows"></div>
       <div class="mob-d-actions" id="mobVdActions"></div>
+      <input type="file" id="mobVdFile" accept="application/pdf,image/*" multiple style="display:none;" onchange="mobVdAttach(this)">
     </div>
   </div>
 
@@ -16893,9 +17100,11 @@ function runGlobalSearch(q, gsInput, gsResults){
     <div class="ep-field"><label>Maharaj Name</label><input type="text" id="epPujaMaharajName" placeholder="e.g. Pt. Rameshbhai Sharma"></div>
     <div class="ep-field"><label>Maharaj Phone</label><input type="tel" id="epPujaMaharajPhone" placeholder="e.g. 9876543210"></div>
     <div class="ep-field"><label>Samagri List Notes</label><textarea id="epPujaListText" placeholder="General notes about puja requirements, special items needed..."></textarea></div>
-    <div class="ep-field"><label>Upload list photo (JPEG)</label>
-      <div><label class="ep-upload-btn">&#128247; Choose photo<input type="file" id="epPujaImgInput" accept="image/*" multiple style="display:none;"></label></div>
+    <div class="ep-field"><label>Attach list &mdash; photo (JPEG) or PDF</label>
+      <div><label class="ep-upload-btn">&#128206; Choose photo / PDF<input type="file" id="epPujaImgInput" accept="image/*,application/pdf" multiple style="display:none;"></label></div>
+      <div id="epPujaFilesList" style="margin-top:6px;"></div>
       <div id="epPujaImgPreview" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;"></div>
+      <div style="font-size:11px;color:#888;margin-top:4px;">Saved privately in your Google Drive (Vivaah Ledger &gt; Event Planner). Up to 10 MB each. PDFs need Google sign-in.</div>
     </div>
     <div class="ep-modal-actions">
       <button class="ep-btn ep-btn-cancel" onclick="document.getElementById('epPujaModal').classList.remove('show')">Cancel</button>
@@ -18160,15 +18369,39 @@ window.mobOpenVendor=function(id){
     '<div class="mob-drow"><span class="mob-drow-lbl">Due</span><span class="mob-drow-val" style="color:#B5562F;">'+mobFmt(due)+'</span></div>'+
     mobDrow('Status',stLbl)+(v.notes?mobDrow('Notes',v.notes):'')+
     '<div style="margin-top:10px;font-size:11px;font-weight:600;color:#888;margin-bottom:4px;">Payment History</div>'+
-    (pmts||mobDrow('No payments yet',''));
+    (pmts||mobDrow('No payments yet',''))+
+    '<div style="margin-top:10px;font-size:11px;font-weight:600;color:#888;margin-bottom:4px;">📎 Quotes &amp; documents</div>'+mobVendorDocsHtml(v);
   var ph=(v.phone||'').replace(/\D/g,'');
   var curVid = id;
   document.getElementById('mobVdActions').innerHTML=
     (ph?'<a href="tel:+91'+ph+'" class="mob-dbtn mob-dbtn-call">📞 Call</a>':'')+
     (ph?'<a href="https://wa.me/91'+ph+'" target="_blank" class="mob-dbtn mob-dbtn-wa">💬 WA</a>':'')+
     '<button class="mob-dbtn" onclick="mobOpenPaymentPicker(\''+id+'\')" style="background:#E8F5E9;color:#2E7D32;border:1.5px solid #2E7D32;flex:2;">💳 Pay</button>'+
-    '<button class="mob-dbtn" onclick="mobOpenVendorForm(\''+id+'\')" style="background:#E3F2FD;color:#1565C0;border:1.5px solid #1565C0;flex:2;">✏️ Edit</button>';
+    '<button class="mob-dbtn" onclick="mobOpenVendorForm(\''+id+'\')" style="background:#E3F2FD;color:#1565C0;border:1.5px solid #1565C0;flex:2;">✏️ Edit</button>'+
+    '<button class="mob-dbtn" onclick="document.getElementById(\'mobVdFile\').click()" style="background:#FFF8E1;color:#8A5F14;border:1.5px solid #D4A24C;flex:2;">📎 Attach</button>';
   document.getElementById('mobVendorOverlay').classList.add('show');
+};
+window.mobVendorDocsHtml=function(v){
+  var a=(v.attachments||[]);
+  if(!a.length) return '<div class="mob-drow"><span class="mob-drow-lbl">No documents yet</span><span class="mob-drow-val"></span></div>';
+  return a.map(function(d,i){
+    return '<div class="mob-drow"><span class="mob-drow-lbl" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+(/pdf/i.test(d.mime||d.name||'')?'📄':'🖼️')+' '+mobEsc(d.name||'File')+'</span>'+
+      '<span class="mob-drow-val"><a href="'+mobEsc(d.webViewLink||'#')+'" target="_blank" rel="noopener" style="color:#1565C0;font-weight:700;">Open</a> &nbsp;<a href="#" onclick="mobRemoveVendorDoc('+i+');return false;" style="color:#B71C1C;">✕</a></span></div>';
+  }).join('');
+};
+window.mobRemoveVendorDoc=function(i){
+  var v=vendors.find(function(x){return x.id===_mobCurVendorId;}); if(!v||!v.attachments) return;
+  if(!confirm('Remove this document from the vendor? (The file stays in your Google Drive.)')) return;
+  v.attachments.splice(i,1); saveData(); mobOpenVendor(v.id);
+};
+window.mobVdAttach=async function(inp){
+  var v=vendors.find(function(x){return x.id===_mobCurVendorId;}); var files=Array.from(inp.files||[]); inp.value='';
+  if(!v) return;
+  for(var i=0;i<files.length;i++){
+    var d=await vendorDocUpload(files[i],v.name);
+    if(d){ v.attachments=(v.attachments||[]); v.attachments.push(d); saveData(); showToast('Attached '+d.name); }
+  }
+  mobOpenVendor(v.id);
 };
 window.mobCloseVendor=function(){document.getElementById('mobVendorOverlay').classList.remove('show');_mobCurVendorId=null;};
 
@@ -18598,7 +18831,7 @@ window.mobShowSec=function(sec){
 var _mobEPTabIdx = 0;
 function mobEPTab(idx){
   _mobEPTabIdx = idx;
-  for(var i=0;i<7;i++){
+  for(var i=0;i<8;i++){
     var t=document.getElementById("mobEPTab"+i);
     if(t) t.classList.toggle("active", i===idx);
   }
@@ -18609,7 +18842,7 @@ function mobRenderEP(){
   var bdg=document.getElementById("mobEPBadges");
   if(bdg) bdg.innerHTML='<span class="mob-sbadge">Tap tab to view</span>';
   // Ensure tab 0 is active on open
-  for(var i=0;i<7;i++){
+  for(var i=0;i<8;i++){
     var t=document.getElementById("mobEPTab"+i);
     if(t) t.classList.toggle("active", i===_mobEPTabIdx);
   }
@@ -18625,6 +18858,7 @@ function mobRenderEPContent(){
   if(_mobEPTabIdx===4) { epRenderCarnivalMob(el); return; }
   if(_mobEPTabIdx===5) { epRenderClothesMob(el); return; }
   if(_mobEPTabIdx===6) { epRenderRemindersMob(el); return; }
+  if(_mobEPTabIdx===7) { epRenderCovers(el); return; }
   el.innerHTML='<div class="mob-empty">Content coming in next step</div>';
 }
 function epRenderRemindersMob(el){
@@ -18765,6 +18999,7 @@ function epRenderPujaMob(el){
     html+='<button class="ep-add-btn" onclick="epAddPujaItem(\''+ev+'\',\'home\')">+ We Provide</button>';
     html+='</div>';
     if(puja.maharajPhone) html+='<div style="font-size:12px;margin-bottom:6px;">&#128222; '+puja.maharajPhone+'</div>';
+    html+=epPujaFilesHtml(puja.listFiles);
     html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">';
     html+='<div><div style="font-size:10px;font-weight:700;color:#8B1A6B;margin-bottom:4px;">Maharaj Brings</div>';
     mb.forEach(function(item,i){
