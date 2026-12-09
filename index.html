@@ -3525,6 +3525,8 @@ document.getElementById('btnSignOutRole').onclick = ()=>{
   currentRole = null;
   localStorage.removeItem('vivaah-role');
   localStorage.removeItem('vivaah-approved-email');
+  localStorage.removeItem('vl-approved-verified-at');
+  localStorage.removeItem('vl-pins-fetched-at');
   localStorage.removeItem('vivaah-remembered-email');
   sessionStorage.removeItem('vivaah-role');
   sessionStorage.removeItem('vivaah-session-email');
@@ -8684,7 +8686,18 @@ async function egRequestAccess(){
 /* Poll worker for approval status every 5 seconds */
 function egStartPolling(){
   egStopPolling();
-  egPollingInterval = setInterval(egCheckStatus, 5000);
+  /* KV free-tier safe: 15s interval, skip while tab hidden, stop after 15 min (request token expires then) */
+  var _egStart = Date.now();
+  egPollingInterval = setInterval(function(){
+    if(document.hidden) return;
+    if(Date.now() - _egStart > 15*60*1000){
+      egStopPolling();
+      var _se = document.getElementById('waitingStatusMsg');
+      if(_se){ _se.textContent = 'Request timed out. Please sign in again to send a new request.'; }
+      return;
+    }
+    egCheckStatus();
+  }, 15000);
 }
 function egStopPolling(){
   if(egPollingInterval){ clearInterval(egPollingInterval); egPollingInterval = null; }
@@ -8704,6 +8717,7 @@ async function egCheckStatus(){
     if(data.status === 'approved'){
       egStopPolling();
       localStorage.setItem('vivaah-approved-email', egCurrentEmail);
+      try{ localStorage.setItem('vl-approved-verified-at', String(Date.now())); }catch(e){}
       statusEl.textContent = '✅ Approved! Loading PIN screen…';
       statusEl.className = 'eg-status-msg success';
       setTimeout(async function() {
@@ -8815,9 +8829,13 @@ async function initAuth(){
       // Fetch PIN hashes from KV before showing PIN screen
       // so EM and other custom PINs work on any device
       var _pinTimer2 = setTimeout(function(){ showLockStep('pin'); }, 2000);
+      /* KV saver: this device already has the PIN hashes fetched in the last 24h - skip the worker call */
+      var _pinsAt = 0; try{ _pinsAt = Number(localStorage.getItem('vl-pins-fetched-at'))||0; }catch(e){}
+      if(_pinsAt && (Date.now()-_pinsAt) < 24*3600*1000){ clearTimeout(_pinTimer2); showLockStep('pin'); return; }
       fetch('https://vivaah-auth.rms-d21.workers.dev/get-pins')
         .then(function(r){ return r.json(); })
         .then(function(pd){
+          try{ localStorage.setItem('vl-pins-fetched-at', String(Date.now())); }catch(e){}
           if(pd.pinHashes){
             return Promise.all(Object.keys(pd.pinHashes).map(function(role){
               return storageSet('pin-hash-'+role, pd.pinHashes[role]);
@@ -8842,6 +8860,9 @@ async function initAuth(){
       showLockStep('pin');
       return;
     }
+    // KV saver: approved on this device and re-verified within the last 24h - go straight to PIN
+    var _verAt = 0; try{ _verAt = Number(localStorage.getItem('vl-approved-verified-at'))||0; }catch(e){}
+    if(_verAt && (Date.now()-_verAt) < 24*3600*1000){ showLockStep('pin'); return; }
     // Regular users — verify still approved with worker then show PIN
     try{
       var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/check-status',{
@@ -8850,6 +8871,7 @@ async function initAuth(){
       });
       var data = await resp.json();
       if(data.status === 'approved'){
+        try{ localStorage.setItem('vl-approved-verified-at', String(Date.now())); }catch(e){}
         showLockStep('pin');
         return;
       }
@@ -8860,6 +8882,7 @@ async function initAuth(){
     }
     // No longer approved — clear and show email gate
     localStorage.removeItem('vivaah-approved-email');
+    localStorage.removeItem('vl-approved-verified-at');
   }
 
   // Step 4: Nothing saved — show email gate
@@ -9222,11 +9245,11 @@ async function saveReminders(){
   queueCloudSave();
   // Sync to Cloudflare KV — includes timeline + branding + EP so cron can send correct emails
   if(googleUserEmail){
+    /* KV-friendly: debounce 30s and skip if nothing changed since the last KV write */
+    clearTimeout(window._remKvT);
+    window._remKvT=setTimeout(async function(){
     try{
-      await fetch('https://vivaah-auth.rms-d21.workers.dev/save-reminders', {
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({
+      var _payload=JSON.stringify({
           email:     googleUserEmail,
           reminders: reminders,
           timeline:  eventTimeline  || {},
@@ -9235,9 +9258,15 @@ async function saveReminders(){
           vendorSchedules: vendors.map(function(v){
             return {id:v.id, name:v.name, quoted:v.quoted||0, paySchedule:v.paySchedule||[], payments:v.payments||[]};
           })
-        })
+        });
+      var _h=_payload.length+':'+_payload.split('').reduce(function(a,c){return (a*31+c.charCodeAt(0))|0;},7);
+      try{ if(localStorage.getItem('vl-kv-rem-last')===_h) return; }catch(e){}
+      await fetch('https://vivaah-auth.rms-d21.workers.dev/save-reminders', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:_payload
       });
+      try{ localStorage.setItem('vl-kv-rem-last',_h); }catch(e){}
     } catch(e){ console.log('Reminder KV sync skipped:', e.message); }
+    },30000);
   }
 }
 async function saveKankotriCards(){
@@ -9706,7 +9735,10 @@ async function onSignedIn(){
         const _h=await storageGet('pin-hash-'+_r).catch(()=>null);
         if(_h) _ph[_r]=_h;
       }
-      if(Object.keys(_ph).length>0){
+      var _phS=JSON.stringify(_ph), _phSame=false;
+      try{ _phSame=(localStorage.getItem('vl-kv-pins-last')===_phS); }catch(e){}
+      if(Object.keys(_ph).length>0 && !_phSame){
+        try{ localStorage.setItem('vl-kv-pins-last',_phS); }catch(e){}
         fetch('https://vivaah-auth.rms-d21.workers.dev/save-pins',{
           method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({ownerEmail:googleUserEmail,pinHashes:_ph})
@@ -17357,6 +17389,8 @@ window.mobSignOutRole = function(){
   currentRole = null;
   localStorage.removeItem('vivaah-role');
   localStorage.removeItem('vivaah-approved-email');
+  localStorage.removeItem('vl-approved-verified-at');
+  localStorage.removeItem('vl-pins-fetched-at');
   localStorage.removeItem('vivaah-remembered-email');
   sessionStorage.removeItem('vivaah-role');
   sessionStorage.removeItem('vivaah-session-email');
