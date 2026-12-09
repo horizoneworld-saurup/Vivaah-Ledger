@@ -1553,13 +1553,7 @@
   <div style="width:100%;max-width:400px;">
     <!-- Logo -->
     <div style="text-align:center;margin-bottom:28px;">
-      <svg viewBox="0 0 48 48" fill="none" style="width:52px;height:52px;margin:0 auto 12px;display:block;">
-        <circle cx="24" cy="24" r="22" stroke="#D4A24C" stroke-width="1.5"/>
-        <path d="M24 8 C30 14, 30 20, 24 24 C18 20, 18 14, 24 8 Z" fill="#5C1A2B"/>
-        <path d="M24 24 C30 28, 30 34, 24 40 C18 34, 18 28, 24 24 Z" fill="#D4A24C"/>
-      </svg>
-      <div style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:#D4A24C;letter-spacing:0.02em;">Vivaah Ledger</div>
-      <div style="font-size:12px;color:rgba(255,255,255,0.45);letter-spacing:0.1em;text-transform:uppercase;margin-top:4px;">Wedding Planning Suite</div>
+      <img src="icons/vivaah-logo.png" alt="Vivaah Ledger" style="width:210px;max-width:75%;height:auto;display:block;margin:0 auto;">
     </div>
 
     <!-- Card -->
@@ -1619,6 +1613,7 @@
       </div>
     </div>
 
+    <div style="text-align:center;margin-top:22px;"><div style="font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:rgba(232,199,127,.8);margin-bottom:6px;">A product of</div><img src="icons/rms-gold.png" alt="RMS Fincore Solutions" style="width:110px;height:auto;"></div>
     <div style="text-align:center;margin-top:16px;font-size:11px;color:rgba(255,255,255,0.25);">
       Need help? WhatsApp <a href="https://wa.me/919913888611" style="color:rgba(212,162,76,0.6);text-decoration:none;">+91 99138 88611</a>
     </div>
@@ -1768,15 +1763,8 @@ saasInit();
 <!-- ========== LOCK SCREEN ========== -->
 <div class="lock-overlay" id="lockOverlay">
   <div class="lock-box">
-    <div class="lock-logo">
-      <svg viewBox="0 0 48 48" fill="none" style="width:52px;height:52px;">
-        <circle cx="24" cy="24" r="22" stroke="#D4A24C" stroke-width="1.5"/>
-        <path d="M24 8 C30 14, 30 20, 24 24 C18 20, 18 14, 24 8 Z" fill="#5C1A2B"/>
-        <path d="M24 24 C30 28, 30 34, 24 40 C18 34, 18 28, 24 24 Z" fill="#D4A24C"/>
-        <circle cx="24" cy="24" r="2.4" fill="#FBF6EE"/>
-      </svg>
-    </div>
-    <h2 class="lock-title">Vivaah Ledger</h2>
+    <div class="lock-logo"><img src="icons/vivaah-logo.png" alt="Vivaah Ledger" style="width:190px;max-width:70%;height:auto;display:block;margin:0 auto 6px;"></div>
+    <h2 class="lock-title" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Vivaah Ledger</h2>
 
     <!-- STEP 1: Email gate -->
     <div id="emailGateStep">
@@ -8035,8 +8023,8 @@ function printSection(section) {
   var html =
     '<div class="vl-print-hdr">' +
       '<div class="vl-print-icon">'+cfg.icon+'</div>' +
-      '<div><div class="vl-print-title">'+cfg.title+'</div>' +
-      '<div class="vl-print-meta">Mrishana &amp; Spandan &nbsp;·&nbsp; Vivaah Ledger &nbsp;·&nbsp; '+dateStr+' at '+timeStr+'</div></div>' +
+      '<div><div class="vl-brand"><svg viewBox="0 0 48 48" width="14" height="14" fill="none" style="vertical-align:-2px;margin-right:6px"><circle cx="24" cy="24" r="22" stroke="#D4A24C" stroke-width="2.5"/><path d="M24 8 C30 14,30 20,24 24 C18 20,18 14,24 8Z" fill="#fff"/><path d="M24 24 C30 28,30 34,24 40 C18 34,18 28,24 24Z" fill="#D4A24C"/></svg>VIVAAH LEDGER</div><div class="vl-print-title">'+cfg.title+'</div>' +
+      '<div class="vl-print-meta">Mrishana &amp; Spandan &nbsp;·&nbsp; A product of RMS Fincore Solutions &nbsp;·&nbsp; '+dateStr+' at '+timeStr+'</div></div>' +
     '</div>' +
     '<div class="vl-print-body">'+bodyHTML+'</div>';
 
@@ -8051,7 +8039,7 @@ function printSection(section) {
     '.vl-print-hdr{background:' + cfg.bg + ';color:#fff;padding:20px 28px 16px;display:flex;align-items:center;gap:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
     '.vl-print-icon{font-size:32px;opacity:0.9;}' +
     '.vl-print-title{font-size:22px;font-family:Georgia,serif;font-weight:700;margin:0;}' +
-    '.vl-print-meta{font-size:11px;opacity:0.75;margin-top:3px;}' +
+    '.vl-print-meta{font-size:11px;opacity:0.75;margin-top:3px;}' + '.vl-brand{font-size:10px;letter-spacing:.18em;font-weight:700;color:#E8C77F;margin-bottom:4px;}' +
     '.vl-print-body{padding:20px 28px;}' +
     '.vl-print-body table{width:100%;border-collapse:collapse;margin:12px 0;}' +
     '.vl-print-body th{background:'+cfg.color+';color:#fff;padding:8px 10px;font-size:11px;text-align:left;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
@@ -12789,8 +12777,8 @@ function printGuestsByWaStatus(status){
   var html =
     '<div class="vl-print-hdr">' +
       '<div class="vl-print-icon">'+cfg.icon+'</div>' +
-      '<div><div class="vl-print-title">'+cfg.title+'</div>' +
-      '<div class="vl-print-meta">Mrishana &amp; Spandan &nbsp;·&nbsp; Vivaah Ledger &nbsp;·&nbsp; '+dateStr+' at '+timeStr+'</div></div>' +
+      '<div><div class="vl-brand"><svg viewBox="0 0 48 48" width="14" height="14" fill="none" style="vertical-align:-2px;margin-right:6px"><circle cx="24" cy="24" r="22" stroke="#D4A24C" stroke-width="2.5"/><path d="M24 8 C30 14,30 20,24 24 C18 20,18 14,24 8Z" fill="#fff"/><path d="M24 24 C30 28,30 34,24 40 C18 34,18 28,24 24Z" fill="#D4A24C"/></svg>VIVAAH LEDGER</div><div class="vl-print-title">'+cfg.title+'</div>' +
+      '<div class="vl-print-meta">Mrishana &amp; Spandan &nbsp;·&nbsp; A product of RMS Fincore Solutions &nbsp;·&nbsp; '+dateStr+' at '+timeStr+'</div></div>' +
     '</div>' +
     '<div class="vl-print-body">'+bodyHTML+'</div>';
 
@@ -12799,7 +12787,7 @@ function printGuestsByWaStatus(status){
     '.vl-print-hdr{background:'+cfg.bg+';color:#fff;padding:20px 28px 16px;display:flex;align-items:center;gap:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
     '.vl-print-icon{font-size:32px;opacity:0.9;}' +
     '.vl-print-title{font-size:22px;font-family:Georgia,serif;font-weight:700;margin:0;}' +
-    '.vl-print-meta{font-size:11px;opacity:0.75;margin-top:3px;}' +
+    '.vl-print-meta{font-size:11px;opacity:0.75;margin-top:3px;}' + '.vl-brand{font-size:10px;letter-spacing:.18em;font-weight:700;color:#E8C77F;margin-bottom:4px;}' +
     '.vl-print-body{padding:20px 28px;}' +
     '.vl-print-body table{width:100%;border-collapse:collapse;margin:12px 0;}' +
     '.vl-print-body th{background:'+cfg.color+';color:#fff;padding:8px 10px;font-size:11px;text-align:left;font-weight:700;text-transform:uppercase;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
@@ -12895,7 +12883,7 @@ function doPrintFunctionWise(filterEv){
     '<div style="font-family:Arial,sans-serif;color:#2A1F1A;">'
     +'<div style="background:'+titleBg+';color:#fff;padding:20px 24px 16px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">'
       +'<div style="font-size:24px;font-family:Georgia,serif;font-weight:700;">'+(isSingle?filterEv+' — Guest List':'Function-wise Guest Lists')+'</div>'
-      +'<div style="font-size:11px;opacity:0.75;margin-top:4px;">Mrishana &amp; Spandan &nbsp;·&nbsp; Vivaah Ledger &nbsp;·&nbsp; '+dateStr+' at '+timeStr+'</div>'
+      +'<div style="font-size:11px;opacity:0.75;margin-top:4px;">Mrishana &amp; Spandan &nbsp;·&nbsp; A product of RMS Fincore Solutions &nbsp;·&nbsp; '+dateStr+' at '+timeStr+'</div>'
     +'</div>'
     +'<div style="padding:20px 24px;">'+sectionsHTML+'</div>'
     +'</div>';
@@ -13359,7 +13347,7 @@ document.getElementById('btnPrintKankotri').onclick=()=>{
     '.vl-print-hdr{background:'+kCfg.bg+';color:#fff;padding:20px 28px 16px;display:flex;align-items:center;gap:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
     '.vl-print-icon{font-size:32px;opacity:0.9;}' +
     '.vl-print-title{font-size:22px;font-family:Georgia,serif;font-weight:700;margin:0;}' +
-    '.vl-print-meta{font-size:11px;opacity:0.75;margin-top:3px;}' +
+    '.vl-print-meta{font-size:11px;opacity:0.75;margin-top:3px;}' + '.vl-brand{font-size:10px;letter-spacing:.18em;font-weight:700;color:#E8C77F;margin-bottom:4px;}' +
     '.vl-print-body{padding:20px 28px;}' +
     '.vl-print-body table{width:100%;border-collapse:collapse;margin:8px 0;page-break-inside:auto;}' +
     '.vl-print-body tr{page-break-inside:avoid;}' +
@@ -13444,8 +13432,8 @@ document.getElementById('btnPrintKankotri').onclick=()=>{
     + '</style></head><body>'
     + '<div class="vl-print-hdr">'
       + '<div class="vl-print-icon">𖥸</div>'
-      + '<div><div class="vl-print-title">Kankotri — Invitation Card Management'+kStatusLabel+'</div>'
-      + '<div class="vl-print-meta">Mrishana &amp; Spandan &nbsp;·&nbsp; Vivaah Ledger &nbsp;·&nbsp; '+kDateStr+' at '+kTimeStr+'</div></div>'
+      + '<div><div class="vl-brand"><svg viewBox="0 0 48 48" width="14" height="14" fill="none" style="vertical-align:-2px;margin-right:6px"><circle cx="24" cy="24" r="22" stroke="#D4A24C" stroke-width="2.5"/><path d="M24 8 C30 14,30 20,24 24 C18 20,18 14,24 8Z" fill="#fff"/><path d="M24 24 C30 28,30 34,24 40 C18 34,18 28,24 24Z" fill="#D4A24C"/></svg>VIVAAH LEDGER</div><div class="vl-print-title">Kankotri — Invitation Card Management'+kStatusLabel+'</div>'
+      + '<div class="vl-print-meta">Mrishana &amp; Spandan &nbsp;·&nbsp; A product of RMS Fincore Solutions &nbsp;·&nbsp; '+kDateStr+' at '+kTimeStr+'</div></div>'
     + '</div>'
     + '<div class="vl-print-body">'+bodyContent+'</div>'
     + '<div id="printActions">'
@@ -16119,22 +16107,12 @@ function runGlobalSearch(q, gsInput, gsResults){
 </div>
 
   <!-- FOOTER -->
-  <footer id="pageFooter" style="background:linear-gradient(135deg,#3E0F1C,#5C1A2B);padding:24px;text-align:center;margin-top:8px;">
-    <div style="display:inline-flex;align-items:center;gap:12px;background:rgba(212,164,76,0.15);border:1px solid rgba(212,164,76,0.3);border-radius:12px;padding:10px 20px;margin-bottom:12px;">
-      <div style="width:36px;height:36px;background:#D4A24C;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;">💼</div>
-      <div style="text-align:left;">
-        <div style="color:#D4A24C;font-size:15px;font-weight:700;">RMS Fincore Solutions</div>
-        <div style="color:rgba(212,164,76,0.7);font-size:11px;">Ahmedabad, Gujarat</div>
-      </div>
-    </div>
-    <div style="color:rgba(255,255,255,0.55);font-size:12px;margin-bottom:10px;">
-      Designed &amp; Developed with ❤️ for <span id="footerCoupleName" style="color:#D4A24C;font-weight:600;">Mrishana &amp; Spandan</span>
-    </div>
-    <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
-      <span style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:20px;padding:5px 14px;font-size:11px;color:rgba(255,255,255,0.7);">📧 rmsfincoresolutions@gmail.com</span>
-      <span style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:20px;padding:5px 14px;font-size:11px;color:rgba(255,255,255,0.7);">📱 Contact us for your wedding tool</span>
-      <span style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:20px;padding:5px 14px;font-size:11px;color:rgba(255,255,255,0.7);">🌸 Vivaah Ledger © 2026</span>
-    </div>
+  <footer id="pageFooter" style="background:linear-gradient(135deg,#3E0F1C,#5C1A2B);padding:28px 24px;text-align:center;margin-top:8px;font-family:'Inter',sans-serif;">
+    <div style="color:#E8C77F;font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:8px;">A product of</div>
+    <img src="icons/rms-gold.png" alt="RMS Fincore Solutions" style="width:150px;height:auto;display:block;margin:0 auto 6px;">
+    <div style="color:rgba(255,255,255,0.85);font-size:14px;margin-bottom:12px;">Ahmedabad, Gujarat</div>
+    <div style="color:rgba(255,255,255,0.8);font-size:14px;margin-bottom:6px;">Designed &amp; developed for <span id="footerCoupleName" style="color:#D4A24C;font-weight:600;">Mrishana &amp; Spandan</span></div>
+    <div style="color:rgba(255,255,255,0.8);font-size:14px;">rmsfincoresolutions@gmail.com &nbsp;·&nbsp; Vivaah Ledger &copy; 2026</div>
   </footer>
 
 
