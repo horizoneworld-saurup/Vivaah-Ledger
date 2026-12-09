@@ -1348,6 +1348,7 @@
   /* ── Views ── */
   .mob-view { display:none; flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
   .mob-view.active { display:flex; flex-direction:column; animation:mobFadeUp .2s ease; flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-bottom:60px; }
+  .mob-view.active > *{flex-shrink:0;}
   @keyframes mobFadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
 
   /* ── Summary bar ── */
