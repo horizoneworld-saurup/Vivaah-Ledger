@@ -6683,22 +6683,38 @@ async function submitCommunityReview() {
 }
 
 // Load community ratings for all vendors (runs on page load)
-async function loadCommunityRatings() {
+async function loadCommunityRatings(force) {
   if (!vendors || vendors.length === 0) return;
+  /* KV saver: each vendor lookup is a KV "list" op (free limit 1,000/day). Cache every answer
+     (including "no reviews") on this device for 24h so a page load costs 0 calls normally. */
+  var TTL = 24*3600*1000, cache = {};
+  try { cache = JSON.parse(localStorage.getItem('vl-community-ratings') || '{}') || {}; } catch(e) { cache = {}; }
+  var dirty = false;
   for (var i = 0; i < vendors.length; i++) {
     var v = vendors[i];
-    try {
-      var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/get-reviews?vendor=' + encodeURIComponent(v.name));
-      var data = await resp.json();
-      if (data.found && data.approvedCount > 0) {
-        v._communityRating = data.avgRating;
-        v._communityCount  = data.approvedCount;
-        _communityRatings[v.name] = data;
-      }
-    } catch(e) {}
+    var c = cache[v.name];
+    var data = null;
+    if (!force && c && (Date.now() - (c.ts||0)) < TTL) {
+      data = c.data;
+    } else {
+      try {
+        var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/get-reviews?vendor=' + encodeURIComponent(v.name));
+        data = await resp.json();
+        cache[v.name] = { ts: Date.now(), data: (data && data.found && data.approvedCount > 0) ? data : null };
+        dirty = true;
+        if (!(data && data.found && data.approvedCount > 0)) data = null;
+      } catch(e) { data = null; }
+    }
+    if (data && data.found && data.approvedCount > 0) {
+      v._communityRating = data.avgRating;
+      v._communityCount  = data.approvedCount;
+      _communityRatings[v.name] = data;
+    }
   }
+  if (dirty) { try { localStorage.setItem('vl-community-ratings', JSON.stringify(cache)); } catch(e) {} }
   render();
 }
+window.loadCommunityRatings = loadCommunityRatings;
 
 function showCommunityRating(vendorName) {
   var data = _communityRatings[vendorName];
@@ -6797,7 +6813,7 @@ async function adminApproveReview(rKey, action) {
     if (data.success) {
       showToast(action === 'approve' ? '✅ Review approved — now visible to all clients!' : '↩ Review unpublished');
       loadAdminReviews();
-      if (action === 'approve') loadCommunityRatings();
+      if (action === 'approve') loadCommunityRatings(true);
     } else {
       showToast('Error: ' + (data.error || 'Failed'));
     }
@@ -19718,9 +19734,11 @@ var _lastWaKvFetch   = 0;
 var KV_FETCH_COOLDOWN_MS = 30 * 60 * 1000; // 30 minutes between KV reads (keeps within free tier)
 
 async function pullWAUpdatesFromKV(force) {
-  // Skip if fetched recently (unless forced by timer)
-  if (!force && (Date.now() - _lastWaKvFetch) < KV_FETCH_COOLDOWN_MS) return;
+  // KV saver: cooldown is stored on the device so reloads don't reset it; forced calls still wait 10 min
+  try{ var _lw=Number(localStorage.getItem('vl-last-wa-kv'))||0; if(_lw>_lastWaKvFetch) _lastWaKvFetch=_lw; }catch(e){}
+  if ((Date.now() - _lastWaKvFetch) < (force ? 10*60*1000 : KV_FETCH_COOLDOWN_MS)) return;
   _lastWaKvFetch = Date.now();
+  try{ localStorage.setItem('vl-last-wa-kv', String(_lastWaKvFetch)); }catch(e){}
   // Always prefer vivaah-approved-email (owner's email) — for EVT Manager, googleUserEmail is their own email not owner's
   var ownerEmail = localStorage.getItem('vivaah-approved-email') || googleUserEmail || '';
   if (!ownerEmail) return;
@@ -20133,9 +20151,11 @@ function mobRenderRsvpMobile() {
 }
 
 function pollGuestRsvpsFromKV(force) {
-  // Skip if fetched recently (unless forced by timer or explicit call)
-  if (!force && (Date.now() - _lastRsvpKvFetch) < KV_FETCH_COOLDOWN_MS) return;
+  // KV saver: persistent cooldown (survives reloads); forced calls still wait 10 min
+  try{ var _lr=Number(localStorage.getItem('vl-last-rsvp-kv'))||0; if(_lr>_lastRsvpKvFetch) _lastRsvpKvFetch=_lr; }catch(e){}
+  if ((Date.now() - _lastRsvpKvFetch) < (force ? 10*60*1000 : KV_FETCH_COOLDOWN_MS)) return;
   _lastRsvpKvFetch = Date.now();
+  try{ localStorage.setItem('vl-last-rsvp-kv', String(_lastRsvpKvFetch)); }catch(e){}
   try {
     fetch('https://vivaah-auth.rms-d21.workers.dev/get-guest-rsvps')
       .then(function(r){ return r.ok ? r.json() : null; })
