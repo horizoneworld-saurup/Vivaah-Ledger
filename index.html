@@ -16630,13 +16630,13 @@ function runGlobalSearch(q, gsInput, gsResults){
   </div>
 
   <!-- EVENT PLANNER VIEW -->
-  <div class="mob-view" id="mobVEventplanner">
-    <div class="mob-sec-head" style="background:linear-gradient(135deg,#8B1A6B,#C4306A);">
+  <div class="mob-view" id="mobVEventplanner" style="overflow-y:hidden;">
+    <div class="mob-sec-head" style="background:linear-gradient(135deg,#8B1A6B,#C4306A);flex-shrink:0;">
       <div class="mob-sec-title">&#127802; Event Planner</div>
       <div class="mob-sec-sub">Catering &middot; Decor &middot; Puja &middot; Gifts &middot; Carnival &middot; Clothes</div>
       <div class="mob-sec-badges" id="mobEPBadges"></div>
     </div>
-    <div style="display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:#fff8f0;border-bottom:1px solid #e8c8d8;">
+    <div style="display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:8px 12px;background:#fff8f0;border-bottom:1px solid #e8c8d8;flex-shrink:0;">
       <button class="mob-evt-chip active" id="mobEPTab0" onclick="mobEPTab(0)">Catering</button>
       <button class="mob-evt-chip" id="mobEPTab1" onclick="mobEPTab(1)">Decor</button>
       <button class="mob-evt-chip" id="mobEPTab2" onclick="mobEPTab(2)">Puja</button>
@@ -16645,8 +16645,8 @@ function runGlobalSearch(q, gsInput, gsResults){
       <button class="mob-evt-chip" id="mobEPTab5" onclick="mobEPTab(5)">Clothes</button>
       <button class="mob-evt-chip" id="mobEPTab6" onclick="mobEPTab(6)">Reminders</button>
     </div>
-    <div id="mobEPContent" style="padding:12px;">
-      <div class="mob-empty">Content coming in next step</div>
+    <div id="mobEPContent" style="padding:12px;padding-bottom:72px;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;">
+      <div class="mob-empty">Tap a tab above to view</div>
     </div>
   </div>
 
@@ -18618,6 +18618,11 @@ window.mobEPTab = mobEPTab;
 function mobRenderEP(){
   var bdg=document.getElementById("mobEPBadges");
   if(bdg) bdg.innerHTML='<span class="mob-sbadge">Tap tab to view</span>';
+  // Ensure tab 0 is active on open
+  for(var i=0;i<7;i++){
+    var t=document.getElementById("mobEPTab"+i);
+    if(t) t.classList.toggle("active", i===_mobEPTabIdx);
+  }
   mobRenderEPContent();
 }
 function mobRenderEPContent(){
