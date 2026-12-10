@@ -1643,6 +1643,11 @@
 </div>
 
 <script>
+/* Safety net: a stalled call to the Cloudflare workers must not freeze sign-in. GET calls time out after 8 s and retry once. */
+(function(){var of=window.fetch;if(!of||window.__vlFetchGuard)return;window.__vlFetchGuard=1;
+function go(url,o,n){var ac=new AbortController(),t=setTimeout(function(){ac.abort();},8000);var o2=Object.assign({},o||{},{signal:ac.signal});return of.call(window,url,o2).then(function(r){clearTimeout(t);return r;},function(e){clearTimeout(t);if(n<1)return go(url,o,n+1);throw e;});}
+window.fetch=function(u,o){try{if(typeof u==='string'&&/workers\.dev/.test(u)&&String((o&&o.method)||'GET').toUpperCase()==='GET'&&!(o&&o.signal))return go(u,o,0);}catch(e){}return of.apply(this,arguments);};})();
+
 // ═══════════════════════════════════════════════════════════
 // SAAS AUTH — runs before the rest of the app
 // ═══════════════════════════════════════════════════════════
@@ -4041,7 +4046,7 @@ function showFuncRsvpPortal(guestId) {
   var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
   var familyName = (typeof branding!=='undefined'&&branding&&branding.familyName) ? branding.familyName : 'Shah Family';
   var g = (guests||[]).find(function(x){return x.id===guestId;});
-  var guestName = g ? (g.name||'Guest') : 'Guest';
+  var guestName = g ? (g.name||'Guest') : (window._frsvpUrlName || 'Guest');
   var maxGuests = g ? (Number(g.maxGuests||0)||0) : 0;
   // Also pre-fill guestName from KV if guests[] is empty (guest's own phone)
   // This will be overridden once KV fetch returns with existing data
@@ -4772,6 +4777,7 @@ function handleFuncRsvpUrlParam() {
     var urlNoKids = {};
     if (nkParam) nkParam.split(',').forEach(function(ev){ if(ev.trim()) urlNoKids[ev.trim()] = true; });
     // Read per-function caps from URL e.g. caps=Wedding:4,Reception:2
+    window._frsvpUrlName = params.get('gn') || '';
     var capsParam = params.get('caps') || '';
     var urlCaps = {};
     if (capsParam) capsParam.split(',').forEach(function(part){
@@ -4856,7 +4862,7 @@ function sendFuncRsvpLink(guestId) {
   // Encode per-function guest caps (funcCaps) if set for this guest
   var caps = g.funcCaps || {};
   var capsParam = Object.keys(caps).filter(function(ev){return caps[ev]>0;}).map(function(ev){return encodeURIComponent(ev)+':'+caps[ev];}).join(',');
-  var link = base+'?frsvp='+encodeURIComponent(guestId)
+  var link = base+'?frsvp='+encodeURIComponent(guestId)+(g&&g.name?'&gn='+encodeURIComponent(g.name):'')
     +(nkParam?'&nk='+encodeURIComponent(nkParam):'')
     +(capsParam?'&caps='+encodeURIComponent(capsParam):'');
   var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
@@ -4875,7 +4881,7 @@ function copyFuncRsvpLink(guestId) {
   var nkParam = Object.keys(noKidsFunctions||{}).filter(function(ev){return noKidsFunctions[ev];}).join(',');
   var caps = (g && g.funcCaps) || {};
   var capsParam = Object.keys(caps).filter(function(ev){return caps[ev]>0;}).map(function(ev){return encodeURIComponent(ev)+':'+caps[ev];}).join(',');
-  var link = base+'?frsvp='+encodeURIComponent(guestId)
+  var link = base+'?frsvp='+encodeURIComponent(guestId)+(g&&g.name?'&gn='+encodeURIComponent(g.name):'')
     +(nkParam?'&nk='+encodeURIComponent(nkParam):'')
     +(capsParam?'&caps='+encodeURIComponent(capsParam):'');
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -5478,6 +5484,13 @@ function renderDesktopTransportSection() {
   setTimeout(function(){ if(typeof renderLogisticsStatusBoard==='function') renderLogisticsStatusBoard(); }, 150);
 }
 window.renderDesktopTransportSection = renderDesktopTransportSection;
+window._refreshFuncRsvpsNow=async function(btn){
+  if(btn){btn.textContent='⏳ Loading…';btn.disabled=true;}
+  try{ _lastFuncRsvpFetch=0; await pullFuncRsvpsFromKV(true); }catch(e){}
+  try{ if(typeof window._refreshTransport==='function') window._refreshTransport(); }catch(e){}
+  try{ if(typeof mobRenderRsvpStats==='function'){mobRenderRsvpStats();mobRenderRsvpList();} }catch(e){}
+  showToast('RSVP answers refreshed ✅');
+};
 window._refreshTransport = function() {
   if (document.getElementById('desktopTransportContent')) renderDesktopTransportSection();
   else if (typeof mobRenderHotelCar === 'function') mobRenderHotelCar();
@@ -5764,7 +5777,7 @@ function generateFuncRsvpBulk() {
   if (!list.length) { showToast('No guests with phone numbers found'); return; }
   var base = (window.location.origin + window.location.pathname).replace(/\/$/, '');
   var text = list.map(function(g){
-    return g.name + ': ' + base + '?frsvp=' + encodeURIComponent(g.id);
+    return g.name + ': ' + base + '?frsvp=' + encodeURIComponent(g.id) + '&gn=' + encodeURIComponent(g.name||'');
   }).join('\n');
   var ta = document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
   showToast('All per-function RSVP links copied! (' + list.length + ' guests)');
@@ -6502,7 +6515,7 @@ function generateInviteMsg(g) {
     var _fnk = Object.keys(noKidsFunctions||{}).filter(function(ev){return noKidsFunctions[ev];}).join(',');
     var _fcaps = g.funcCaps || {};
     var _fcp = Object.keys(_fcaps).filter(function(ev){return _fcaps[ev]>0;}).map(function(ev){return encodeURIComponent(ev)+':'+_fcaps[ev];}).join(',');
-    var _flink = _fb+'?frsvp='+encodeURIComponent(g.id)+(_fnk?'&nk='+encodeURIComponent(_fnk):'')+(_fcp?'&caps='+encodeURIComponent(_fcp):'');
+    var _flink = _fb+'?frsvp='+encodeURIComponent(g.id)+'&gn='+encodeURIComponent(g.name||'')+(_fnk?'&nk='+encodeURIComponent(_fnk):'')+(_fcp?'&caps='+encodeURIComponent(_fcp):'');
     return DEFAULT_WA_MSG.replace('[Name]', g.name||'') + '\n\n✅ *Kindly confirm your attendance:*\n👉 ' + _flink;
   }
   var lines = invited.map(function(ev) {
@@ -6519,7 +6532,7 @@ function generateInviteMsg(g) {
   var _nkParam = Object.keys(noKidsFunctions||{}).filter(function(ev){return noKidsFunctions[ev];}).join(',');
   var _caps = g.funcCaps || {};
   var _capsParam = Object.keys(_caps).filter(function(ev){return _caps[ev]>0;}).map(function(ev){return encodeURIComponent(ev)+':'+_caps[ev];}).join(',');
-  var _frsvpLink = _base2+'?frsvp='+encodeURIComponent(g.id)+(_nkParam?'&nk='+encodeURIComponent(_nkParam):'')+(_capsParam?'&caps='+encodeURIComponent(_capsParam):'');
+  var _frsvpLink = _base2+'?frsvp='+encodeURIComponent(g.id)+'&gn='+encodeURIComponent(g.name||'')+(_nkParam?'&nk='+encodeURIComponent(_nkParam):'')+(_capsParam?'&caps='+encodeURIComponent(_capsParam):'');
   return 'Dear 🪷 *'+(g.name||'')+'* 🪷\n\n' +
     'We joyfully invite you to celebrate\n\n' +
     '✨ *' + coupleName + '\'s Wedding!* ✨\n\n' +
@@ -6686,31 +6699,31 @@ async function submitCommunityReview() {
 async function loadCommunityRatings(force) {
   if (!vendors || vendors.length === 0) return;
   /* KV saver: each vendor lookup is a KV "list" op (free limit 1,000/day). Cache every answer
-     (including "no reviews") on this device for 24h so a page load costs 0 calls normally. */
+     (including "no reviews") on this device for 24h so a page load costs 0 calls normally.
+     Speed: 4 lookups at a time, 6 s limit each (a stalled call is skipped, never cached). */
   var TTL = 24*3600*1000, cache = {};
   try { cache = JSON.parse(localStorage.getItem('vl-community-ratings') || '{}') || {}; } catch(e) { cache = {}; }
-  var dirty = false;
-  for (var i = 0; i < vendors.length; i++) {
-    var v = vendors[i];
-    var c = cache[v.name];
-    var data = null;
-    if (!force && c && (Date.now() - (c.ts||0)) < TTL) {
-      data = c.data;
-    } else {
+  var dirty = false, todo = [];
+  vendors.forEach(function(v){
+    var c = cache[v.name], data = null;
+    if (!force && c && (Date.now() - (c.ts||0)) < TTL) data = c.data; else todo.push(v);
+    if (data && data.found && data.approvedCount > 0) { v._communityRating = data.avgRating; v._communityCount = data.approvedCount; _communityRatings[v.name] = data; }
+  });
+  var idx = 0;
+  async function worker(){
+    while (idx < todo.length) {
+      var v = todo[idx++], ac = new AbortController(), tm = setTimeout(function(){ ac.abort(); }, 6000);
       try {
-        var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/get-reviews?vendor=' + encodeURIComponent(v.name));
-        data = await resp.json();
+        var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/get-reviews?vendor=' + encodeURIComponent(v.name), { signal: ac.signal });
+        var data = await resp.json();
         cache[v.name] = { ts: Date.now(), data: (data && data.found && data.approvedCount > 0) ? data : null };
         dirty = true;
-        if (!(data && data.found && data.approvedCount > 0)) data = null;
-      } catch(e) { data = null; }
-    }
-    if (data && data.found && data.approvedCount > 0) {
-      v._communityRating = data.avgRating;
-      v._communityCount  = data.approvedCount;
-      _communityRatings[v.name] = data;
+        if (data && data.found && data.approvedCount > 0) { v._communityRating = data.avgRating; v._communityCount = data.approvedCount; _communityRatings[v.name] = data; }
+      } catch(e) { /* skipped: retried on next load */ }
+      clearTimeout(tm);
     }
   }
+  await Promise.all([worker(), worker(), worker(), worker()]);
   if (dirty) { try { localStorage.setItem('vl-community-ratings', JSON.stringify(cache)); } catch(e) {} }
   render();
 }
@@ -18033,7 +18046,6 @@ function mobRenderGuests(){
     var lbl=g.callStatus==='confirmed'?'✅':g.callStatus==='declined'?'❌':'⏳';
     var ph=(g.phone||'').replace(/\D/g,'');
     // Step 3: use generateInviteMsg for full event list with dates/venues
-    var waMsg=encodeURIComponent(typeof generateInviteMsg==='function' ? generateInviteMsg(g) : 'Dear *'+g.name+'* 🌸\n\nWe warmly invite you to our wedding celebration.\n— Shah Family');
     var evs=MOB_EVENTS.filter(function(ev){var e=g.events&&g.events[ev];return e&&(Number(e.adults||0)+Number(e.kids||0))>0;}).map(function(ev){return EMOJIS[ev];});
     // Step 4: STD button for Marriage guests
     var hasMrg=g.events&&g.events['Marriage']&&(Number((g.events['Marriage'].adults)||0)+Number((g.events['Marriage'].kids)||0))>0;
@@ -19892,7 +19904,7 @@ function mobResendRsvpLink(guestId) {
   var _nkR = Object.keys(noKidsFunctions||{}).filter(function(ev){return noKidsFunctions[ev];}).join(',');
   var _capsR = g.funcCaps || {};
   var _capsRp = Object.keys(_capsR).filter(function(ev){return _capsR[ev]>0;}).map(function(ev){return encodeURIComponent(ev)+':'+_capsR[ev];}).join(',');
-  var frsvpLink = base+'?frsvp='+enc+(_nkR?'&nk='+encodeURIComponent(_nkR):'')+(_capsRp?'&caps='+encodeURIComponent(_capsRp):'');
+  var frsvpLink = base+'?frsvp='+enc+'&gn='+encodeURIComponent(g.name||'')+(_nkR?'&nk='+encodeURIComponent(_nkR):'')+(_capsRp?'&caps='+encodeURIComponent(_capsRp):'');
   var msg = 'Dear ' + name + ',\n\n'
     + 'We noticed we haven\'t received your RSVP yet for our wedding celebrations. 🙏\n\n'
     + 'Could you please take a moment to confirm:\n'
@@ -20095,6 +20107,7 @@ function mobRenderHotelCar() {
     +'<button onclick="window._transFilterState=\'assigned\';window._refreshTransport()" style="flex-shrink:0;padding:6px 14px;border-radius:20px;border:none;font-size:12px;font-weight:700;cursor:pointer;'+(filterState==='assigned'?'background:#1A237E;color:#fff;':'background:#E8EAF6;color:#3949AB;')+'">🏨 Hotel+Car Assigned ('+assignedGuests.length+')</button>'
     +'<button onclick="window._transFilterState=\'travelpending\';window._refreshTransport()" style="flex-shrink:0;padding:6px 14px;border-radius:20px;border:none;font-size:12px;font-weight:700;cursor:pointer;'+(filterState==='travelpending'?'background:#E65100;color:#fff;':'background:#E8EAF6;color:#E65100;')+'">⏳ Travel Pending ('+travelPendingGuests.length+')</button>'
     +'</div>'
+    +'<button onclick="window._refreshFuncRsvpsNow(this)" style="width:100%;margin-bottom:8px;padding:9px;border-radius:10px;border:1px solid #2E7D32;background:#E8F5E9;color:#2E7D32;font-size:12px;font-weight:700;cursor:pointer;">🔄 Refresh RSVP answers</button>'
     +'<input type="text" placeholder="🔍 Search by name..." oninput="window._transSearch=this.value.toLowerCase();window._refreshTransport()" value="'+(window._transSearch||'')+'" style="width:100%;box-sizing:border-box;padding:10px 14px;border-radius:10px;border:1.5px solid #E8E8E8;font-size:13px;background:#FAFAFA;-webkit-appearance:none;outline:none;">'
     +'</div>';
 
