@@ -10665,7 +10665,7 @@ function renderTable(){
             ${currentRole === 'viewer' ? '' :
               (currentRole === 'editor' && v.featured) ?
                 `<span style="font-size:11px;color:var(--ink-soft);padding:4px 6px;">Ad vendor — Admin only</span>` :
-                `${vaRelevant(v)?'<button class="icon-btn" onclick="vaOpen(\''+v.id+'\')" title="Rooms & Cars">🛏</button>':''}<button class="icon-btn" data-edit="${v.id}" title="Edit">✎</button>
+                `<button class="icon-btn" onclick="vaOpen('${v.id}')" title="Rooms & Cars">🛏</button><button class="icon-btn" data-edit="${v.id}" title="Edit">✎</button>
                  <button class="icon-btn danger" data-remove="${v.id}" title="Delete">🗑</button>`
             }
           </div>
