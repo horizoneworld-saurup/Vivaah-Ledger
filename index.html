@@ -1747,9 +1747,11 @@ async function saasInit() {
   if (!token) return; // Show auth screen (already visible)
   // Verify token with worker
   try {
+    const _vac = new AbortController(); const _vt = setTimeout(function(){ _vac.abort(); }, 4000);
     const res  = await fetch(SAAS_WORKER + '/verify', {
-      method: 'POST', headers: {'Content-Type':'application/json', 'Authorization': 'Bearer ' + token}
+      method: 'POST', headers: {'Content-Type':'application/json', 'Authorization': 'Bearer ' + token}, signal: _vac.signal
     });
+    clearTimeout(_vt);
     const data = await res.json();
     if (data.ok && data.subscription && data.subscription.ok) {
       saasEnterApp(); // Token valid, subscription ok
@@ -5746,10 +5748,15 @@ function syncTravelDetails(retryIfNoGuests, forceRefresh) {
     }
     // ── FETCH FROM KV (cache miss, expired, or forced refresh) ──
     var _workerUrl = (typeof WORKER!=='undefined'&&WORKER) ? WORKER : 'https://vivaah-auth.rms-d21.workers.dev';
-    fetch(_workerUrl + '/get-travel-rsvps')
+    var _tAc = new AbortController(); var _tT = setTimeout(function(){ _tAc.abort(); }, 10000);
+    var _tDone = function(msg){ clearTimeout(_tT); if (forceRefresh) { try{ if(typeof showToast==='function' && msg) showToast(msg); }catch(e){}
+        try{ if(typeof renderDesktopTransportSection==='function') renderDesktopTransportSection(); }catch(e){}
+        try{ if(typeof renderLogisticsStatusBoard==='function') renderLogisticsStatusBoard(); }catch(e){}
+        try{ if(typeof mobRenderTransportTab==='function') mobRenderTransportTab(); }catch(e){} } };
+    fetch(_workerUrl + '/get-travel-rsvps', {signal:_tAc.signal})
       .then(function(r){return r.json();})
       .then(function(d){
-        if (!d.rsvps || !d.rsvps.length) return;
+        if (!d.rsvps || !d.rsvps.length) { _tDone('No travel details on the server yet'); return; }
         // Save fresh data to localStorage cache (10-min TTL)
         try { localStorage.setItem(_travelRsvpCacheKey, JSON.stringify({ts: Date.now(), rsvps: d.rsvps})); } catch(e2) {}
         var guestsLoaded = (guests||[]).length > 0;
@@ -5765,8 +5772,11 @@ function syncTravelDetails(retryIfNoGuests, forceRefresh) {
           // NOTE: Do NOT call queueCloudSave here — race condition risk if guests not fully loaded.
           if (typeof renderLogisticsStatusBoard==='function') renderLogisticsStatusBoard();
           if (typeof mobRenderTransportTab==='function') mobRenderTransportTab();
+          _tDone('Travel details updated');
+        } else {
+          _tDone('Server has ' + d.rsvps.length + ' travel answer(s); nothing new for your guests');
         }
-      }).catch(function(){});
+      }).catch(function(){ _tDone('Could not reach server - try again'); });
   } catch(e) {}
 }
 window.syncTravelDetails = syncTravelDetails;
