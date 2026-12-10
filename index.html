@@ -9216,6 +9216,135 @@ async function saveData(){
   await storageSet('wedding-vendors', JSON.stringify(vendors));
   queueCloudSave();
 }
+
+/* ===== Vendor Rooms & Cars manager (hotel room blocks + allotment, car rentals + passengers) =====
+   Stored inside the vendor record (v.rooms, v.cars) -> saved with vendors; NO Cloudflare KV calls. */
+var _vaId=null, _vaTab='rooms';
+var VA_CAR_TYPES={'4-seater':4,'6-seater (Innova)':6,'Tempo Traveller (12)':12,'Mini bus (25)':25,'Bus (40)':40,'Other':0};
+function vaIsStay(v){return /hotel|resort|stay|lodg|guest ?house|room|accommod|dharamshala|villa|homestay/i.test((v&&v.category)||'');}
+function vaIsCar(v){return /\bcar\b|cab|taxi|travel|transport|\bbus\b|vehicle|rental|tempo|innova|driver|coach/i.test((v&&v.category)||'');}
+function vaRelevant(v){return vaIsStay(v)||vaIsCar(v)||(v.rooms&&((v.rooms.blocks||[]).length||(v.rooms.allot||[]).length))||(v.cars&&v.cars.length);}
+function vaE(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function vaInr(n){return '₹'+(Number(n)||0).toLocaleString('en-IN');}
+function vaGuests(){try{return (typeof guests!=='undefined'&&Array.isArray(guests))?guests:[];}catch(e){return [];}}
+function vaV(){return vendors.find(function(x){return x.id===_vaId;});}
+function vaStats(v){
+  var R=v.rooms||{blocks:[],allot:[]}, blocks=R.blocks||[], allot=R.allot||[];
+  var booked=blocks.reduce(function(a,b){return a+(Number(b.count)||0);},0);
+  var roomCost=blocks.reduce(function(a,b){return a+(Number(b.count)||0)*(Number(b.rate)||0)*(Number(b.nights)||1);},0);
+  var cars=v.cars||[]; var carCost=cars.reduce(function(a,c){return a+(Number(c.rate)||0)*(Number(c.days)||1);},0);
+  return {booked:booked,allotted:allot.length,free:booked-allot.length,roomCost:roomCost,cars:cars.length,carCost:carCost,total:roomCost+carCost};
+}
+function vaChip(v){
+  if(!vaRelevant(v)) return '';
+  var s=vaStats(v), t=[];
+  if(s.booked||s.allotted) t.push('🛏 '+s.allotted+'/'+s.booked);
+  if(s.cars) t.push('🚗 '+s.cars);
+  return t.length?'<span title="Rooms allotted/booked, cars" style="font-size:11px;color:#4A148C;margin-left:4px;">'+t.join(' · ')+'</span>':'';
+}
+window.vaOpen=function(id,tab){
+  _vaId=id; var v=vaV(); if(!v) return;
+  _vaTab=tab||(vaIsCar(v)&&!vaIsStay(v)?'cars':'rooms');
+  var ov=document.getElementById('vlAllocOverlay');
+  if(!ov){ov=document.createElement('div');ov.id='vlAllocOverlay';ov.className='modal-overlay';ov.style.zIndex='100000';
+    ov.addEventListener('click',function(e){if(e.target===ov)window.vaClose();});document.body.appendChild(ov);}
+  vaRender(); ov.classList.add('show'); ov.style.display='flex';
+};
+window.vaClose=function(){var ov=document.getElementById('vlAllocOverlay');if(ov){ov.classList.remove('show');ov.style.display='none';}
+  try{render();}catch(e){} try{if(typeof mobRenderVendors==='function')mobRenderVendors();}catch(e){}};
+window.vaTab=function(t){_vaTab=t;vaRender();};
+function vaSave(){return saveData();}
+function vaRender(){
+  var v=vaV(), ov=document.getElementById('vlAllocOverlay'); if(!v||!ov) return;
+  var s=vaStats(v), q=Number(v.quoted)||0;
+  var inp='padding:7px;border:1px solid #d9c4cc;border-radius:8px;font-size:13px;margin:0 6px 6px 0;box-sizing:border-box;';
+  var tabB=function(k,l){return '<button onclick="vaTab(\''+k+'\')" style="flex:1;padding:9px;border:0;border-radius:8px;font-weight:700;cursor:pointer;background:'+(_vaTab===k?'#4A148C':'#eee')+';color:'+(_vaTab===k?'#fff':'#444')+';">'+l+'</button>';};
+  var h='<div class="modal" style="max-width:640px;width:96%;max-height:92vh;overflow-y:auto;">';
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;">'+vaE(v.name)+' <span style="font-size:12px;font-weight:400;color:#777;">'+vaE(v.category||'')+'</span></h3><button onclick="vaClose()" style="border:0;background:none;font-size:22px;cursor:pointer;">&times;</button></div>';
+  h+='<div style="background:#f6f0f8;border-radius:10px;padding:10px;margin:10px 0;font-size:13px;">Quoted: <b>'+vaInr(q)+'</b> &nbsp;|&nbsp; Rooms cost: <b>'+vaInr(s.roomCost)+'</b> &nbsp;|&nbsp; Cars cost: <b>'+vaInr(s.carCost)+'</b> &nbsp;|&nbsp; Total: <b>'+vaInr(s.total)+'</b>';
+  if(s.total&&s.total!==q) h+=' <button onclick="vaSetQuoted()" style="margin-left:6px;font-size:11px;padding:3px 8px;border:1px solid #4A148C;background:#fff;color:#4A148C;border-radius:6px;cursor:pointer;">Set quoted = '+vaInr(s.total)+'</button>';
+  if(q&&s.total>q) h+='<div style="color:#c62828;font-size:12px;margin-top:4px;">⚠ Calculated cost is '+vaInr(s.total-q)+' above the quoted amount.</div>';
+  h+='</div><div style="display:flex;gap:8px;margin-bottom:10px;">'+tabB('rooms','🏨 Rooms')+tabB('cars','🚗 Cars')+'</div>';
+  if(_vaTab==='rooms') h+=vaRoomsHtml(v,s,inp); else h+=vaCarsHtml(v,inp);
+  h+='<div style="margin-top:14px;border-top:1px solid #eadde2;padding-top:10px;"><div style="font-weight:700;margin-bottom:6px;">📎 Quotes &amp; documents (PDF / photo)</div>';
+  (v.attachments||[]).forEach(function(d,i){h+='<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px solid #f4ecef;"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+(/pdf/i.test(d.mime||d.name||'')?'📄':'🖼')+' '+vaE(d.name||'File')+'</span><span><a href="'+vaE(d.webViewLink||'#')+'" target="_blank" rel="noopener" style="color:#1565C0;font-weight:700;">Open</a> &nbsp;<a href="#" onclick="vaDelDoc('+i+');return false;" style="color:#c62828;text-decoration:none;">✕</a></span></div>';});
+  if(!(v.attachments||[]).length) h+='<div style="color:#999;font-size:12px;">No documents yet.</div>';
+  h+='<label style="display:inline-block;margin-top:8px;padding:7px 12px;border:1px dashed #b88;border-radius:8px;font-size:13px;cursor:pointer;">📎 Attach quote (PDF / JPEG)<input type="file" id="vaDocs" accept="image/*,application/pdf" multiple style="display:none;"></label></div>';
+  h+='<div style="display:flex;gap:8px;margin-top:12px;"><button class="btn btn-ghost" onclick="vaExcel()">📗 Excel</button><button class="btn btn-ghost" onclick="vaClose()" style="margin-left:auto;">Close</button></div></div>';
+  ov.innerHTML=h;
+}
+function vaRoomsHtml(v,s,inp){
+  var R=v.rooms||{blocks:[],allot:[]}, blocks=R.blocks||[], allot=R.allot||[], gs=vaGuests();
+  var h='<div style="font-weight:700;margin-bottom:6px;">Rooms booked with this vendor</div>';
+  h+='<div style="font-size:13px;margin-bottom:6px;">Booked <b>'+s.booked+'</b> · Allotted <b>'+s.allotted+'</b> · <span style="color:'+(s.free<0?'#c62828':'#2E7D32')+';font-weight:700;">Free '+s.free+'</span></div>';
+  blocks.forEach(function(b){var used=allot.filter(function(a){return a.roomType===b.type;}).length;
+    h+='<div style="display:flex;justify-content:space-between;gap:8px;border:1px solid #eadde2;border-radius:8px;padding:7px 10px;margin-bottom:5px;font-size:13px;"><div><b>'+vaE(b.type)+'</b> × '+b.count+' rooms · '+vaInr(b.rate)+' × '+(b.nights||1)+' night(s)<div style="font-size:11px;color:#777;">Allotted '+used+'/'+b.count+' · '+vaInr(b.count*b.rate*(b.nights||1))+'</div></div><button onclick="vaDelBlock(\''+b.id+'\')" style="border:0;background:none;color:#c62828;cursor:pointer;">🗑</button></div>';});
+  h+='<div style="margin:8px 0;"><input id="vaBType" placeholder="Room type e.g. Deluxe" style="'+inp+'width:150px;"><input id="vaBCount" type="number" min="1" placeholder="Rooms" style="'+inp+'width:80px;"><input id="vaBRate" type="number" min="0" placeholder="₹ / room / night" style="'+inp+'width:130px;"><input id="vaBNights" type="number" min="1" placeholder="Nights" style="'+inp+'width:80px;"><button class="ep-add-btn" onclick="vaAddBlock()">+ Add rooms</button></div>';
+  h+='<div style="font-weight:700;margin:12px 0 6px;">Allot rooms to guests</div>';
+  h+='<datalist id="vaGList">'+gs.map(function(g){return '<option value="'+vaE(g.name)+'">';}).join('')+'</datalist>';
+  h+='<div><input id="vaAGuest" list="vaGList" placeholder="Guest (from guest list)" style="'+inp+'width:190px;"><select id="vaAType" style="'+inp+'">'+blocks.map(function(b){return '<option>'+vaE(b.type)+'</option>';}).join('')+'</select><input id="vaARoom" placeholder="Room no." style="'+inp+'width:90px;"><input id="vaAPax" type="number" min="1" placeholder="People" style="'+inp+'width:80px;"><input id="vaAIn" type="date" title="Check-in" style="'+inp+'"><input id="vaAOut" type="date" title="Check-out" style="'+inp+'"><button class="ep-add-btn" onclick="vaAddAllot()">+ Allot</button></div>';
+  if(!allot.length) h+='<div style="color:#999;font-size:12px;padding:6px;">No rooms allotted yet.</div>';
+  allot.forEach(function(a){h+='<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #f0e6ea;padding:6px 2px;font-size:13px;"><div><b>'+vaE(a.guestName)+'</b> → Room '+vaE(a.roomNo||'-')+' ('+vaE(a.roomType)+') · '+(a.pax||1)+' pax'+(a.checkin?'<div style="font-size:11px;color:#777;">'+vaE(a.checkin)+' → '+vaE(a.checkout||'')+'</div>':'')+'</div><button onclick="vaDelAllot(\''+a.id+'\')" style="border:0;background:none;color:#c62828;cursor:pointer;">🗑</button></div>';});
+  return h;
+}
+function vaCarsHtml(v,inp){
+  var cars=v.cars||[], gs=vaGuests();
+  var h='<div style="font-weight:700;margin-bottom:6px;">Cars / vehicles rented</div>';
+  h+='<datalist id="vaGList">'+gs.map(function(g){return '<option value="'+vaE(g.name)+'">';}).join('')+'</datalist>';
+  cars.forEach(function(c){
+    var used=(c.pax||[]).reduce(function(a,p){return a+(Number(p.n)||0);},0), cap=Number(c.cap)||0;
+    h+='<div style="border:1px solid #d6e4f5;border-radius:10px;padding:9px;margin-bottom:8px;background:#f8fbff;"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;"><div><b>'+vaE(c.type)+'</b> · '+vaE(c.vehicleNo||'No. not set')+'<div style="font-size:11px;color:#555;">Driver: '+vaE(c.driver||'-')+(c.phone?' ('+vaE(c.phone)+')':'')+' · '+vaInr(c.rate)+' × '+(c.days||1)+' = <b>'+vaInr((c.rate||0)*(c.days||1))+'</b></div></div><button onclick="vaDelCar(\''+c.id+'\')" style="border:0;background:none;color:#c62828;cursor:pointer;">🗑</button></div>';
+    h+='<div style="font-size:12px;margin:5px 0;color:'+(cap&&used>cap?'#c62828':'#2E7D32')+';font-weight:700;">Seats: '+used+(cap?'/'+cap:'')+(cap&&used>cap?' ⚠ over capacity':'')+'</div>';
+    (c.pax||[]).forEach(function(p,i){h+='<span style="display:inline-block;background:#e3eefb;border-radius:12px;padding:2px 9px;margin:2px 4px 2px 0;font-size:12px;">'+vaE(p.name)+' ('+p.n+') <a href="#" onclick="vaDelPax(\''+c.id+'\','+i+');return false;" style="color:#c62828;text-decoration:none;">×</a></span>';});
+    h+='<div style="margin-top:4px;"><input id="vaP_'+c.id+'" list="vaGList" placeholder="Add guest" style="'+inp+'width:160px;"><input id="vaN_'+c.id+'" type="number" min="1" value="1" style="'+inp+'width:60px;"><button class="ep-add-btn" onclick="vaAddPax(\''+c.id+'\')">+ Seat</button></div></div>';});
+  h+='<div style="font-weight:700;margin:10px 0 4px;">Add a car</div><div><select id="vaCType" style="'+inp+'">'+Object.keys(VA_CAR_TYPES).map(function(k){return '<option>'+k+'</option>';}).join('')+'</select><input id="vaCNo" placeholder="Vehicle no. GJ01AB1234" style="'+inp+'width:150px;"><input id="vaCDrv" placeholder="Driver name" style="'+inp+'width:120px;"><input id="vaCPh" placeholder="Driver phone" style="'+inp+'width:115px;"><input id="vaCRate" type="number" min="0" placeholder="₹ per day/trip" style="'+inp+'width:120px;"><input id="vaCDays" type="number" min="1" placeholder="Days/trips" style="'+inp+'width:90px;"><button class="ep-add-btn" onclick="vaAddCar()">+ Add car</button></div>';
+  return h;
+}
+function vaSyncGuest(gid,fields){var g=vaGuests().find(function(x){return x.id===gid;});if(!g)return;g.logisticsAssign=g.logisticsAssign||{};Object.keys(fields).forEach(function(k){g.logisticsAssign[k]=fields[k];});}
+async function vaPersistAll(){await saveData();try{await storageSet('wedding-guests',JSON.stringify(vaGuests()));}catch(e){} vaRender();}
+window.vaAddBlock=async function(){var v=vaV();var t=document.getElementById('vaBType').value.trim(),c=Number(document.getElementById('vaBCount').value)||0;
+  if(!t||c<1){showToast('Enter room type and number of rooms');return;}
+  v.rooms=v.rooms||{blocks:[],allot:[]};v.rooms.blocks.push({id:'rb'+Date.now(),type:t,count:c,rate:Number(document.getElementById('vaBRate').value)||0,nights:Number(document.getElementById('vaBNights').value)||1});await vaPersistAll();};
+window.vaDelBlock=async function(id){var v=vaV();var b=v.rooms.blocks.find(function(x){return x.id===id;});if(!b||!window.confirm('Remove this room block? Its allotments are removed too.'))return;
+  v.rooms.allot.filter(function(a){return a.roomType===b.type;}).forEach(function(a){vaSyncGuest(a.guestId,{hotelName:'',roomNum:''});});
+  v.rooms.allot=v.rooms.allot.filter(function(a){return a.roomType!==b.type;});v.rooms.blocks=v.rooms.blocks.filter(function(x){return x.id!==id;});await vaPersistAll();};
+window.vaAddAllot=async function(){var v=vaV(),R=v.rooms=v.rooms||{blocks:[],allot:[]};
+  var name=document.getElementById('vaAGuest').value.trim(),g=vaGuests().find(function(x){return (x.name||'').trim().toLowerCase()===name.toLowerCase();});
+  if(!g){showToast('Pick the guest from the guest list');return;}
+  var type=document.getElementById('vaAType').value;if(!type){showToast('Add room blocks first');return;}
+  var b=R.blocks.find(function(x){return x.type===type;});var used=R.allot.filter(function(a){return a.roomType===type;}).length;
+  if(b&&used>=b.count){showToast('All '+b.count+' '+type+' rooms are already allotted');return;}
+  var roomNo=document.getElementById('vaARoom').value.trim();
+  R.allot.push({id:'ra'+Date.now(),guestId:g.id,guestName:g.name,roomType:type,roomNo:roomNo,pax:Number(document.getElementById('vaAPax').value)||1,checkin:document.getElementById('vaAIn').value,checkout:document.getElementById('vaAOut').value});
+  vaSyncGuest(g.id,{hotelName:v.name,roomNum:roomNo});await vaPersistAll();};
+window.vaDelAllot=async function(id){var v=vaV();var a=v.rooms.allot.find(function(x){return x.id===id;});if(a)vaSyncGuest(a.guestId,{hotelName:'',roomNum:''});v.rooms.allot=v.rooms.allot.filter(function(x){return x.id!==id;});await vaPersistAll();};
+window.vaAddCar=async function(){var v=vaV();var type=document.getElementById('vaCType').value;
+  v.cars=v.cars||[];v.cars.push({id:'rc'+Date.now(),type:type,cap:VA_CAR_TYPES[type]||0,vehicleNo:document.getElementById('vaCNo').value.trim(),driver:document.getElementById('vaCDrv').value.trim(),phone:document.getElementById('vaCPh').value.trim(),rate:Number(document.getElementById('vaCRate').value)||0,days:Number(document.getElementById('vaCDays').value)||1,pax:[]});await vaPersistAll();};
+window.vaDelCar=async function(id){var v=vaV();var c=v.cars.find(function(x){return x.id===id;});if(!c||!window.confirm('Remove this car and its passengers?'))return;
+  (c.pax||[]).forEach(function(p){vaSyncGuest(p.guestId,{carDriver:'',taxiNum:'',driverPhone:''});});v.cars=v.cars.filter(function(x){return x.id!==id;});await vaPersistAll();};
+window.vaAddPax=async function(cid){var v=vaV(),c=v.cars.find(function(x){return x.id===cid;});
+  var name=document.getElementById('vaP_'+cid).value.trim(),g=vaGuests().find(function(x){return (x.name||'').trim().toLowerCase()===name.toLowerCase();});
+  if(!g){showToast('Pick the guest from the guest list');return;}
+  var n=Number(document.getElementById('vaN_'+cid).value)||1;c.pax=c.pax||[];c.pax.push({guestId:g.id,name:g.name,n:n});
+  vaSyncGuest(g.id,{carDriver:(c.driver?c.driver+' – ':'')+c.type,taxiNum:c.vehicleNo,driverPhone:c.phone});
+  var used=c.pax.reduce(function(a,p){return a+p.n;},0);if(c.cap&&used>c.cap)showToast('⚠ Over capacity: '+used+' in a '+c.cap+'-seat vehicle',4000);
+  await vaPersistAll();};
+window.vaDelPax=async function(cid,i){var v=vaV(),c=v.cars.find(function(x){return x.id===cid;});var p=c.pax.splice(i,1)[0];if(p)vaSyncGuest(p.guestId,{carDriver:'',taxiNum:'',driverPhone:''});await vaPersistAll();};
+
+document.addEventListener('change',async function(e){
+  if(!e.target||e.target.id!=='vaDocs') return;
+  var v=vaV(); if(!v) return; var fs=Array.prototype.slice.call(e.target.files||[]); e.target.value='';
+  for(var i=0;i<fs.length;i++){var d=await vendorDocUpload(fs[i],v.name||'Vendor'); if(d){v.attachments=v.attachments||[];v.attachments.push(d);await saveData();vaRender();showToast('Attached '+d.name);}}
+});
+window.vaDelDoc=async function(i){var v=vaV();if(!v||!v.attachments)return;v.attachments.splice(i,1);await saveData();vaRender();};
+window.vaSetQuoted=async function(){var v=vaV();v.quoted=vaStats(v).total;await vaPersistAll();showToast('Quoted amount updated');};
+window.vaExcel=function(){var v=vaV();if(typeof XLSX==='undefined'){showToast('Excel library not loaded - check internet');return;}
+  var wb=XLSX.utils.book_new();
+  var rooms=((v.rooms||{}).allot||[]).map(function(a){return {'Guest':a.guestName,'Room type':a.roomType,'Room no.':a.roomNo,'People':a.pax,'Check-in':a.checkin||'','Check-out':a.checkout||''};});
+  var cars=[];(v.cars||[]).forEach(function(c){var base={'Car':c.type,'Vehicle no.':c.vehicleNo,'Driver':c.driver,'Driver phone':c.phone,'Cost':(c.rate||0)*(c.days||1)};if(!(c.pax||[]).length)cars.push(Object.assign({},base,{'Guest':'','People':''}));(c.pax||[]).forEach(function(p){cars.push(Object.assign({},base,{'Guest':p.name,'People':p.n}));});});
+  if(rooms.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rooms),'Rooms');if(cars.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(cars),'Cars');
+  if(!wb.SheetNames.length){showToast('Nothing to export yet');return;}XLSX.writeFile(wb,(v.name||'Vendor').replace(/[^\w ]/g,'')+'_Rooms_Cars.xlsx');};
+
 async function saveFunctions(){
   await storageSet('wedding-functions', JSON.stringify(functions));
   queueCloudSave();
@@ -10520,6 +10649,7 @@ function renderTable(){
           ${v.rating ? '<span style="font-size:11px;" title="'+(['','Poor','Fair','Good','Very Good','Excellent'][v.rating]||'')+'">'+'⭐'.repeat(v.rating)+'</span>' : ''}
           ${v._communityRating ? '<span class="community-badge" data-vn="'+encodeURIComponent(v.name)+'" onclick="event.stopPropagation();showCommunityRating(decodeURIComponent(this.dataset.vn))" title="Vivaah community rating">\ud83c\udf38 '+v._communityRating.toFixed(1)+'\u2b50 community</span>' : ''}
           ${(v.attachments&&v.attachments.length)?'<span title="'+v.attachments.length+' attached document(s)" style="font-size:11px;color:#8A5F14;margin-left:4px;">📎'+v.attachments.length+'</span>':''}
+          ${vaChip(v)}
           ${vendorSchedAlert(v)}
         </td>
         <td class="cat"><span class="cat-pill">${escapeHtml(v.category||'Uncategorized')}</span></td>
@@ -10535,7 +10665,7 @@ function renderTable(){
             ${currentRole === 'viewer' ? '' :
               (currentRole === 'editor' && v.featured) ?
                 `<span style="font-size:11px;color:var(--ink-soft);padding:4px 6px;">Ad vendor — Admin only</span>` :
-                `<button class="icon-btn" data-edit="${v.id}" title="Edit">✎</button>
+                `${vaRelevant(v)?'<button class="icon-btn" onclick="vaOpen(\''+v.id+'\')" title="Rooms & Cars">🛏</button>':''}<button class="icon-btn" data-edit="${v.id}" title="Edit">✎</button>
                  <button class="icon-btn danger" data-remove="${v.id}" title="Delete">🗑</button>`
             }
           </div>
@@ -18420,6 +18550,7 @@ window.mobOpenVendor=function(id){
     mobDrow('Status',stLbl)+(v.notes?mobDrow('Notes',v.notes):'')+
     '<div style="margin-top:10px;font-size:11px;font-weight:600;color:#888;margin-bottom:4px;">Payment History</div>'+
     (pmts||mobDrow('No payments yet',''))+
+    (vaRelevant(v)?'<div style="margin-top:10px;font-size:11px;font-weight:600;color:#888;margin-bottom:4px;">🛏 Rooms &amp; 🚗 Cars</div>'+mobDrow('Rooms allotted / booked',vaStats(v).allotted+' / '+vaStats(v).booked)+mobDrow('Cars',String(vaStats(v).cars))+mobDrow('Calculated cost',mobFmt(vaStats(v).total)):'')+
     '<div style="margin-top:10px;font-size:11px;font-weight:600;color:#888;margin-bottom:4px;">📎 Quotes &amp; documents</div>'+mobVendorDocsHtml(v);
   var ph=(v.phone||'').replace(/\D/g,'');
   var curVid = id;
@@ -18428,7 +18559,8 @@ window.mobOpenVendor=function(id){
     (ph?'<a href="https://wa.me/91'+ph+'" target="_blank" class="mob-dbtn mob-dbtn-wa">💬 WA</a>':'')+
     '<button class="mob-dbtn" onclick="mobOpenPaymentPicker(\''+id+'\')" style="background:#E8F5E9;color:#2E7D32;border:1.5px solid #2E7D32;flex:2;">💳 Pay</button>'+
     '<button class="mob-dbtn" onclick="mobOpenVendorForm(\''+id+'\')" style="background:#E3F2FD;color:#1565C0;border:1.5px solid #1565C0;flex:2;">✏️ Edit</button>'+
-    '<button class="mob-dbtn" onclick="document.getElementById(\'mobVdFile\').click()" style="background:#FFF8E1;color:#8A5F14;border:1.5px solid #D4A24C;flex:2;">📎 Attach</button>';
+    '<button class="mob-dbtn" onclick="document.getElementById(\'mobVdFile\').click()" style="background:#FFF8E1;color:#8A5F14;border:1.5px solid #D4A24C;flex:2;">📎 Attach</button>'+
+    '<button class="mob-dbtn" onclick="vaOpen(\''+id+'\')" style="background:#F3E5F5;color:#4A148C;border:1.5px solid #4A148C;flex:2;">🛏 Rooms/Cars</button>';
   document.getElementById('mobVendorOverlay').classList.add('show');
 };
 window.mobVendorDocsHtml=function(v){
