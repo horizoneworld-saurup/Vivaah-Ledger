@@ -9230,10 +9230,13 @@ function vaGuests(){try{return (typeof guests!=='undefined'&&Array.isArray(guest
 function vaV(){return vendors.find(function(x){return x.id===_vaId;});}
 function vaCarDays(c){if(c&&c.from&&c.to){var d=Math.round((new Date(c.to)-new Date(c.from))/86400000)+1;if(d>0)return d;}return Number(c&&c.days)||1;}
 function vaFmtD(d){if(!d)return '';var p=String(d).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:d;}
+function vaNights(b){if(b&&b.whole&&b.from&&b.to){var d=Math.round((new Date(b.to)-new Date(b.from))/86400000);if(d>0)return d;}return Number(b&&b.nights)||1;}
 function vaStats(v){
   var R=v.rooms||{blocks:[],allot:[]}, blocks=R.blocks||[], allot=R.allot||[];
-  var booked=blocks.reduce(function(a,b){return a+(Number(b.count)||0);},0);
-  var roomCost=blocks.reduce(function(a,b){return a+(Number(b.count)||0)*(Number(b.rate)||0)*(Number(b.nights)||1);},0);
+  var wholeT={}; blocks.forEach(function(b){ if(b.whole) wholeT[b.type]=1; });
+  var booked=blocks.reduce(function(a,b){return a+(b.whole?0:(Number(b.count)||0));},0);
+  var roomCost=blocks.reduce(function(a,b){return a+(Number(b.count)||0)*(Number(b.rate)||0)*vaNights(b);},0);
+  allot=allot.filter(function(a){return !wholeT[a.roomType];});
   var cars=v.cars||[]; var carCost=cars.reduce(function(a,c){return a+(Number(c.rate)||0)*vaCarDays(c);},0);
   return {booked:booked,allotted:allot.length,free:booked-allot.length,roomCost:roomCost,cars:cars.length,carCost:carCost,total:roomCost+carCost};
 }
@@ -9241,6 +9244,7 @@ function vaChip(v){
   if(!vaRelevant(v)) return '';
   var s=vaStats(v), t=[];
   if(s.booked||s.allotted) t.push('🛏 '+s.allotted+'/'+s.booked);
+  var _np=((v.rooms||{}).blocks||[]).filter(function(b){return b.whole;}).length; if(_np) t.push('🏠 '+_np);
   if(s.cars) t.push('🚗 '+s.cars);
   return t.length?'<span title="Rooms allotted/booked, cars" style="font-size:11px;color:#4A148C;margin-left:4px;">'+t.join(' · ')+'</span>':'';
 }
@@ -9280,8 +9284,11 @@ function vaRoomsHtml(v,s,inp){
   var h='<div style="font-weight:700;margin-bottom:6px;">Rooms booked with this vendor</div>';
   h+='<div style="font-size:13px;margin-bottom:6px;">Booked <b>'+s.booked+'</b> · Allotted <b>'+s.allotted+'</b> · <span style="color:'+(s.free<0?'#c62828':'#2E7D32')+';font-weight:700;">Free '+s.free+'</span></div>';
   blocks.forEach(function(b){var used=allot.filter(function(a){return a.roomType===b.type;}).length;
+    if(b.whole){var pp=allot.filter(function(a){return a.roomType===b.type;}).reduce(function(x,a){return x+(Number(a.pax)||0);},0),cp=Number(b.cap)||0;
+      h+='<div style="display:flex;justify-content:space-between;gap:8px;border:1px solid #c9dcc4;background:#f4faf2;border-radius:8px;padding:7px 10px;margin-bottom:5px;font-size:13px;"><div><b>🏠 '+vaE(b.type)+'</b> · whole property'+(b.bedrooms?' · '+b.bedrooms+' bedrooms':'')+' · '+vaInr(b.rate)+'/night × '+vaNights(b)+' night(s) = <b>'+vaInr((b.rate||0)*vaNights(b))+'</b><div style="font-size:11px;margin-top:3px;">📅 <input type="date" value="'+(b.from||'')+'" onchange="vaPropDate(\''+b.id+'\',\'from\',this.value)" style="font-size:11px;"> → <input type="date" value="'+(b.to||'')+'" onchange="vaPropDate(\''+b.id+'\',\'to\',this.value)" style="font-size:11px;"></div><div style="font-size:12px;font-weight:700;margin-top:3px;color:'+(cp&&pp>cp?'#c62828':'#2E7D32')+';">Guests: '+pp+(cp?'/'+cp:'')+(cp&&pp>cp?' ⚠ over capacity':'')+'</div></div><button onclick="vaDelBlock(\''+b.id+'\')" style="border:0;background:none;color:#c62828;cursor:pointer;">🗑</button></div>';return;}
     h+='<div style="display:flex;justify-content:space-between;gap:8px;border:1px solid #eadde2;border-radius:8px;padding:7px 10px;margin-bottom:5px;font-size:13px;"><div><b>'+vaE(b.type)+'</b> × '+b.count+' rooms · '+vaInr(b.rate)+' × '+(b.nights||1)+' night(s)<div style="font-size:11px;color:#777;">Allotted '+used+'/'+b.count+' · '+vaInr(b.count*b.rate*(b.nights||1))+'</div></div><button onclick="vaDelBlock(\''+b.id+'\')" style="border:0;background:none;color:#c62828;cursor:pointer;">🗑</button></div>';});
   h+='<div style="margin:8px 0;"><input id="vaBType" placeholder="Room type e.g. Deluxe" style="'+inp+'width:150px;"><input id="vaBCount" type="number" min="1" placeholder="Rooms" style="'+inp+'width:80px;"><input id="vaBRate" type="number" min="0" placeholder="₹ / room / night" style="'+inp+'width:130px;"><input id="vaBNights" type="number" min="1" placeholder="Nights" style="'+inp+'width:80px;"><button class="ep-add-btn" onclick="vaAddBlock()">+ Add rooms</button></div>';
+  h+='<div style="margin:6px 0;padding:8px;border:1px dashed #9bbf94;border-radius:8px;background:#fafdf9;"><div style="font-size:12px;font-weight:700;margin-bottom:4px;">🏠 Add Airbnb / villa / whole property</div><input id="vaPName" placeholder="Property name" style="'+inp+'width:150px;"><input id="vaPBeds" type="number" min="1" placeholder="Bedrooms" style="'+inp+'width:85px;"><input id="vaPCap" type="number" min="1" placeholder="Max guests" style="'+inp+'width:90px;"><input id="vaPRate" type="number" min="0" placeholder="₹ per night (whole)" style="'+inp+'width:140px;"><label style="font-size:11px;">Check-in <input id="vaPIn" type="date" style="'+inp+'"></label><label style="font-size:11px;">Check-out <input id="vaPOut" type="date" style="'+inp+'"></label><input id="vaPNights" type="number" min="1" placeholder="Nights (if no dates)" style="'+inp+'width:120px;"><button class="ep-add-btn" onclick="vaAddProp()">+ Add property</button></div>';
   h+='<div style="font-weight:700;margin:12px 0 6px;">Allot rooms to guests</div>';
   h+='<datalist id="vaGList">'+gs.map(function(g){return '<option value="'+vaE(g.name)+'">';}).join('')+'</datalist>';
   h+='<div><input id="vaAGuest" list="vaGList" placeholder="Guest (from guest list)" style="'+inp+'width:190px;"><select id="vaAType" style="'+inp+'">'+blocks.map(function(b){return '<option>'+vaE(b.type)+'</option>';}).join('')+'</select><input id="vaARoom" placeholder="Room no." style="'+inp+'width:90px;"><input id="vaAPax" type="number" min="1" placeholder="People" style="'+inp+'width:80px;"><input id="vaAIn" type="date" title="Check-in" style="'+inp+'"><input id="vaAOut" type="date" title="Check-out" style="'+inp+'"><button class="ep-add-btn" onclick="vaAddAllot()">+ Allot</button></div>';
@@ -9307,6 +9314,10 @@ async function vaPersistAll(){await saveData();try{await storageSet('wedding-gue
 window.vaAddBlock=async function(){var v=vaV();var t=document.getElementById('vaBType').value.trim(),c=Number(document.getElementById('vaBCount').value)||0;
   if(!t||c<1){showToast('Enter room type and number of rooms');return;}
   v.rooms=v.rooms||{blocks:[],allot:[]};v.rooms.blocks.push({id:'rb'+Date.now(),type:t,count:c,rate:Number(document.getElementById('vaBRate').value)||0,nights:Number(document.getElementById('vaBNights').value)||1});await vaPersistAll();};
+window.vaAddProp=async function(){var v=vaV();var n=document.getElementById('vaPName').value.trim();if(!n){showToast('Enter the property name');return;}
+  v.rooms=v.rooms||{blocks:[],allot:[]};if(v.rooms.blocks.some(function(b){return b.type===n;})){showToast('A room type with this name already exists');return;}
+  v.rooms.blocks.push({id:'rb'+Date.now(),type:n,whole:true,count:1,bedrooms:Number(document.getElementById('vaPBeds').value)||0,cap:Number(document.getElementById('vaPCap').value)||0,rate:Number(document.getElementById('vaPRate').value)||0,from:document.getElementById('vaPIn').value,to:document.getElementById('vaPOut').value,nights:Number(document.getElementById('vaPNights').value)||1});await vaPersistAll();};
+window.vaPropDate=async function(id,k,val){var v=vaV();var b=((v.rooms||{}).blocks||[]).find(function(x){return x.id===id;});if(!b)return;b[k]=val;await vaPersistAll();};
 window.vaDelBlock=async function(id){var v=vaV();var b=v.rooms.blocks.find(function(x){return x.id===id;});if(!b||!window.confirm('Remove this room block? Its allotments are removed too.'))return;
   v.rooms.allot.filter(function(a){return a.roomType===b.type;}).forEach(function(a){vaSyncGuest(a.guestId,{hotelName:'',roomNum:''});});
   v.rooms.allot=v.rooms.allot.filter(function(a){return a.roomType!==b.type;});v.rooms.blocks=v.rooms.blocks.filter(function(x){return x.id!==id;});await vaPersistAll();};
@@ -9315,10 +9326,11 @@ window.vaAddAllot=async function(){var v=vaV(),R=v.rooms=v.rooms||{blocks:[],all
   if(!g){showToast('Pick the guest from the guest list');return;}
   var type=document.getElementById('vaAType').value;if(!type){showToast('Add room blocks first');return;}
   var b=R.blocks.find(function(x){return x.type===type;});var used=R.allot.filter(function(a){return a.roomType===type;}).length;
-  if(b&&used>=b.count){showToast('All '+b.count+' '+type+' rooms are already allotted');return;}
+  if(b&&!b.whole&&used>=b.count){showToast('All '+b.count+' '+type+' rooms are already allotted');return;}
   var roomNo=document.getElementById('vaARoom').value.trim();
   R.allot.push({id:'ra'+Date.now(),guestId:g.id,guestName:g.name,roomType:type,roomNo:roomNo,pax:Number(document.getElementById('vaAPax').value)||1,checkin:document.getElementById('vaAIn').value,checkout:document.getElementById('vaAOut').value});
-  vaSyncGuest(g.id,{hotelName:v.name,roomNum:roomNo});await vaPersistAll();};
+  if(b&&b.whole&&b.cap){var pp=R.allot.filter(function(a){return a.roomType===type;}).reduce(function(x,a){return x+(Number(a.pax)||0);},0);if(pp>b.cap)showToast('⚠ '+type+' now has '+pp+' guests, capacity is '+b.cap);}
+  vaSyncGuest(g.id,{hotelName:(b&&b.whole)?(type+' ('+v.name+')'):v.name,roomNum:roomNo});await vaPersistAll();};
 window.vaDelAllot=async function(id){var v=vaV();var a=v.rooms.allot.find(function(x){return x.id===id;});if(a)vaSyncGuest(a.guestId,{hotelName:'',roomNum:''});v.rooms.allot=v.rooms.allot.filter(function(x){return x.id!==id;});await vaPersistAll();};
 window.vaAddCar=async function(){var v=vaV();var type=document.getElementById('vaCType').value;
   v.cars=v.cars||[];v.cars.push({id:'rc'+Date.now(),type:type,model:(document.getElementById('vaCModel')||{value:''}).value.trim(),cap:VA_CAR_TYPES[type]||0,vehicleNo:document.getElementById('vaCNo').value.trim(),driver:document.getElementById('vaCDrv').value.trim(),phone:document.getElementById('vaCPh').value.trim(),rate:Number(document.getElementById('vaCRate').value)||0,from:document.getElementById('vaCFrom').value,to:document.getElementById('vaCTo').value,days:Number(document.getElementById('vaCDays').value)||1,pax:[]});await vaPersistAll();};
@@ -9443,6 +9455,8 @@ async function saveSyncMeta(){
 const SHEET_NAME = 'Vivaah Ledger Data';
 const SHEET_DATA_RANGE = 'Data!A1';   // main data (vendors, guests, functions, reminders, branding text)
 const SHEET_LOGO_RANGE = 'Data!B1';   // logos only (compressed base64, separate cell to stay under 50k char limit)
+const SHEET_VROOMS_RANGE = 'Data!E1'; // vendor hotel rooms (own cell: keeps main cell under 50k chars)
+const SHEET_VCARS_RANGE  = 'Data!F1'; // vendor car rentals (own cell)
 const SHEET_EP_RANGE   = 'Data!D1';   // event planner data (catering, decor, puja, gifts, carnival, clothes)
 
 function setSyncStatus(state, text){
@@ -9756,8 +9770,12 @@ async function onSignedIn(){
       const cloudLogos = cloudData._logos || {};
       const localLogoById = {};
       vendors.forEach(v=>{ if(v.logo) localLogoById[v.id]=v.logo; });
+      const _vxr=(cloudData._vx&&cloudData._vx.rooms)||{}, _vxc=(cloudData._vx&&cloudData._vx.cars)||{};
+      const _localById={}; vendors.forEach(v=>{ _localById[v.id]=v; });
       vendors = (cloudData.vendors||vendors).map(v=>({
         ...v,
+        rooms: _vxr[v.id] || v.rooms || (_localById[v.id]&&_localById[v.id].rooms) || undefined,
+        cars:  _vxc[v.id] || v.cars  || (_localById[v.id]&&_localById[v.id].cars)  || undefined,
         logo: (cloudLogos.vendorLogos&&cloudLogos.vendorLogos[v.id])
               ? cloudLogos.vendorLogos[v.id]
               : (localLogoById[v.id]||'')
@@ -9968,14 +9986,19 @@ async function onSignedIn(){
 
 async function pullFromSheet(){
   try{
-    const res = await sheetsApi(`/${sheetId}/values:batchGet?ranges=${encodeURIComponent(SHEET_DATA_RANGE)}&ranges=${encodeURIComponent(SHEET_LOGO_RANGE)}&ranges=${encodeURIComponent('Data!C1')}&ranges=${encodeURIComponent(SHEET_EP_RANGE)}&ranges=${encodeURIComponent('Data!C2')}`);
+    const res = await sheetsApi(`/${sheetId}/values:batchGet?ranges=${encodeURIComponent(SHEET_DATA_RANGE)}&ranges=${encodeURIComponent(SHEET_LOGO_RANGE)}&ranges=${encodeURIComponent('Data!C1')}&ranges=${encodeURIComponent(SHEET_EP_RANGE)}&ranges=${encodeURIComponent('Data!C2')}&ranges=${encodeURIComponent(SHEET_VROOMS_RANGE)}&ranges=${encodeURIComponent(SHEET_VCARS_RANGE)}`);
     const vr = res.valueRanges || [];
     const mainRaw  = vr[0]&&vr[0].values&&vr[0].values[0]&&vr[0].values[0][0];
     const logoRaw  = vr[1]&&vr[1].values&&vr[1].values[0]&&vr[1].values[0][0];
     const guestRaw = vr[2]&&vr[2].values&&vr[2].values[0]&&vr[2].values[0][0];
     const epRaw    = vr[3]&&vr[3].values&&vr[3].values[0]&&vr[3].values[0][0];
     const guestRaw2= vr[4]&&vr[4].values&&vr[4].values[0]&&vr[4].values[0][0];
+    const vRoomsRaw= vr[5]&&vr[5].values&&vr[5].values[0]&&vr[5].values[0][0];
+    const vCarsRaw = vr[6]&&vr[6].values&&vr[6].values[0]&&vr[6].values[0][0];
     if(!mainRaw) return null;
+    let _vx={rooms:{},cars:{}};
+    try{ if(vRoomsRaw) _vx.rooms=JSON.parse(vRoomsRaw)||{}; }catch(e){}
+    try{ if(vCarsRaw)  _vx.cars=JSON.parse(vCarsRaw)||{}; }catch(e){}
     const mainData = JSON.parse(mainRaw);
     let logoData = null;
     if(logoRaw){ try{ logoData = JSON.parse(logoRaw); }catch(e){} }
@@ -9999,7 +10022,7 @@ async function pullFromSheet(){
     // Restore EP data from cloud
     let cloudEP = null;
     if(epRaw){ try{ cloudEP = JSON.parse(epRaw); }catch(e){} }
-    return {...mainData, guests: cloudGuests, _logos: logoData, _ep: cloudEP};
+    return {...mainData, guests: cloudGuests, _logos: logoData, _ep: cloudEP, _vx: _vx};
   }catch(e){
     console.error('pull failed', e);
     return null;
@@ -10008,7 +10031,11 @@ async function pullFromSheet(){
 
 async function pushToSheet(){
   if(!googleAccessToken || !sheetId) return;
-  const vendorsForSync = vendors.map(({logo,...rest})=>rest);
+  const vendorsForSync = vendors.map(({logo,rooms,cars,...rest})=>rest);
+  const _vRooms={}, _vCars={};
+  vendors.forEach(v=>{ if(v.rooms&&((v.rooms.blocks||[]).length||(v.rooms.allot||[]).length)) _vRooms[v.id]=v.rooms; if(v.cars&&v.cars.length) _vCars[v.id]=v.cars; });
+  const vRoomsPayload = JSON.stringify(_vRooms), vCarsPayload = JSON.stringify(_vCars);
+  if(vRoomsPayload.length>49000||vCarsPayload.length>49000||JSON.stringify({vendors:vendorsForSync,notes:notes}).length>49000){ try{ showToast('⚠ Hotel/car/vendor data is too large to sync fully — please tell support'); }catch(e){} }
   const brandingForSync = {...branding, logo:''};
   const timelineForSync = Object.fromEntries(
     Object.entries(eventTimeline).map(([ev,t])=>{
@@ -10066,6 +10093,8 @@ async function pushToSheet(){
         data:[
           {range:SHEET_DATA_RANGE, values:[[mainPayload]]},
           {range:SHEET_LOGO_RANGE, values:[[logosPayload]]},
+          {range:SHEET_VROOMS_RANGE, values:[[vRoomsPayload]]},
+          {range:SHEET_VCARS_RANGE,  values:[[vCarsPayload]]},
           ...guestData,
           {range:SHEET_EP_RANGE,   values:[[epPayload]]}
         ]
@@ -10093,6 +10122,8 @@ async function pushToSheet(){
             data:[
               {range:SHEET_DATA_RANGE, values:[[mainPayload]]},
               {range:SHEET_LOGO_RANGE, values:[[logosPayload]]},
+              {range:SHEET_VROOMS_RANGE, values:[[vRoomsPayload]]},
+              {range:SHEET_VCARS_RANGE,  values:[[vCarsPayload]]},
               {range:'Data!C1',        values:[[part1]]},
               {range:'Data!C2',        values:[[part2]]},
               {range:SHEET_EP_RANGE,   values:[[epPayload]]}
