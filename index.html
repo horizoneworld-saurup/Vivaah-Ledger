@@ -1674,10 +1674,10 @@ async function saasDoLogin() {
   if (!email || !pwd) { errEl.textContent = 'Email and password required'; return; }
   btn.textContent = 'Signing in…'; btn.disabled = true;
   try {
-    const res  = await fetch(SAAS_WORKER + '/login', {
-      method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({email, password: pwd})
-    });
+    const _lgo = function(){ const ac = new AbortController(); const t = setTimeout(function(){ ac.abort(); }, 7000);
+      return fetch(SAAS_WORKER + '/login', { method: 'POST', headers: {'Content-Type':'application/json'}, signal: ac.signal,
+        body: JSON.stringify({email, password: pwd}) }).finally(function(){ clearTimeout(t); }); };
+    let res; try { res = await _lgo(); } catch(e1) { res = await _lgo(); }
     const data = await res.json();
     if (!data.ok) {
       errEl.textContent = data.error || 'Login failed';
@@ -8904,10 +8904,12 @@ async function initAuth(){
     if(_verAt && (Date.now()-_verAt) < 24*3600*1000){ showLockStep('pin'); return; }
     // Regular users — verify still approved with worker then show PIN
     try{
+      var _csAc = new AbortController(); var _csT = setTimeout(function(){ _csAc.abort(); }, 4000);
       var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/check-status',{
-        method:'POST', headers:{'Content-Type':'application/json'},
+        method:'POST', headers:{'Content-Type':'application/json'}, signal:_csAc.signal,
         body: JSON.stringify({email: approvedEmail})
       });
+      clearTimeout(_csT);
       var data = await resp.json();
       if(data.status === 'approved'){
         try{ localStorage.setItem('vl-approved-verified-at', String(Date.now())); }catch(e){}
@@ -20019,6 +20021,77 @@ function mobRsvpSubTab(tab) {
   }
 }
 
+/* ===== Reconciliation: what guests ASKED (RSVP) vs what is BOOKED (vendor Rooms & Cars) ===== */
+function vlReconcile(){
+  var esc = function(x){ return (typeof escHtml==='function') ? escHtml(String(x==null?'':x)) : String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); };
+  var gl = (guests||[]);
+  var byId = {}; gl.forEach(function(g){ byId[g.id]=g; });
+  var byName = {}; gl.forEach(function(g){ if(g.name) byName[String(g.name).trim().toLowerCase()] = g; });
+  var resolve = function(id,name){ if(id && byId[id]) return byId[id]; var k=String(name||'').trim().toLowerCase(); return k && byName[k] ? byName[k] : null; };
+  var hotel = {}, car = {}, loose = []; // booked
+  (vendors||[]).forEach(function(v){
+    var r = v.rooms || {};
+    (r.allot||[]).forEach(function(a){
+      var g = resolve(a.guestId, a.guestName);
+      var info = {vendor:v.name, roomNo:a.roomNo, roomType:a.roomType, pax:a.pax, from:a.checkin, to:a.checkout, name:a.guestName};
+      if(g){ (hotel[g.id]=hotel[g.id]||[]).push(info); } else loose.push({kind:'Hotel', name:a.guestName||'(no name)', vendor:v.name, detail:(a.roomType||'')+(a.roomNo?' #'+a.roomNo:'')});
+    });
+    (v.cars||[]).forEach(function(c){
+      (c.pax||[]).forEach(function(p){
+        var g = resolve(p.guestId, p.name);
+        var info = {vendor:v.name, driver:c.driver, vehicleNo:c.vehicleNo, seats:p.n, from:c.from, to:c.to, name:p.name};
+        if(g){ (car[g.id]=car[g.id]||[]).push(info); } else loose.push({kind:'Car', name:p.name||'(no name)', vendor:v.name, detail:(c.vehicleNo||c.type||'')+(c.driver?' · '+c.driver:'')});
+      });
+    });
+  });
+  var askH = function(g){ var fr=g.funcRsvp||{}; return !!(fr.needHotel || (fr.stay&&fr.stay.type==='host')); };
+  var askC = function(g){ var fr=g.funcRsvp||{}; return !!(fr.needPickup || (fr.pickup&&fr.pickup.type==='host') || (fr.drop&&fr.drop.type==='host')); };
+  var hasRsvp = function(g){ return !!(g.funcRsvp && g.funcRsvp.functions); };
+  var done=[], missing=[], extra=[], noNeed=0;
+  gl.forEach(function(g){
+    var bh = hotel[g.id]||[], bc = car[g.id]||[];
+    if(hasRsvp(g)){
+      var ah=askH(g), ac=askC(g);
+      if(!ah && !ac){ if(!bh.length && !bc.length){ noNeed++; return; } }
+      var lack=[]; if(ah && !bh.length) lack.push('Hotel'); if(ac && !bc.length) lack.push('Car');
+      var surplus=[]; if(!ah && bh.length) surplus.push('hotel booked but RSVP did not ask'); if(!ac && bc.length) surplus.push('car booked but RSVP did not ask');
+      if(lack.length) missing.push({g:g, lack:lack, bh:bh, bc:bc});
+      else if(surplus.length) extra.push({g:g, why:surplus.join('; '), bh:bh, bc:bc});
+      else done.push({g:g, bh:bh, bc:bc});
+    } else if(bh.length || bc.length){
+      extra.push({g:g, why:'No per-function RSVP received', bh:bh, bc:bc});
+    }
+  });
+  loose.forEach(function(l){ extra.push({g:null, loose:l, why:'Booked as typed name, not linked to any guest in your list', bh:[], bc:[]}); });
+  var line = function(x){
+    var nm = x.g ? x.g.name : (x.loose.name);
+    var bits=[];
+    (x.bh||[]).forEach(function(h){ bits.push('🏨 '+esc(h.vendor)+(h.roomNo?' #'+esc(h.roomNo):'')); });
+    (x.bc||[]).forEach(function(c){ bits.push('🚗 '+esc(c.vendor)+(c.vehicleNo?' '+esc(c.vehicleNo):'')); });
+    if(x.loose) bits.push((x.loose.kind==='Hotel'?'🏨 ':'🚗 ')+esc(x.loose.vendor)+(x.loose.detail?' · '+esc(x.loose.detail):''));
+    var lack = x.lack ? '<span style="color:#c0392b;font-weight:700;"> needs: '+x.lack.join(' + ')+'</span>' : '';
+    var why = (!x.lack && x.why) ? '<span style="color:#b26a00;"> — '+esc(x.why)+'</span>' : '';
+    return '<div style="padding:6px 0;border-bottom:1px solid #eee;font-size:12px;"><b>'+esc(nm)+'</b>'+lack+why+(bits.length?'<div style="color:#555;margin-top:2px;">'+bits.join(' &nbsp; ')+'</div>':'')+'</div>';
+  };
+  var box = function(title,color,bg,list,open){
+    return '<details'+(open?' open':'')+' style="background:'+bg+';border:1.5px solid '+color+';border-radius:10px;padding:8px 12px;margin-bottom:8px;"><summary style="cursor:pointer;font-weight:800;color:'+color+';font-size:13px;">'+title+' ('+list.length+')</summary><div style="margin-top:6px;">'+(list.length?list.map(line).join(''):'<div style="color:#888;font-size:12px;padding:6px 0;">None</div>')+'</div></details>';
+  };
+  var html = '<div style="margin:8px 0 12px;">'
+    + '<div style="font-size:13px;font-weight:800;margin-bottom:6px;">🔎 Reconciliation — asked (RSVP) vs booked (vendors)</div>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">'
+      + '<div style="flex:1;min-width:90px;background:#E8F5E9;border-radius:10px;padding:8px;text-align:center;"><div style="font-size:20px;font-weight:800;color:#1a7a1a;">'+done.length+'</div><div style="font-size:10px;color:#1a7a1a;">Asked &amp; booked</div></div>'
+      + '<div style="flex:1;min-width:90px;background:#FDECEA;border-radius:10px;padding:8px;text-align:center;"><div style="font-size:20px;font-weight:800;color:#c0392b;">'+missing.length+'</div><div style="font-size:10px;color:#c0392b;">Asked, not booked</div></div>'
+      + '<div style="flex:1;min-width:90px;background:#FFF3E0;border-radius:10px;padding:8px;text-align:center;"><div style="font-size:20px;font-weight:800;color:#b26a00;">'+extra.length+'</div><div style="font-size:10px;color:#b26a00;">Booked, no RSVP</div></div>'
+    + '</div>'
+    + box('❌ Asked, not booked — still to book','#c0392b','#FFF8F7',missing,missing.length>0)
+    + box('⚠️ Booked, no RSVP — get RSVP or remove','#b26a00','#FFFBF2',extra,false)
+    + box('✅ Asked and booked','#1a7a1a','#F6FBF6',done,false)
+    + (noNeed?'<div style="font-size:11px;color:#777;">'+noNeed+' RSVP guest(s) need neither hotel nor car.</div>':'')
+    + '</div>';
+  return html;
+}
+window.vlReconcile = vlReconcile;
+
 function mobRenderHotelCar() {
   // If the dedicated Transport tab is active/visible, render there instead
   var transportTab = document.getElementById('mobTransportContent');
@@ -20046,8 +20119,12 @@ function mobRenderHotelCar() {
   }
   function gNeedHotel(g){ var la=g.logisticsAssign||{}; var fr=g.funcRsvp||{}; return !!(g.needsHotel || la.hotelName || fr.needHotel || (fr.stay&&fr.stay.type==='host')); }
   function gNeedPickup(g){ var la=g.logisticsAssign||{}; var fr=g.funcRsvp||{}; return !!(g.needsPickup || la.carDriver || la.taxiNum || la.pickupTime || fr.needPickup || (fr.pickup&&fr.pickup.type==='host')); }
-  var guestsNeedHotel = (guests||[]).filter(function(g){ return gNeedHotel(g); });
-  var guestsNeedPickup = (guests||[]).filter(function(g){ return gNeedPickup(g); });
+  // Count only guests who submitted the per-function RSVP (same group as the list below);
+  // guests placed only through vendor windows are reported separately so numbers are not inflated.
+  var _hasRsvp = function(g){ return !!(g.funcRsvp && g.funcRsvp.functions); };
+  var guestsNeedHotel = (guests||[]).filter(function(g){ return _hasRsvp(g) && gNeedHotel(g); });
+  var guestsNeedPickup = (guests||[]).filter(function(g){ return _hasRsvp(g) && gNeedPickup(g); });
+  var _extraAllot = (guests||[]).filter(function(g){ return !_hasRsvp(g) && (gNeedHotel(g) || gNeedPickup(g)); }).length;
   var html = '';
 
   // ── Summary stat cards ──
@@ -20098,11 +20175,13 @@ function mobRenderHotelCar() {
         +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">'
         +'<div style="background:rgba(255,255,255,0.15);border-radius:9px;padding:8px;text-align:center;"><div style="font-size:20px;font-weight:800;">'+guestsNeedPickup.length+'</div><div style="font-size:9px;opacity:0.75;margin-top:1px;">families</div></div>'
         +'<div style="background:rgba(255,255,255,0.15);border-radius:9px;padding:8px;text-align:center;"><div style="font-size:20px;font-weight:800;">'+totalPickupPax+'</div><div style="font-size:9px;opacity:0.75;margin-top:1px;">total pax</div></div>'
-        +'<div style="background:rgba(255,255,255,0.15);border-radius:9px;padding:8px;text-align:center;grid-column:1/-1;"><div style="font-size:16px;font-weight:800;">'+carLabel+'</div><div style="font-size:9px;opacity:0.75;margin-top:1px;">cars needed</div></div>'
+        +'<div style="background:rgba(255,255,255,0.15);border-radius:9px;padding:8px;text-align:center;grid-column:1/-1;"><div style="font-size:16px;font-weight:800;">'+carLabel+'</div><div style="font-size:9px;opacity:0.75;margin-top:1px;">cars needed (estimate)</div></div>'
         +'</div></div>';
     }
     html += '</div>';
+    if(_extraAllot>0) html += '<div style="font-size:11px;color:#795548;background:#FFF8E1;border-radius:8px;padding:7px 10px;margin:4px 0 6px;">ℹ️ '+_extraAllot+' more guest(s) are placed in vendor Rooms &amp; Cars but have not sent the per-function RSVP, so they are not counted above. See 📊 All stays in the vendor window.</div>';
   }
+  try{ html += vlReconcile(); }catch(_re){ console.warn('reconcile',_re); }
 
   // ── Filter tabs — RSVP guests only ──
   var filterState = window._transFilterState || 'rsvp';
