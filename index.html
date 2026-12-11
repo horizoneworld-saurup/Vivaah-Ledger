@@ -7271,6 +7271,14 @@ document.addEventListener('DOMContentLoaded', function() {
     if (!viewerPin || viewerPin.length !== 4) { showToast('Viewer PIN must be 4 digits'); return; }
 
     btn.textContent = 'Setting up...'; btn.disabled = true;
+    // every setup call gets a 12 s limit and one automatic retry, so the button can never hang
+    var _post = function(url, bodyObj){
+      var once = function(){
+        var ac = new AbortController(); var t = setTimeout(function(){ ac.abort(); }, 12000);
+        return fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(bodyObj), signal: ac.signal}).finally(function(){ clearTimeout(t); });
+      };
+      return once().catch(function(){ return once(); });
+    };
     try {
       // Save branding
       // Convert Google Drive link to direct URL
@@ -7282,13 +7290,9 @@ document.addEventListener('DOMContentLoaded', function() {
         musicDirect = driveId ? 'https://drive.google.com/uc?export=download&id=' + driveId[1] : musicUrl;
       }
       var rangoli = (document.getElementById('setupRangoli')||{value:'mandala'}).value || 'mandala';
-      await fetch('https://vivaah-auth.rms-d21.workers.dev/save-branding', {method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({email, brideName:bride, groomName:groom, weddingDate:date, venue, musicUrl:musicDirect, rangoli:rangoli, familyName:familySurname ? familySurname+' Family' : '', title:displayName, tagline:tagline})});
+      await _post('https://vivaah-auth.rms-d21.workers.dev/save-branding', {email, brideName:bride, groomName:groom, weddingDate:date, venue, musicUrl:musicDirect, rangoli:rangoli, familyName:familySurname ? familySurname+' Family' : '', title:displayName, tagline:tagline});
       // Save PINs
-      var pr = await fetch('https://vivaah-auth.rms-d21.workers.dev/setup-pins', {method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({email, adminPin, editorPin, viewerPin, emPin})});
+      var pr = await _post('https://vivaah-auth.rms-d21.workers.dev/setup-pins', {email, adminPin, editorPin, viewerPin, emPin});
       var pd = await pr.json();
       if (pd.success) {
         if(emPin && emPin.length===4) await savePin('eventmanager', emPin);
