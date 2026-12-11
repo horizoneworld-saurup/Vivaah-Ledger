@@ -1669,6 +1669,7 @@ function vlOwnerQ(){ var o = vlOwner(); return o ? 'owner=' + encodeURIComponent
 try { window.__vlTag = localStorage.getItem('vl-tag') || ''; } catch(e) { window.__vlTag = ''; }
 // runs after every SaaS sign-in: keeps customers' data apart on a shared browser
 async function vlOnAccount(){
+  if(window.__vlOnAcctBusy) return; window.__vlOnAcctBusy = true;
   var em = ''; try { em = String(sessionStorage.getItem(SAAS_EMAIL_KEY) || '').trim().toLowerCase(); } catch(e) {}
   if (!em) return;
   var prev = null; try { prev = localStorage.getItem('vl-active-owner'); } catch(e) {}
@@ -3398,7 +3399,9 @@ async function getStoredHash(role){
     const stored = await storageGet('pin-hash-'+role);
     if(stored) return stored;
   }catch(e){}
-  // Fall back to default
+  // Fall back to the built-in default PIN only for the platform owner accounts.
+  // Customers never get a default PIN: without their own PIN they cannot unlock.
+  if(!vlIsOwnerEmail(vlOwner())) return 'no-pin-set-for-this-account';
   return await sha256(DEFAULT_PINS[role]);
 }
 
@@ -3441,7 +3444,7 @@ async function tryUnlock(){
     const storedOwnerHash = await storageGet('pin-hash-owner').catch(()=>null);
     let ok = false;
     if(storedOwnerHash){ ok = (await sha256(lockPinEntry)) === storedOwnerHash; }
-    else { ok = lockPinEntry === OWNER_PIN; }
+    else { ok = vlIsOwnerEmail(vlOwner()) && lockPinEntry === OWNER_PIN; }
     if(ok){
       setRole('owner');
       const remember = document.getElementById('lockRemember').checked;
@@ -6969,7 +6972,7 @@ async function checkAndShowSetup(email) {
     // Check if setup is done
     var r = await fetch('https://vivaah-auth.rms-d21.workers.dev/check-setup?email=' + encodeURIComponent(email));
     var d = await r.json();
-    if (!d.setupDone) {
+    if (!(d.setup || d.setupDone)) {
       // Check if approved
       var r2 = await fetch('https://vivaah-auth.rms-d21.workers.dev/check-status?email=' + encodeURIComponent(email));
       var d2 = await r2.json();
@@ -8732,7 +8735,7 @@ async function egRequestAccess(){
         try {
           var _r = await fetch('https://vivaah-auth.rms-d21.workers.dev/check-setup?email=' + encodeURIComponent(em));
           var _d = await _r.json();
-          if (!_d.setupDone) {
+          if (!(_d.setup || _d.setupDone)) {
             document.getElementById('lockOverlay').classList.add('hidden');
             document.getElementById('setupOverlay').classList.remove('hidden');
             return;
@@ -8804,7 +8807,7 @@ async function egCheckStatus(){
         try {
           var _r = await fetch('https://vivaah-auth.rms-d21.workers.dev/check-setup?email=' + encodeURIComponent(_em2));
           var _d = await _r.json();
-          if (!_d.setupDone) {
+          if (!(_d.setup || _d.setupDone)) {
             document.getElementById('lockOverlay').classList.add('hidden');
             document.getElementById('setupOverlay').classList.remove('hidden');
             return;
@@ -8936,6 +8939,22 @@ async function initAuth(){
       showLockStep('pin');
       return;
     }
+    // Customers (not owners) must have finished first-time setup (names + their own PINs)
+    try{
+      var _sdKey = 'vl-setup-done-' + approvedEmail;
+      if(localStorage.getItem(_sdKey) !== '1'){
+        var _sAc = new AbortController(); var _sT = setTimeout(function(){ _sAc.abort(); }, 4000);
+        var _sr = await fetch('https://vivaah-auth.rms-d21.workers.dev/check-setup?email=' + encodeURIComponent(approvedEmail), {signal:_sAc.signal});
+        clearTimeout(_sT);
+        var _sd = await _sr.json();
+        if(_sd && _sd.setup === false){
+          var _lk = document.getElementById('lockOverlay'); if(_lk) _lk.classList.add('hidden');
+          document.getElementById('setupOverlay').classList.remove('hidden');
+          return;
+        }
+        if(_sd && _sd.setup === true){ try{ localStorage.setItem(_sdKey,'1'); }catch(e){} }
+      }
+    }catch(e){ /* offline: carry on to PIN */ }
     // KV saver: approved on this device and re-verified within the last 24h - go straight to PIN
     var _verAt = 0; try{ _verAt = Number(localStorage.getItem('vl-approved-verified-at'))||0; }catch(e){}
     if(_verAt && (Date.now()-_verAt) < 24*3600*1000){ showLockStep('pin'); return; }
