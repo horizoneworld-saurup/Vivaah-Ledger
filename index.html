@@ -1791,7 +1791,17 @@ async function saasDoSignup() {
 function saasEnterApp() {
   document.getElementById('saasAuthOverlay').style.display = 'none';
   document.getElementById('saasExpiredOverlay').style.display = 'none';
-  try { Promise.resolve(vlOnAccount()).then(function(){ return vlSetupGate(); }); } catch(e) {}
+  try {
+    Promise.resolve(vlOnAccount()).then(async function(){
+      if (await vlSetupGate()) return;
+      // a customer who just signed in is not asked for their email a second time
+      var em = vlOwner();
+      if (em && !vlIsOwnerEmail(em) && !localStorage.getItem('vivaah-approved-email') && typeof initAuth === 'function') {
+        localStorage.setItem('vivaah-approved-email', em);
+        try { await initAuth(); } catch(e) {}
+      }
+    });
+  } catch(e) {}
 }
 
 function saasDoLogout() {
