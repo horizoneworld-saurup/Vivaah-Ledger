@@ -3408,6 +3408,24 @@ async function sha256(text){
   return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 
+var __vlPinPull = null, __vlPinPullAt = 0;
+function vlPullPins(){
+  // one request at most every 30 s, however many PIN attempts are made
+  if(__vlPinPull && (Date.now() - __vlPinPullAt) < 30000) return __vlPinPull;
+  __vlPinPullAt = Date.now();
+  __vlPinPull = (async function(){
+    var em = vlOwner(); if(!em) return;
+    var ac = new AbortController(); var t = setTimeout(function(){ ac.abort(); }, 5000);
+    var r = await fetch('https://vivaah-auth.rms-d21.workers.dev/get-pins?email=' + encodeURIComponent(em), {signal:ac.signal});
+    clearTimeout(t);
+    var d = await r.json();
+    if(d && d.pinHashes){
+      await Promise.all(Object.keys(d.pinHashes).map(function(role){ return storageSet('pin-hash-'+role, d.pinHashes[role]); }));
+      try{ localStorage.setItem('vl-pins-fetched-at', String(Date.now())); }catch(e){}
+    }
+  })().catch(function(){});
+  return __vlPinPull;
+}
 async function getStoredHash(role){
   try{
     // Check email-specific PIN first (per-user PIN)
@@ -3422,7 +3440,15 @@ async function getStoredHash(role){
   }catch(e){}
   // Fall back to the built-in default PIN only for the platform owner accounts.
   // Customers never get a default PIN: without their own PIN they cannot unlock.
-  if(!vlIsOwnerEmail(vlOwner())) return 'no-pin-set-for-this-account';
+  if(!vlIsOwnerEmail(vlOwner())){
+    // a customer's PINs live on the server (set during first-time setup): pull them once, then use them
+    try{
+      await vlPullPins();
+      const _st = await storageGet('pin-hash-'+role);
+      if(_st) return _st;
+    }catch(e){}
+    return 'no-pin-set-for-this-account';
+  }
   return await sha256(DEFAULT_PINS[role]);
 }
 
@@ -7266,6 +7292,7 @@ document.addEventListener('DOMContentLoaded', function() {
       var pd = await pr.json();
       if (pd.success) {
         if(emPin && emPin.length===4) await savePin('eventmanager', emPin);
+        try{ await savePin('admin', adminPin); await savePin('editor', editorPin); await savePin('viewer', viewerPin); }catch(e){}
         document.getElementById('setupOverlay').classList.add('hidden');
         loadCoupleBranding(email);
         // Save wedding date to timeline
