@@ -9870,7 +9870,7 @@ async function sheetsApi(path, options={}){
 
 async function findOrCreateSheet(){
   // Search Drive for an existing file with our sheet name, owned by this user
-  const q = encodeURIComponent(`name='${SHEET_NAME}' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false`);
+  const q = encodeURIComponent(`name='${SHEET_NAME}' and mimeType='application/vnd.google-apps.spreadsheet' and 'me' in owners and trashed=false`);
   const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
     headers:{'Authorization': `Bearer ${googleAccessToken}`}
   });
