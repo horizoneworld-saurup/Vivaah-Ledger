@@ -1667,6 +1667,27 @@ function vlOwner(){
 }
 function vlOwnerQ(){ var o = vlOwner(); return o ? 'owner=' + encodeURIComponent(o) : 'owner='; }
 try { window.__vlTag = localStorage.getItem('vl-tag') || ''; } catch(e) { window.__vlTag = ''; }
+// A customer who has not finished first-time setup (names + own PINs) is always sent to the setup screen,
+// whichever route the app took to the PIN screen. Platform owners are never sent here.
+async function vlSetupGate(){
+  try{
+    var em = vlOwner();
+    if(!em || vlIsOwnerEmail(em)) return false;
+    var key = 'vl-setup-done-' + em;
+    if(localStorage.getItem(key) === '1') return false;
+    var ac = new AbortController(); var t = setTimeout(function(){ ac.abort(); }, 4000);
+    var r = await fetch('https://vivaah-auth.rms-d21.workers.dev/check-setup?email=' + encodeURIComponent(em), {signal:ac.signal});
+    clearTimeout(t);
+    var d = await r.json();
+    if(d && d.setup === true){ try{ localStorage.setItem(key,'1'); }catch(e){} return false; }
+    if(d && d.setup === false){
+      var lk = document.getElementById('lockOverlay'); if(lk) lk.classList.add('hidden');
+      var so = document.getElementById('setupOverlay'); if(so) so.classList.remove('hidden');
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
 // runs after every SaaS sign-in: keeps customers' data apart on a shared browser
 async function vlOnAccount(){
   if(window.__vlOnAcctBusy) return; window.__vlOnAcctBusy = true;
@@ -1770,7 +1791,7 @@ async function saasDoSignup() {
 function saasEnterApp() {
   document.getElementById('saasAuthOverlay').style.display = 'none';
   document.getElementById('saasExpiredOverlay').style.display = 'none';
-  try { vlOnAccount(); } catch(e) {}
+  try { Promise.resolve(vlOnAccount()).then(function(){ return vlSetupGate(); }); } catch(e) {}
 }
 
 function saasDoLogout() {
@@ -8876,6 +8897,9 @@ async function initAuth(){
     document.getElementById('lockOverlay').classList.add('hidden');
     return; // handleFuncRsvpUrlParam() on 'load' event handles everything
   }
+
+  // Step 0b: customers who have not finished setup always go to the setup screen
+  if(await vlSetupGate()) return;
 
   // Step 1: Check session storage (same browser tab/session — PIN already entered this session)
   const sessionRole = sessionStorage.getItem('vivaah-role');
