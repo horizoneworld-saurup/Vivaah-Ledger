@@ -1201,9 +1201,9 @@
   .dispatch-pending{color:var(--rust);font-weight:700;font-size:12px;}
 
   /* ══ SETUP SCREEN ══════════════════════════════════════════════════════ */
-  .setup-overlay{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#1a0a2e 0%,#3E0F1C 40%,#1a0a2e 100%);}
+  .setup-overlay{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:linear-gradient(135deg,#1a0a2e 0%,#3E0F1C 40%,#1a0a2e 100%);}
   .setup-overlay.hidden{display:none!important;}
-  .setup-card{background:rgba(255,255,255,0.05);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.12);border-radius:24px;padding:36px 32px;max-width:500px;width:100%;box-shadow:0 32px 80px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.1);position:relative;overflow:hidden;}
+  .setup-card{margin:auto 0;background:rgba(255,255,255,0.05);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.12);border-radius:24px;padding:36px 32px;max-width:500px;width:100%;box-shadow:0 32px 80px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.1);position:relative;overflow:hidden;}
   .setup-glow1{position:absolute;top:-80px;right:-80px;width:200px;height:200px;background:radial-gradient(circle,rgba(106,27,154,0.3),transparent 70%);border-radius:50%;pointer-events:none;}
   .setup-glow2{position:absolute;bottom:-60px;left:-60px;width:180px;height:180px;background:radial-gradient(circle,rgba(139,42,63,0.3),transparent 70%);border-radius:50%;pointer-events:none;}
   .setup-inner{position:relative;z-index:1;}
@@ -1654,6 +1654,42 @@ window.fetch=function(u,o){try{if(typeof u==='string'&&/workers\.dev/.test(u)&&S
 const SAAS_WORKER = 'https://vivaah-saas.rms-d21.workers.dev';
 const SAAS_TOKEN_KEY = 'vivaah_saas_token';
 const SAAS_EMAIL_KEY = 'vivaah_saas_email';
+/* ── Per-customer isolation helpers ───────────────────────────────────────── */
+var VL_PLATFORM_OWNERS = ['horizoneworld@gmail.com','rmsfincoresolutions@gmail.com','saurabh@horizoneworld.com'];
+function vlIsOwnerEmail(e){ return VL_PLATFORM_OWNERS.indexOf(String(e||'').trim().toLowerCase()) >= 0; }
+// the account whose data this screen shows: an owner Google account if signed in, otherwise the SaaS login
+function vlOwner(){
+  var g = '', s = '';
+  try { g = String((typeof googleUserEmail !== 'undefined' && googleUserEmail) || '').trim().toLowerCase(); } catch(e) {}
+  try { s = String(sessionStorage.getItem(SAAS_EMAIL_KEY) || '').trim().toLowerCase(); } catch(e) {}
+  if (g && vlIsOwnerEmail(g)) return g;
+  return s || g || '';
+}
+function vlOwnerQ(){ var o = vlOwner(); return o ? 'owner=' + encodeURIComponent(o) : 'owner='; }
+try { window.__vlTag = localStorage.getItem('vl-tag') || ''; } catch(e) { window.__vlTag = ''; }
+// runs after every SaaS sign-in: keeps customers' data apart on a shared browser
+async function vlOnAccount(){
+  var em = ''; try { em = String(sessionStorage.getItem(SAAS_EMAIL_KEY) || '').trim().toLowerCase(); } catch(e) {}
+  if (!em) return;
+  var prev = null; try { prev = localStorage.getItem('vl-active-owner'); } catch(e) {}
+  var isOwner = vlIsOwnerEmail(em);
+  if ((prev && prev !== em) || (!prev && !isOwner)) {
+    // a different customer is signing in on this browser: remove the previous account's saved data
+    try { localStorage.clear(); localStorage.setItem('vl-active-owner', em); } catch(e) {}
+    try { sessionStorage.setItem(SAAS_EMAIL_KEY, em); } catch(e) {}
+    window.__vlTag = '';
+    location.reload();
+    return;
+  }
+  try { localStorage.setItem('vl-active-owner', em); } catch(e) {}
+  if (isOwner) { window.__vlTag = ''; try { localStorage.removeItem('vl-tag'); } catch(e) {} return; }
+  try {
+    var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(em));
+    var tag = Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('').slice(0,10);
+    window.__vlTag = tag; localStorage.setItem('vl-tag', tag);
+    fetch('https://vivaah-auth.rms-d21.workers.dev/register-owner', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email: em})}).catch(function(){});
+  } catch(e) {}
+}
 
 function saasShowTab(tab) {
   const isLogin = tab === 'login';
@@ -1733,6 +1769,7 @@ async function saasDoSignup() {
 function saasEnterApp() {
   document.getElementById('saasAuthOverlay').style.display = 'none';
   document.getElementById('saasExpiredOverlay').style.display = 'none';
+  try { vlOnAccount(); } catch(e) {}
 }
 
 function saasDoLogout() {
@@ -1857,7 +1894,7 @@ saasInit();
       <label>🎫 Event Manager PIN (4 digits) — Guest + Kankotri only</label>
       <input type="password" id="newEmPin" maxlength="4" placeholder="••••" inputmode="numeric">
     </div>
-    <div style="background:var(--ivory-deep); border-radius:9px; padding:10px 12px; font-size:11.5px; color:var(--ink-soft); margin-bottom:4px;">
+    <div style="display:none; background:var(--ivory-deep); border-radius:9px; padding:10px 12px; font-size:11.5px; color:var(--ink-soft); margin-bottom:4px;">
       ⚠ Defaults — Owner: 0000 · Admin: 1234 · Editor: 5678 · Viewer: 9999
     </div>
     <div class="modal-actions">
@@ -4834,7 +4871,7 @@ window.addEventListener('load', function() {
   setTimeout(function(){
     // Also sync booking-sent timestamps
     try {
-      fetch(WORKER + '/get-booking-sent')
+      fetch(WORKER + '/get-booking-sent?' + vlOwnerQ())
         .then(function(r){return r.json();})
         .then(function(d){
           if (!d || !d.sent) return;
@@ -4910,7 +4947,7 @@ async function pullFuncRsvpsFromKV(force) {
   _lastFuncRsvpFetch = Date.now();
   var dbg = document.getElementById('funcRsvpDebug');
   try {
-    var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/get-func-rsvps?t=' + Date.now());
+    var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/get-func-rsvps?' + vlOwnerQ() + '&t=' + Date.now());
     if (!resp.ok) {
       if (dbg) { dbg.style.display=''; dbg.textContent='⚠️ Worker returned HTTP '+resp.status+'. Check Worker is deployed.'; }
       return;
@@ -5300,7 +5337,7 @@ function sendBookingConfirmWA(guestId) {
   storageSet('wedding-guests', JSON.stringify(guests));
   if (typeof queueCloudSave==='function') queueCloudSave();
   try {
-    fetch(WORKER + '/save-booking-sent', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ guestId: guestId, sentAt: Date.now() }) }).catch(function(){});
+    fetch(WORKER + '/save-booking-sent', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ guestId: guestId, sentAt: Date.now(), owner: vlOwner() }) }).catch(function(){});
   } catch(e) {}
 
   if (typeof renderLogisticsStatusBoard === 'function') renderLogisticsStatusBoard();
@@ -5753,7 +5790,7 @@ function syncTravelDetails(retryIfNoGuests, forceRefresh) {
         try{ if(typeof renderDesktopTransportSection==='function') renderDesktopTransportSection(); }catch(e){}
         try{ if(typeof renderLogisticsStatusBoard==='function') renderLogisticsStatusBoard(); }catch(e){}
         try{ if(typeof mobRenderTransportTab==='function') mobRenderTransportTab(); }catch(e){} } };
-    fetch(_workerUrl + '/get-travel-rsvps', {signal:_tAc.signal})
+    fetch(_workerUrl + '/get-travel-rsvps?' + vlOwnerQ(), {signal:_tAc.signal})
       .then(function(r){return r.json();})
       .then(function(d){
         if (!d.rsvps || !d.rsvps.length) { _tDone('No travel details on the server yet'); return; }
@@ -7174,7 +7211,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var editorPin = document.getElementById('setupEditorPin').value.trim();
     var viewerPin = document.getElementById('setupViewerPin').value.trim();
     var emPin = (document.getElementById('setupEmPin')||{value:''}).value.trim();
-    var email = googleUserEmail || window.egCurrentEmail || egCurrentEmail || '';
+    var email = vlOwner() || googleUserEmail || window.egCurrentEmail || egCurrentEmail || '';
     console.log('Setup email:', email);
 
     if (!bride || !groom) { showToast('Please enter bride and groom names'); return; }
@@ -8779,7 +8816,7 @@ async function egCheckStatus(){
         var _pinFetchTimer = setTimeout(function(){
           if(!_pinFetchDone) showLockStep('pin');
         }, 2000);
-        fetch('https://vivaah-auth.rms-d21.workers.dev/get-pins')
+        fetch('https://vivaah-auth.rms-d21.workers.dev/get-pins?email=' + encodeURIComponent(vlOwner()))
           .then(function(r){ return r.json(); })
           .then(function(pd){
             if(pd.pinHashes){
@@ -8871,7 +8908,7 @@ async function initAuth(){
       /* KV saver: this device already has the PIN hashes fetched in the last 24h - skip the worker call */
       var _pinsAt = 0; try{ _pinsAt = Number(localStorage.getItem('vl-pins-fetched-at'))||0; }catch(e){}
       if(_pinsAt && (Date.now()-_pinsAt) < 24*3600*1000){ clearTimeout(_pinTimer2); showLockStep('pin'); return; }
-      fetch('https://vivaah-auth.rms-d21.workers.dev/get-pins')
+      fetch('https://vivaah-auth.rms-d21.workers.dev/get-pins?email=' + encodeURIComponent(vlOwner()))
         .then(function(r){ return r.json(); })
         .then(function(pd){
           try{ localStorage.setItem('vl-pins-fetched-at', String(Date.now())); }catch(e){}
@@ -8990,7 +9027,7 @@ window.setGoogleUserEmail = function(email){ googleUserEmail = email; };
 window.callOnSignedIn = async function(){ if(typeof onSignedIn==='function') await onSignedIn(); };
 
 const fmt = n => '₹' + Math.round(n||0).toLocaleString('en-IN');
-const uid = () => 'v_' + Math.random().toString(36).slice(2,10) + Date.now().toString(36);
+const uid = () => 'v_' + (window.__vlTag ? 't' + window.__vlTag + '_' : '') + Math.random().toString(36).slice(2,10) + Date.now().toString(36);
 
 function vendorPaid(v){ return (v.payments||[]).reduce((s,p)=>s+Number(p.amount||0),0); }
 function vendorOutstanding(v){ return Math.max(0, Number(v.quoted||0) - vendorPaid(v)); }
@@ -9958,7 +9995,7 @@ async function onSignedIn(){
         try{ localStorage.setItem('vl-kv-pins-last',_phS); }catch(e){}
         fetch('https://vivaah-auth.rms-d21.workers.dev/save-pins',{
           method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({ownerEmail:googleUserEmail,pinHashes:_ph})
+          body:JSON.stringify({ownerEmail:vlOwner()||googleUserEmail,pinHashes:_ph})
         }).catch(function(){});
       }
     })();
@@ -20451,7 +20488,7 @@ function pollGuestRsvpsFromKV(force) {
   _lastRsvpKvFetch = Date.now();
   try{ localStorage.setItem('vl-last-rsvp-kv', String(_lastRsvpKvFetch)); }catch(e){}
   try {
-    fetch('https://vivaah-auth.rms-d21.workers.dev/get-guest-rsvps')
+    fetch('https://vivaah-auth.rms-d21.workers.dev/get-guest-rsvps?' + vlOwnerQ())
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(data) {
         if (!data || !data.rsvps) return;
@@ -20486,7 +20523,7 @@ function pollGuestRsvpsFromKV(force) {
 window._debugRsvp = function() {
   var out = document.getElementById('rsvpDebugOut');
   if (out) out.textContent = 'Fetching…';
-  fetch('https://vivaah-auth.rms-d21.workers.dev/get-guest-rsvps')
+  fetch('https://vivaah-auth.rms-d21.workers.dev/get-guest-rsvps?' + vlOwnerQ())
     .then(function(r){ return r.json(); })
     .then(function(data) {
       var lines = [];
