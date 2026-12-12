@@ -1702,6 +1702,20 @@ function vlLinkExtra(){
     return '&cn=' + encodeURIComponent(vlCoupleName()) + '&fn=' + encodeURIComponent(vlFamilyName());
   } catch(e) { return ''; }
 }
+function vlSeedMarriageDate(){
+  // Customers: the wedding date given at setup becomes the Marriage date in the timeline, if none is set yet.
+  try{
+    var own=''; try{own=vlOwner();}catch(e){}
+    if(!own||vlIsOwnerEmail(own)) return;
+    var c=window.__vlCouple; if(!c||!c.date) return;
+    if(typeof eventTimeline==='undefined'||!eventTimeline) return;
+    var m=eventTimeline['Marriage']||(eventTimeline['Marriage']={});
+    if(m.date) return;
+    m.date=String(c.date).slice(0,10);
+    try{ if(typeof renderTimeline==='function') renderTimeline(); }catch(e){}
+    try{ if(typeof saveTimeline==='function') saveTimeline(); }catch(e){}
+  }catch(e){}
+}
 function vlParseDate(v){
   var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v||''));
   if (m) return new Date(+m[1], +m[2]-1, +m[3]);
@@ -7144,6 +7158,7 @@ async function loadCoupleBranding(email) {
         if (mobTitle) mobTitle.textContent = '🌸 ' + names;
       }
       vlApplyCoupleToPage();
+      vlSeedMarriageDate();
       try { if (typeof startCountdown === 'function') startCountdown(); } catch(e) {}
       // music
       if (b.musicUrl) {
@@ -9387,6 +9402,7 @@ async function loadData(){
     const tl = await storageGet('wedding-timeline');
     if(tl){ eventTimeline = JSON.parse(tl); }
   }catch(e){ eventTimeline = {}; }
+  vlSeedMarriageDate();
   try{
     const kc = await storageGet('wedding-kankotri-cards');
     if(kc){ kankotriCards = {...kankotriCards, ...JSON.parse(kc)}; }
