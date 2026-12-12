@@ -1719,14 +1719,14 @@ function vlSeedMarriageDate(){
   }catch(e){}
 }
 function vlPoweredBy(){
-  return '<div style="text-align:center;font-size:10px;color:#999;margin:22px 0 6px;padding-top:10px;border-top:1px solid #e5e5e5;font-family:Arial,sans-serif;">Powered by Vivaah Ledger</div>';
+  return '<div style="text-align:center;font-size:10px;color:#999;margin:22px 0 6px;padding-top:10px;border-top:1px solid #e5e5e5;font-family:Arial,sans-serif;">A product of RMS Fincore Solutions &nbsp;&middot;&nbsp; Powered by Vivaah Ledger</div>';
 }
 function vlReportHead(subtitle){
   var d=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'});
   return '<div style="text-align:center;margin:0 0 16px;padding-bottom:10px;border-bottom:2px solid #8B1A6B;font-family:Georgia,serif;">'
     +'<div style="font-size:20px;font-weight:700;color:#5C1A2B;">&#127802; '+escHtml(vlCoupleName())+'</div>'
     +(subtitle?'<div style="font-size:13px;color:#555;margin-top:4px;">'+escHtml(subtitle)+'</div>':'')
-    +'<div style="font-size:11px;color:#888;margin-top:3px;">Printed on '+d+'</div></div>';
+    +'<div style="font-size:11px;color:#888;margin-top:3px;">A product of RMS Fincore Solutions &nbsp;&middot;&nbsp; Printed on '+d+'</div></div>';
 }
 function vlParseDate(v){
   var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v||''));
@@ -1744,8 +1744,68 @@ function vlApplyCoupleToPage(){
     var f = document.getElementById('footerCoupleName'); if (f) f.textContent = names;
     var dt = document.getElementById('countdownDateTxt');
     if (dt) dt.textContent = (c.dateText ? c.dateText + ' · ' : '') + 'Shubh Vivah';
+    // a customer never hears the built-in song of the platform owner; only their own (if they set one)
+    if (!c.music) { try{ vlApplyMusic(''); }catch(e){} }
+    var ms=document.getElementById('btnMusicStyle'); if (ms) ms.style.display='';
   } catch(e) {}
 }
+// ── Customer: change the wedding song / banner style later ──
+function vlMusicDirect(u){
+  u=(u||'').trim(); if(!u) return '';
+  var m=u.match(/[/=]([a-zA-Z0-9_-]{25,})/);
+  return m ? 'https://drive.google.com/uc?export=download&id='+m[1] : u;
+}
+function vlApplyMusic(url){
+  ['weddingMusic','mobWeddingMusic'].forEach(function(id){
+    var a=document.getElementById(id); if(!a) return;
+    try{ a.pause(); }catch(e){}
+    a.innerHTML = url ? '<source src="'+String(url).replace(/"/g,'&quot;')+'" type="audio/mpeg">' : '';
+    try{ a.load(); }catch(e){}
+  });
+  window._coupleMusic = url || '';
+  try{ _musicPlaying=false; }catch(e){}
+  var mbb=document.getElementById('mobMusicBtn'); if(mbb) mbb.style.display = url ? '' : 'none';
+  var b=document.getElementById('musicBtn');
+  if(b){ b.style.display = url ? '' : 'none'; b.textContent='\uD83C\uDFB5 Music'; b.style.background='rgba(255,255,255,0.85)'; }
+}
+function vlOpenMusicStyle(){
+  var c=window.__vlCouple||{};
+  document.getElementById('msMusicUrl').value = c.music||'';
+  document.getElementById('msMusicRemove').checked = false;
+  document.getElementById('msRangoli').value = c.rangoli||'mandala';
+  document.getElementById('msMsg').textContent='';
+  document.getElementById('musicStyleOverlay').classList.add('show');
+}
+async function vlSaveMusicStyle(){
+  var msg=document.getElementById('msMsg'), btn=document.getElementById('msSaveBtn');
+  var own=''; try{own=vlOwner();}catch(e){}
+  if(!own || vlIsOwnerEmail(own)){ msg.style.color='#B71C1C'; msg.textContent='Not available for this account.'; return; }
+  var remove=document.getElementById('msMusicRemove').checked;
+  var raw=document.getElementById('msMusicUrl').value;
+  var url = remove ? '' : vlMusicDirect(raw);
+  var rangoli=document.getElementById('msRangoli').value||'mandala';
+  btn.disabled=true; msg.style.color='#555'; msg.textContent='Saving...';
+  try{
+    var r=await fetch('https://vivaah-auth.rms-d21.workers.dev/get-branding?email='+encodeURIComponent(own));
+    var d=await r.json(); var cur=(d&&d.branding)||null;
+    if(!cur){ throw new Error('Your wedding details were not found. Please sign in again.'); }
+    var merged=Object.assign({}, cur, {email:own, musicUrl:url, rangoli:rangoli});
+    var pr=await fetch('https://vivaah-auth.rms-d21.workers.dev/save-branding',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(merged)});
+    var pd=await pr.json(); if(!pd||!pd.success) throw new Error('Could not save. Please try again.');
+    window.__vlCouple=Object.assign({}, window.__vlCouple||{}, {music:url, rangoli:rangoli});
+    vlApplyMusic(url);
+    try{ applyRangoliStyle(rangoli); }catch(e){}
+    document.getElementById('musicStyleOverlay').classList.remove('show');
+    showToast(url ? 'Song and style saved' : 'Style saved (no song)');
+  }catch(e){ msg.style.color='#B71C1C'; msg.textContent=String(e&&e.message||e); }
+  btn.disabled=false;
+}
+document.addEventListener('DOMContentLoaded', function(){
+  var b=document.getElementById('btnMusicStyle'); if(b) b.onclick=vlOpenMusicStyle;
+  var c=document.getElementById('msCancelBtn'); if(c) c.onclick=function(){ document.getElementById('musicStyleOverlay').classList.remove('show'); };
+  var sv=document.getElementById('msSaveBtn'); if(sv) sv.onclick=vlSaveMusicStyle;
+  var o=document.getElementById('musicStyleOverlay'); if(o) o.addEventListener('click',function(e){ if(e.target.id==='musicStyleOverlay') o.classList.remove('show'); });
+});
 try { window.__vlTag = localStorage.getItem('vl-tag') || ''; } catch(e) { window.__vlTag = ''; }
 // A customer who has not finished first-time setup (names + own PINs) is always sent to the setup screen,
 // whichever route the app took to the PIN screen. Platform owners are never sent here.
@@ -1979,6 +2039,34 @@ saasInit();
   </div>
 </div>
 
+<!-- ========== MUSIC & STYLE MODAL (customer accounts) ========== -->
+<div class="modal-overlay" id="musicStyleOverlay">
+  <div class="modal" style="max-width:420px;">
+    <h3>&#127925; Wedding song &amp; style</h3>
+    <p style="font-size:12.5px; color:var(--ink-soft); margin:0 0 10px;">Change the song that plays on the countdown banner, or the banner style. Your names, date and PINs are not touched.</p>
+    <div class="field">
+      <label>&#127925; Wedding song &mdash; Google Drive share link</label>
+      <input type="text" id="msMusicUrl" placeholder="Paste Google Drive shareable link&hellip;">
+      <div style="font-size:11px;color:var(--ink-soft);margin-top:4px;">Upload the MP3 to Google Drive &rarr; Share &rarr; Anyone with the link &rarr; Copy link. Leave empty and tick the box below to remove the song.</div>
+      <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:6px;"><input type="checkbox" id="msMusicRemove" style="width:auto;"> Remove the song</label>
+    </div>
+    <div class="field">
+      <label>&#127912; Banner style</label>
+      <select id="msRangoli">
+        <option value="mandala">Mandala (light)</option>
+        <option value="diya">Diya (dark)</option>
+        <option value="floral">Floral (dark)</option>
+        <option value="geometric">Geometric (dark)</option>
+      </select>
+    </div>
+    <div id="msMsg" style="font-size:12px;min-height:16px;margin-bottom:6px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="msCancelBtn">Cancel</button>
+      <button class="btn btn-primary" id="msSaveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
 <!-- ========== ADMIN SETTINGS MODAL ========== -->
 <div class="modal-overlay" id="adminSettingsOverlay">
   <div class="modal" style="max-width:380px;">
@@ -2201,6 +2289,7 @@ saasInit();
       <!-- Row 2: Actions -->
       <div class="topbar-row2">
         <button class="btn btn-ghost admin-only" id="btnAdminSettings" title="Admin settings" style="font-size:11.5px;padding:5px 10px;">⚙ Admin</button>
+        <button class="btn btn-ghost admin-only" id="btnMusicStyle" title="Wedding song and banner style" style="font-size:11.5px;padding:5px 10px;display:none;">&#127925; Song &amp; style</button>
         <button class="btn btn-ghost owner-only" id="btnOwnerPanel" style="background:#F0E8FF;border-color:#C4A0E8;color:#5C1A8A;font-size:11.5px;padding:5px 10px;">🔑 Owner</button>
         <button class="btn btn-primary" id="btnAddVendor" style="font-size:12px;padding:6px 12px;">+ Add vendor</button>
         <button class="btn btn-ghost" id="btnSignOutRole" style="border-color:rgba(92,26,43,0.4);font-size:11.5px;padding:5px 10px;">↩ Sign out</button>
@@ -7160,6 +7249,8 @@ async function loadCoupleBranding(email) {
         names: names, bride: bride, groom: groom,
         familyName: b.familyName || '',
         date: b.weddingDate || '',
+        music: b.musicUrl || '',
+        rangoli: b.rangoli || 'mandala',
         dateText: dt ? dt.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}) : ''
       };
       if (names) {
@@ -7174,6 +7265,7 @@ async function loadCoupleBranding(email) {
       try { if (typeof startCountdown === 'function') startCountdown(); } catch(e) {}
       // music
       if (b.musicUrl) {
+        var _mb = document.getElementById('musicBtn'); if (_mb) _mb.style.display = '';
         var audio = document.getElementById('weddingMusic');
         if (audio) {
           audio.innerHTML = '<source src="' + b.musicUrl + '" type="audio/mpeg">';
@@ -8323,7 +8415,6 @@ function printSection(section) {
     + '#printActions{position:fixed;bottom:20px;right:20px;display:flex;gap:10px;z-index:9999;}'
     + '@media print{#printActions{display:none!important;}@page{margin:8mm;}}</style>'
     + '</head><body>'
-    + vlReportHead(cfg.title)
     + html
     + '<div id="printActions">'
       + '<button onclick="window.close()" style="background:#888;color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:13px;cursor:pointer;">✕ Close</button>'
@@ -13232,7 +13323,7 @@ function printVendorDirectory(){
   }
 
   html+='<div style="text-align:center;font-size:10px;color:#ccc;margin-top:20px;border-top:1px solid #eee;padding-top:10px;">Printed from Vivaah Ledger &nbsp;·&nbsp; No financial information included</div>';
-  html+='</body></html>';
+  html+=vlPoweredBy()+'</body></html>';
 
   var w=window.open('','_blank','width=900,height=700');
   w.document.write(html);
@@ -13325,7 +13416,7 @@ function printGuestsByWaStatus(status){
     '@media print{#printActions{display:none!important;}@page{margin:8mm;}}';
   var fwDoc='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+cfg.title+'</title>'
     +'<style>*{box-sizing:border-box;}body{font-family:Arial,sans-serif;margin:0;padding:0;}'+fwCSS+'</style>'
-    +'</head><body>'+vlReportHead(cfg.title)+html
+    +'</head><body>'+html
     +'<div id="printActions">'
       +'<button onclick="window.close()" style="background:#888;color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:13px;cursor:pointer;">✕ Close</button>'
       +'<button onclick="window.print()" style="background:'+cfg.color+';color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:13px;cursor:pointer;font-weight:600;">🖨️ Print / Save PDF</button>'
@@ -13965,7 +14056,7 @@ document.getElementById('btnPrintKankotri').onclick=()=>{
       + '<button onclick="window.close()" style="padding:10px 18px;background:#555;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;">✕ Close</button>'
       + '<button onclick="window.print()" style="padding:10px 18px;background:#3E0F1C;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;">🖨️ Print / Save PDF</button>'
     + '</div>'
-    + '</body></html>';
+    + vlPoweredBy() + '</body></html>';
   var ktpw = window.open('','_blank','width=1050,height=800,scrollbars=yes');
   if (ktpw) { ktpw.document.open(); ktpw.document.write(kTierDoc); ktpw.document.close(); }
   else { if(typeof showToast==='function') showToast('Allow pop-ups for this site to open the print window.', 4000); }
@@ -14172,11 +14263,12 @@ document.getElementById('btnEnvelopeStuffing').onclick = function() {
     +'#kankPrintActions{position:fixed;bottom:20px;right:20px;display:flex;gap:10px;}'
     +'@media print{#kankPrintActions{display:none!important;}@page{margin:8mm;}tr{page-break-inside:avoid;}h3{page-break-after:avoid;}}'
     +'</style></head><body>'
+    + vlReportHead('Kankotri Print')
     + html
     +'<div id="kankPrintActions">'
       +'<button onclick="window.close()" style="background:#888;color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:13px;cursor:pointer;">✕ Close</button>'
       +'<button onclick="window.print()" style="background:#3E0F1C;color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:13px;cursor:pointer;font-weight:600;">🖨️ Print / Save PDF</button>'
-    +'</div></body></html>';
+    +'</div>'+vlPoweredBy()+'</body></html>';
   var kpw=window.open('','_blank','width=1050,height=800,scrollbars=yes');
   if(kpw){kpw.document.open();kpw.document.write(kankDoc);kpw.document.close();}
   else{if(typeof showToast==='function')showToast('Allow pop-ups for this site to open the print window.',4000);}
@@ -16400,7 +16492,7 @@ function epPrint(){
     +'</style></head><body>'
     +'<div style="text-align:center;margin-bottom:24px;border-bottom:2px solid #8B1A6B;padding-bottom:12px;">'
     +'<div style="font-size:22px;font-weight:700;color:#5C1A2B;">&#127802; '+title+'</div>'
-    +'<div style="font-size:11px;color:#888;margin-top:4px;">Printed on '+new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</div>'
+    +'<div style="font-size:11px;color:#888;margin-top:4px;">A product of RMS Fincore Solutions &nbsp;&middot;&nbsp; Printed on '+new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</div>'
     +'</div>'
     +sec('Catering','&#127869;&#65039;',catHtml)
     +sec('Decor','&#127800;',decHtml)
@@ -19897,7 +19989,7 @@ function exportPrefnRsvpExcel() {
     rows.forEach(function(r){ a += Number(r[2+i*3])||0; k += Number(r[3+i*3])||0; });
     tot.push(a); tot.push(k); tot.push('');
   });
-  var wsData = [[vlCoupleName()+' - Pre-Function RSVP Dashboard'], ['Exported '+new Date().toLocaleDateString('en-IN')], [], head].concat(rows).concat([tot, [], ['Powered by Vivaah Ledger']]);
+  var wsData = [[vlCoupleName()+' - Pre-Function RSVP Dashboard'], ['Exported '+new Date().toLocaleDateString('en-IN')], [], head].concat(rows).concat([tot, [], ['A product of RMS Fincore Solutions - Powered by Vivaah Ledger']]);
   if (typeof XLSX !== 'undefined') {
     var wb = XLSX.utils.book_new();
     var ws = XLSX.utils.aoa_to_sheet(wsData);
@@ -19927,6 +20019,8 @@ function exportRsvpExcel() {
     var statusLabel = g.callStatus==='confirmed'?'Confirmed':g.callStatus==='declined'?'Declined':g.callStatus==='maybe'?'Maybe':'No Reply';
     wsData.push([g.name||'', g.side||'', g.phone||'', g.waSent?'Yes':'No', statusLabel, g.confirmedAdults||0, g.confirmedKids||0]);
   });
+  wsData.unshift([vlCoupleName()+' - RSVP Tracker'], [], wsData.shift());
+  wsData.push([], ['A product of RMS Fincore Solutions - Powered by Vivaah Ledger']);
   if (typeof XLSX !== 'undefined') {
     var wb = XLSX.utils.book_new();
     var ws = XLSX.utils.aoa_to_sheet(wsData);
@@ -20111,7 +20205,7 @@ function printTransportReport(uid) {
   // Remove all button elements from print view to avoid duplicate Print/Excel buttons
   contentHTML = contentHTML.replace(/<button[^>]*>[\s\S]*?<\/button>/gi, '');
   w.document.write('<!DOCTYPE html><html><head><title>Transport Report — Wedding</title><style>body{font-family:sans-serif;padding:20px;font-size:12px;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;}th{background:#37474F;color:#fff;}@media print{.no-print{display:none;}}</style></head><body>');
-  w.document.write('<h2>🚐 Transport Report — ' + vlCoupleName() + '</h2>');
+  w.document.write('<h2>🚐 Transport Report — ' + vlCoupleName() + '</h2><div style="font-size:11px;color:#888;margin:-6px 0 12px;">A product of RMS Fincore Solutions</div>');
   w.document.write(contentHTML);
   w.document.write('<br><div class="no-print"><button onclick="window.print()" style="background:#37474F;color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:13px;cursor:pointer;">🖨 Print</button></div>');
   w.document.write(vlPoweredBy()+'</body></html>');
