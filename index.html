@@ -1707,7 +1707,15 @@ function vlLinkExtra(){
   try {
     var o = vlOwner();
     if (!o || vlIsOwnerEmail(o)) return '';
-    return '&cn=' + encodeURIComponent(vlCoupleName()) + '&fn=' + encodeURIComponent(vlFamilyName());
+    var fd = '';
+    try {
+      fd = Object.keys(eventTimeline||{}).map(function(ev){
+        var t = eventTimeline[ev]||{};
+        if (!t.date) return '';
+        return [ev, t.date, t.startTime||'', t.venue||''].map(function(x){return String(x).replace(/[~|]/g,' ');}).join('~');
+      }).filter(Boolean).join('|');
+    } catch(e) {}
+    return '&cn=' + encodeURIComponent(vlCoupleName()) + '&fn=' + encodeURIComponent(vlFamilyName()) + (fd ? '&fd=' + encodeURIComponent(fd) : '');
   } catch(e) { return ''; }
 }
 function vlSeedMarriageDate(){
@@ -1744,6 +1752,7 @@ function vlApplyCoupleToPage(){
   try {
     var own = vlOwner();
     if (!own || vlIsOwnerEmail(own)) return;   // owner accounts keep the built-in text
+    var _dbg = document.getElementById('rsvpDebugBox'); if (_dbg) _dbg.style.display = 'none';   // developer tool: owner only
     var c = window.__vlCouple || {};
     var names = c.names || (typeof branding !== 'undefined' && branding && branding.title) || 'Our Wedding';
     var a = document.getElementById('countdownCoupleNames'); if (a) a.textContent = '🪔 ' + names + ' 🪔';
@@ -4426,6 +4435,26 @@ function _buildFuncRsvpPortal(guestId, guestName, coupleName, familyName, invite
     document.head.appendChild(st);
   }
 
+  // Guest phones have no host data: use the dates carried in the link
+  var _ut = window._frsvpUrlTl || {};
+  tl = Object.assign({}, _ut, tl);
+  Object.keys(_ut).forEach(function(k){ if (!(tl[k] && tl[k].date)) tl[k] = _ut[k]; });
+  // Open the date pickers near the wedding instead of today
+  (function(){
+    var ds = Object.keys(tl).map(function(k){return tl[k]&&tl[k].date;}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d||'');}).sort();
+    if (!ds.length) return;
+    function shift(d,n){var x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);}
+    var lo = shift(ds[0],-14), hi = shift(ds[ds.length-1],14), tries = 0;
+    var iv = setInterval(function(){
+      tries++;
+      var n = 0;
+      ['frCheckin','frCheckout','frArrDate','frDepDate'].forEach(function(id){
+        var el = document.getElementById(id); if (!el) return; n++;
+        el.min = lo; el.max = hi;
+      });
+      if (n === 4 || tries > 20) clearInterval(iv);
+    }, 300);
+  })();
   // Build per-function event cards
   var eventCardsHtml = invitedEvents.map(function(ev) {
     var t = tl[ev] || {};
@@ -4824,6 +4853,7 @@ function frsvpCalcNights() {
   var co = (document.getElementById('frCheckout')||{}).value;
   var badge = document.getElementById('frNightsBadge');
   var txt = document.getElementById('frNightsText');
+  var _coEl=document.getElementById('frCheckout'); if(_coEl&&ci) _coEl.min=ci;
   if (!ci || !co || !badge || !txt) return;
   var nights = Math.round((new Date(co)-new Date(ci))/(1000*60*60*24));
   badge.style.display = nights>0 ? '' : 'none';
@@ -4910,6 +4940,14 @@ function submitFuncRsvp(guestId, WORKER) {
     checkout: ((document.getElementById('frCheckout')||{}).value||'').trim(),
     note:     ((document.getElementById('frStayNote')||{}).value||'').trim()
   };
+
+  // Guard: check-out must be after check-in
+  if (stayType==='host' && stay.checkin && stay.checkout && stay.checkout <= stay.checkin) {
+    var _co=document.getElementById('frCheckout'); if(_co){_co.value='';_co.focus();}
+    frsvpCalcNights();
+    alert('Check-out date must be after the check-in date. Please choose it again.');
+    return;
+  }
 
   // Pickup details
   var pickupType = window._frsvpPickupType || 'no';
@@ -5059,6 +5097,11 @@ function handleFuncRsvpUrlParam() {
     if (nkParam) nkParam.split(',').forEach(function(ev){ if(ev.trim()) urlNoKids[ev.trim()] = true; });
     // Read per-function caps from URL e.g. caps=Wedding:4,Reception:2
     window._frsvpUrlName = params.get('gn') || '';
+    window._frsvpUrlTl = {};
+    (params.get('fd') || '').split('|').forEach(function(p){
+      var a = p.split('~'); if (a.length >= 2 && a[0] && /^\d{4}-\d{2}-\d{2}$/.test(a[1]))
+        window._frsvpUrlTl[a[0]] = {date:a[1], startTime:(/^\d{1,2}:\d{2}$/.test(a[2]||'')?a[2]:''), venue:(a[3]||'').slice(0,80)};
+    });
     var capsParam = params.get('caps') || '';
     var urlCaps = {};
     if (capsParam) capsParam.split(',').forEach(function(part){
