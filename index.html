@@ -2000,6 +2000,10 @@ saasInit();
     <div class="lock-logo"><img data-vl="logo" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Vivaah Ledger" style="width:190px;max-width:70%;height:auto;display:block;margin:0 auto 6px;"></div>
     <h2 class="lock-title" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Vivaah Ledger</h2>
 
+    <!-- STEP 0: brief 'checking your account' state for people already signed in (replaces a flash of the access-request screen) -->
+    <div id="lockLoadingStep" style="display:none;text-align:center;padding:26px 8px;color:#8a6a4a;font-size:14px;">
+      <div style="font-size:30px;margin-bottom:8px;">🌸</div>Checking your account…
+    </div>
     <!-- STEP 1: Email gate -->
     <div id="emailGateStep">
       <p class="lock-sub">Enter your email to request access</p>
@@ -2010,6 +2014,21 @@ saasInit();
       </div>
     </div>
 
+    <script>
+    (function(){
+      try{
+        if(sessionStorage.getItem('vivaah_saas_token') && sessionStorage.getItem('vivaah_saas_email')){
+          document.getElementById('emailGateStep').style.display='none';
+          document.getElementById('lockLoadingStep').style.display='';
+          // safety net: if nothing has picked a screen after 8 s, fall back to the normal screen
+          setTimeout(function(){
+            var l=document.getElementById('lockLoadingStep');
+            if(l && l.style.display!=='none' && typeof showLockStep==='function') showLockStep('email');
+          }, 8000);
+        }
+      }catch(e){}
+    })();
+    </script>
     <!-- STEP 2: Waiting for approval -->
     <div id="waitingStep" style="display:none;">
       <p class="lock-sub">Approval request sent!</p>
@@ -3603,10 +3622,12 @@ async function sha256(text){
   return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 
-var __vlPinPull = null, __vlPinPullAt = 0;
+var __vlPinPull = null, __vlPinPullAt = 0, __vlPinPullFor = '';
 function vlPullPins(){
   // one request at most every 30 s, however many PIN attempts are made
-  if(__vlPinPull && (Date.now() - __vlPinPullAt) < 30000) return __vlPinPull;
+  var _pullFor = vlOwner();
+  if(__vlPinPull && __vlPinPullFor === _pullFor && (Date.now() - __vlPinPullAt) < 30000) return __vlPinPull;
+  __vlPinPullFor = _pullFor;
   __vlPinPullAt = Date.now();
   __vlPinPull = (async function(){
     var em = vlOwner(); if(!em) return;
@@ -3629,9 +3650,14 @@ async function getStoredHash(role){
       const emailStored = await storageGet('pin-hash-'+emailKey+'-'+role);
       if(emailStored) return emailStored;
     }
-    // Fall back to shared role PIN
-    const stored = await storageGet('pin-hash-'+role);
-    if(stored) return stored;
+    // Fall back to shared role PIN - but only if it was saved by THIS account on this device
+    var _stamp = null; try{ _stamp = localStorage.getItem('pin-hash-account'); }catch(e){}
+    var _me = vlOwner();
+    var _mine = (_stamp === null) ? vlIsOwnerEmail(_me) : (_stamp === _me);
+    if(_mine){
+      const stored = await storageGet('pin-hash-'+role);
+      if(stored) return stored;
+    }
   }catch(e){}
   // Fall back to the built-in default PIN only for the platform owner accounts.
   // Customers never get a default PIN: without their own PIN they cannot unlock.
@@ -3644,6 +3670,12 @@ async function getStoredHash(role){
     }catch(e){}
     return 'no-pin-set-for-this-account';
   }
+  // platform owner: a different account may have used this phone, so re-fetch the owner's own saved PINs first
+  try{
+    await vlPullPins();
+    var _st2 = null; try{ _st2 = localStorage.getItem('pin-hash-account'); }catch(e){}
+    if(_st2 === vlOwner()){ const _s2 = await storageGet('pin-hash-'+role); if(_s2) return _s2; }
+  }catch(e){}
   return await sha256(DEFAULT_PINS[role]);
 }
 
@@ -3685,7 +3717,7 @@ async function tryUnlock(){
   if(lockSelectedRole === 'owner'){
     const storedOwnerHash = await storageGet('pin-hash-owner').catch(()=>null);
     let ok = false;
-    if(storedOwnerHash){ ok = (await sha256(lockPinEntry)) === storedOwnerHash; }
+    if(storedOwnerHash && vlIsOwnerEmail(vlOwner())){ ok = (await sha256(lockPinEntry)) === storedOwnerHash; }
     else { ok = vlIsOwnerEmail(vlOwner()) && lockPinEntry === OWNER_PIN; }
     if(ok){
       setRole('owner');
@@ -4444,16 +4476,31 @@ function _buildFuncRsvpPortal(guestId, guestName, coupleName, familyName, invite
     var ds = Object.keys(tl).map(function(k){return tl[k]&&tl[k].date;}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d||'');}).sort();
     if (!ds.length) return;
     function shift(d,n){var x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);}
-    var lo = shift(ds[0],-14), hi = shift(ds[ds.length-1],14), tries = 0;
-    var iv = setInterval(function(){
-      tries++;
-      var n = 0;
+    var lo = shift(ds[0],-14), hi = shift(ds[ds.length-1],14);
+    // last date among the functions this guest is invited to = a sensible departure suggestion
+    var inv = []; try { inv = (invitedEvents||[]).map(function(k){return tl[k]&&tl[k].date;}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d||'');}).sort(); } catch(e){}
+    var lastFn = inv.length ? inv[inv.length-1] : ds[ds.length-1];
+    // keep every date field inside the wedding window, whenever (and however late) it appears on screen
+    function applyLimits(){
       ['frCheckin','frCheckout','frArrDate','frDepDate'].forEach(function(id){
-        var el = document.getElementById(id); if (!el) return; n++;
-        el.min = lo; el.max = hi;
+        var el = document.getElementById(id); if (!el) return;
+        if (el.min !== lo) el.min = lo;
+        if (el.max !== hi) el.max = hi;
       });
-      if (n === 4 || tries > 20) clearInterval(iv);
-    }, 300);
+      var arr = document.getElementById('frArrDate'), dep = document.getElementById('frDepDate');
+      if (arr && dep && /^\d{4}-\d{2}-\d{2}$/.test(arr.value||'') && dep.min !== arr.value) dep.min = arr.value;
+    }
+    applyLimits();
+    try { new MutationObserver(applyLimits).observe(document.body, {childList:true, subtree:true}); } catch(e) { setInterval(applyLimits, 500); }
+    // when the arrival/pickup date is chosen, the departure date follows it (never left on today's date)
+    document.addEventListener('change', function(e){
+      var t = e.target; if (!t || t.id !== 'frArrDate') return;
+      var arr = t.value, dep = document.getElementById('frDepDate'); if (!dep || !arr) return;
+      dep.min = arr;
+      if (!dep.value || dep.value < arr) {
+        dep.value = (lastFn && lastFn >= arr) ? lastFn : arr;   // suggestion only - the guest can change it
+      }
+    });
   })();
   // Build per-function event cards
   var eventCardsHtml = invitedEvents.map(function(ev) {
@@ -8966,6 +9013,7 @@ let egPollingInterval = null;
 
 /* Show a step, hide others */
 function showLockStep(step){ // 'email' | 'waiting' | 'pin'
+  var _ld = document.getElementById('lockLoadingStep'); if(_ld) _ld.style.display = 'none';
   document.getElementById('emailGateStep').style.display = step==='email' ? '' : 'none';
   document.getElementById('waitingStep').style.display   = step==='waiting' ? '' : 'none';
   document.getElementById('pinStep').style.display       = step==='pin' ? '' : 'none';
@@ -9518,6 +9566,11 @@ async function storageGet(key){
   try{ return localStorage.getItem(key); }catch(e){ return null; }
 }
 async function storageSet(key, value){
+  // a shared role PIN saved on this device is stamped with the account it belongs to,
+  // so another account on the same phone can never be unlocked with it
+  if(/^pin-hash-(admin|editor|viewer|eventmanager)$/.test(String(key))){
+    try{ localStorage.setItem('pin-hash-account', (typeof vlOwner==='function' ? vlOwner() : '')); }catch(e){}
+  }
   if(hasArtifactStorage){
     try{ await window.storage.set(key, value); return; }catch(e){ /* fall through to localStorage */ }
   }
