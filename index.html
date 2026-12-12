@@ -2544,7 +2544,7 @@ saasInit();
       <div class="sec-header-icon">🔔</div>
       <div>
         <div class="sec-header-title" style="color:#fff;">Reminders & Alerts</div>
-        <div class="sec-header-sub" style="color:#E0C0FF;">Auto-email alerts at 8:00 AM IST — 7 days, 3 days, 1 day before events</div>
+        <div class="sec-header-sub" style="color:#E0C0FF;">Auto-email alerts at 8:00 AM IST — 3 days and 1 day before, on the day, then weekly until done</div>
         <div class="sec-header-badges">
           <span class="sec-badge">🥻 Trial: <span id="remHeaderTrial">0</span></span>
           <span class="sec-badge">👗 Clothes: <span id="remHeaderClothes">0</span></span>
@@ -16107,13 +16107,14 @@ function epScanReminders(){
 
   var ep=eventPlanner;
 
-  // MODULE 1: Catering - 60 days before Kankotri
-  if(kankDate){
-    var catDeadline=new Date(kankDate); catDeadline.setDate(catDeadline.getDate()-60);
+  // MODULE 1: Catering - 60 days before Ganesh-Grahshanti
+  if(ganeshDate){
+    var catDeadline=new Date(ganeshDate); catDeadline.setDate(catDeadline.getDate()-60);
     var catDays=Math.round((catDeadline-today)/86400000);
     if(catDays<=60){
       var EP_MEALS_IDS=['breakfast','lunch','dinner','latenight'];
       evOrder.forEach(function(ev){
+        if(ev==='Kankotri') return;
         var evData=ep.catering[ev]||{};
         var pendSlots=EP_MEALS_IDS.filter(function(m){
           var s=(evData[m]||{}).status;
@@ -16126,6 +16127,7 @@ function epScanReminders(){
 
   // MODULE 2: Decor - 60 days before each function
   evOrder.forEach(function(ev){
+    if(ev==='Kankotri') return;
     var d=tl[ev]&&tl[ev].date?new Date(tl[ev].date):null;
     if(!d) return;
     d.setHours(0,0,0,0);
@@ -16138,19 +16140,19 @@ function epScanReminders(){
       if(anyNotConfirmed) addRem('Decor: '+ev+' not confirmed',days,'decor');
     }
   });
-  // Home decor - 3 months before Kankotri
-  if(kankDate){
-    var hdDeadline=new Date(kankDate); hdDeadline.setDate(hdDeadline.getDate()-90);
+  // Home decor - 3 months before Ganesh-Grahshanti
+  if(ganeshDate){
+    var hdDeadline=new Date(ganeshDate); hdDeadline.setDate(hdDeadline.getDate()-90);
     var hdDays=Math.round((hdDeadline-today)/86400000);
     if(hdDays<=90&&(ep.homeDecor||{}).status!=='confirmed') addRem('Home Decor not finalised (inside + outside)',hdDays,'decor');
   }
 
-  // MODULE 3: Puja - 2 months before Kankotri
-  if(kankDate){
-    var pujaDeadline=new Date(kankDate); pujaDeadline.setDate(pujaDeadline.getDate()-60);
+  // MODULE 3: Puja - 2 months before Ganesh-Grahshanti
+  if(ganeshDate){
+    var pujaDeadline=new Date(ganeshDate); pujaDeadline.setDate(pujaDeadline.getDate()-60);
     var pujaDays=Math.round((pujaDeadline-today)/86400000);
     if(pujaDays<=60){
-      var EP_PUJA=['Kankotri','Ganesh-Grahshanti','Marriage'];
+      var EP_PUJA=['Ganesh-Grahshanti','Marriage'];
       EP_PUJA.forEach(function(ev){
         var puja=ep.puja[ev]||{};
         var pending=(puja.weProvide||[]).filter(function(i){return !i.done;}).length;
@@ -16175,9 +16177,9 @@ function epScanReminders(){
     }
   }
 
-  // MODULE 5: Carnival - 3 months before Kankotri
-  if(kankDate){
-    var carnDeadline=new Date(kankDate); carnDeadline.setDate(carnDeadline.getDate()-90);
+  // MODULE 5: Carnival - 3 months before Ganesh-Grahshanti
+  if(ganeshDate){
+    var carnDeadline=new Date(ganeshDate); carnDeadline.setDate(carnDeadline.getDate()-90);
     var carnDays=Math.round((carnDeadline-today)/86400000);
     if(carnDays<=90){
       var stalls=ep.carnival.stalls||[];
@@ -16190,6 +16192,7 @@ function epScanReminders(){
 
   // MODULE 6: Clothes - 30 days before each function
   evOrder.forEach(function(ev){
+    if(ev==='Kankotri') return;
     var d=tl[ev]&&tl[ev].date?new Date(tl[ev].date):null;
     if(!d) return; d.setHours(0,0,0,0);
     var deadline=new Date(d); deadline.setDate(deadline.getDate()-30);
