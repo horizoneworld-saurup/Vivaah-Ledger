@@ -1666,6 +1666,60 @@ function vlOwner(){
   return s || g || '';
 }
 function vlOwnerQ(){ var o = vlOwner(); return o ? 'owner=' + encodeURIComponent(o) : 'owner='; }
+/* ── Couple / family names: never show one customer's wedding details to another ──
+   Platform owner accounts (and the owner's already-sent links) keep the built-in names.
+   A customer sees the names from their own setup; a customer's guests see the names carried in the RSVP link. */
+function vlCoupleName(){
+  try { if (typeof branding !== 'undefined' && branding && branding.title) return branding.title; } catch(e) {}
+  if (window.__vlGuestCouple) return window.__vlGuestCouple;
+  if (window.__vlCouple && window.__vlCouple.names) return window.__vlCouple.names;
+  var own = ''; try { own = vlOwner(); } catch(e) {}
+  if (!window.__vlGuestNeutral && (!own || vlIsOwnerEmail(own))) return 'Mrishana & Spandan';
+  return 'Our Wedding';
+}
+function vlFamilyName(){
+  try { if (typeof branding !== 'undefined' && branding && branding.familyName) return branding.familyName; } catch(e) {}
+  if (window.__vlGuestFamily) return window.__vlGuestFamily;
+  if (window.__vlCouple && window.__vlCouple.familyName) return window.__vlCouple.familyName;
+  var own = ''; try { own = vlOwner(); } catch(e) {}
+  if (!window.__vlGuestNeutral && (!own || vlIsOwnerEmail(own))) return 'Shah Family';
+  var cn = vlCoupleName();
+  if (cn && cn !== 'Our Wedding') { var f = cn.split(/\s+and\s+|\s+&\s+/i)[0].trim().split(' ').pop(); if (f) return f + ' Family'; }
+  return 'Our Family';
+}
+function vlBrideName(){
+  if (window.__vlCouple && window.__vlCouple.bride) return window.__vlCouple.bride;
+  var own = ''; try { own = vlOwner(); } catch(e) {}
+  if (!window.__vlGuestNeutral && (!own || vlIsOwnerEmail(own))) return 'Mrishana';
+  var cn = vlCoupleName();
+  return (cn && cn !== 'Our Wedding') ? cn.split(/\s+and\s+|\s+&\s+/i)[0].trim() : 'our family';
+}
+// names are added to a customer's RSVP links (the guest's phone has no access to the host's settings)
+function vlLinkExtra(){
+  try {
+    var o = vlOwner();
+    if (!o || vlIsOwnerEmail(o)) return '';
+    return '&cn=' + encodeURIComponent(vlCoupleName()) + '&fn=' + encodeURIComponent(vlFamilyName());
+  } catch(e) { return ''; }
+}
+function vlParseDate(v){
+  var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v||''));
+  if (m) return new Date(+m[1], +m[2]-1, +m[3]);
+  var d = new Date(v); return isNaN(d) ? null : d;
+}
+// shows the customer's own names and date in the fixed page text (countdown banner and footer)
+function vlApplyCoupleToPage(){
+  try {
+    var own = vlOwner();
+    if (!own || vlIsOwnerEmail(own)) return;   // owner accounts keep the built-in text
+    var c = window.__vlCouple || {};
+    var names = c.names || (typeof branding !== 'undefined' && branding && branding.title) || 'Our Wedding';
+    var a = document.getElementById('countdownCoupleNames'); if (a) a.textContent = '🪔 ' + names + ' 🪔';
+    var f = document.getElementById('footerCoupleName'); if (f) f.textContent = names;
+    var dt = document.getElementById('countdownDateTxt');
+    if (dt) dt.textContent = (c.dateText ? c.dateText + ' · ' : '') + 'Shubh Vivah';
+  } catch(e) {}
+}
 try { window.__vlTag = localStorage.getItem('vl-tag') || ''; } catch(e) { window.__vlTag = ''; }
 // A customer who has not finished first-time setup (names + own PINs) is always sent to the setup screen,
 // whichever route the app took to the PIN screen. Platform owners are never sent here.
@@ -1794,6 +1848,7 @@ function saasEnterApp() {
   try {
     Promise.resolve(vlOnAccount()).then(async function(){
       if (await vlSetupGate()) return;
+      try { var _be = vlOwner(); if (_be && !vlIsOwnerEmail(_be)) { vlApplyCoupleToPage(); loadCoupleBranding(_be); } } catch(e) {}
       // a customer who just signed in is not asked for their email a second time
       var em = vlOwner();
       if (em && !vlIsOwnerEmail(em) && !localStorage.getItem('vivaah-approved-email') && typeof initAuth === 'function') {
@@ -3855,7 +3910,7 @@ const DEFAULT_WA_MSG = `Dear [Name],
 We warmly invite you to our wedding celebration. Kindly confirm your attendance and expected headcount.
 
 Thank you! 🌸
-— Shah Family`;
+— [Family]`;
 
 function copyMarriageNumbers() {
   var marriageGuests = guests.filter(function(g) {
@@ -3875,7 +3930,7 @@ function generateStdMsg(g) {
   var timeStr = '';
   if(t.startTime){ var _p=t.startTime.split(':'); var _h=parseInt(_p[0]||0); var _m=_p[1]||'00'; var _ap=_h>=12?'PM':'AM'; timeStr=(_h%12||12)+':'+_m+' '+_ap+' onwards'; }
   var venueStr = t.venue || '';
-  var coupleName = (branding && branding.title) ? branding.title : 'Mrishana & Spandan';
+  var coupleName = vlCoupleName();
   var familyName = (branding&&branding.familyName)?branding.familyName:(coupleName.split(/\s+and\s+|\s+&\s+/i)[0].trim().split(' ').pop()+' Family');
   var blessings = (branding && branding.blessings) ? branding.blessings : '';
   var blessLine = blessings ? '\nWith Blessings,\n' + blessings + '\n\n' : '\n';
@@ -3904,16 +3959,16 @@ function generateStdMsg(g) {
 function getRsvpConfirmLinks(guestId) {
   var base = (window.location.origin + window.location.pathname).replace(/\/$/, '');
   var enc = encodeURIComponent(guestId);
-  return '*✅ Yes, I will attend →* ' + base + '?rsvp=' + enc + '&s=1\n'
-       + '*❌ Cannot make it →* ' + base + '?rsvp=' + enc + '&s=2\n'
-       + '*🤔 Will try →* ' + base + '?rsvp=' + enc + '&s=3';
+  return '*✅ Yes, I will attend →* ' + base + '?rsvp=' + enc + '&s=1' + vlLinkExtra() + '\n'
+       + '*❌ Cannot make it →* ' + base + '?rsvp=' + enc + '&s=2' + vlLinkExtra() + '\n'
+       + '*🤔 Will try →* ' + base + '?rsvp=' + enc + '&s=3' + vlLinkExtra();
 }
 
 // ── Guest RSVP Portal (shown when guest taps the link) ──────────
 function showGuestRsvpPortal(guestId, preStatus) {
   var g = (guests||[]).find(function(x){ return x.id===guestId; });
-  var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
-  var familyName = (typeof branding!=='undefined'&&branding&&branding.familyName) ? branding.familyName : 'Shah Family';
+  var coupleName = vlCoupleName();
+  var familyName = vlFamilyName();
   var statusMap = {'1':'confirmed','2':'declined','3':'maybe'};
   var initStatus = statusMap[preStatus] || '';
 
@@ -4079,7 +4134,7 @@ function submitGuestRsvp(guestId) {
   var portal = document.getElementById('guestRsvpPortal');
   if (!portal) return;
   var labelMap = {'confirmed':'✅ Yes, attending!','declined':'❌ Not attending','maybe':'🤔 Will try to come'};
-  var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
+  var coupleName = vlCoupleName();
   portal.innerHTML =
     '<div style="max-width:440px;width:100%;text-align:center;padding-top:60px;">'
     + '<div style="font-size:64px;margin-bottom:16px;">'+(status==='confirmed'?'🎉':status==='declined'?'💐':'🌸')+'</div>'
@@ -4103,6 +4158,9 @@ function handleRsvpUrlParam() {
     var gid = params.get('rsvp');
     var s = params.get('s');
     if (!gid) return;
+    if (params.get('cn')) window.__vlGuestCouple = params.get('cn');
+    if (params.get('fn')) window.__vlGuestFamily = params.get('fn');
+    if (!params.get('cn') && /^v_t/.test(gid)) window.__vlGuestNeutral = true;
     // Remove params from URL immediately
     history.replaceState({}, '', window.location.pathname);
     // Pre-select status
@@ -4142,8 +4200,8 @@ function showFuncRsvpPortal(guestId) {
   var WORKER = 'https://vivaah-auth.rms-d21.workers.dev';
   var ALL_EVENTS = ['Ganesh-Grahshanti','Mosalu','Mehendi','Sangeet','Haldi','Marriage','Reception','Kankotri'];
   var EMOJIS = {'Kankotri':'📮','Ganesh-Grahshanti':'🪔','Mosalu':'🪔','Mehendi':'🌿','Haldi':'💛','Sangeet':'🎶','Marriage':'💍','Reception':'🎊'};
-  var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
-  var familyName = (typeof branding!=='undefined'&&branding&&branding.familyName) ? branding.familyName : 'Shah Family';
+  var coupleName = vlCoupleName();
+  var familyName = vlFamilyName();
   var g = (guests||[]).find(function(x){return x.id===guestId;});
   var guestName = g ? (g.name||'Guest') : (window._frsvpUrlName || 'Guest');
   var maxGuests = g ? (Number(g.maxGuests||0)||0) : 0;
@@ -4797,7 +4855,7 @@ function submitFuncRsvp(guestId, WORKER) {
   }
 
   // Show premium thank-you screen
-  var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
+  var coupleName = vlCoupleName();
   var attendingFuncs = invitedEvents.filter(function(ev){ return functions[ev]&&functions[ev].attending; });
   var missingFuncs = invitedEvents.filter(function(ev){ return functions[ev]&&!functions[ev].attending; });
   var EMOJIS2 = {'Kankotri':'📮','Ganesh-Grahshanti':'🪔','Mosalu':'🪔','Mehendi':'🌿','Haldi':'💛','Sangeet':'🎶','Marriage':'💍','Reception':'🎊'};
@@ -4871,6 +4929,9 @@ function handleFuncRsvpUrlParam() {
     var params = new URLSearchParams(window.location.search);
     var gid = params.get('frsvp');
     if (!gid) return;
+    if (params.get('cn')) window.__vlGuestCouple = params.get('cn');
+    if (params.get('fn')) window.__vlGuestFamily = params.get('fn');
+    if (!params.get('cn') && /^v_t/.test(gid)) window.__vlGuestNeutral = true;
     // Read no-kids flags from URL (encoded by host when generating link)
     var nkParam = params.get('nk') || '';
     var urlNoKids = {};
@@ -4961,10 +5022,10 @@ function sendFuncRsvpLink(guestId) {
   // Encode per-function guest caps (funcCaps) if set for this guest
   var caps = g.funcCaps || {};
   var capsParam = Object.keys(caps).filter(function(ev){return caps[ev]>0;}).map(function(ev){return encodeURIComponent(ev)+':'+caps[ev];}).join(',');
-  var link = base+'?frsvp='+encodeURIComponent(guestId)+(g&&g.name?'&gn='+encodeURIComponent(g.name):'')
+  var link = base+'?frsvp='+encodeURIComponent(guestId)+(g&&g.name?'&gn='+encodeURIComponent(g.name):'')+vlLinkExtra()
     +(nkParam?'&nk='+encodeURIComponent(nkParam):'')
     +(capsParam?'&caps='+encodeURIComponent(capsParam):'');
-  var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
+  var coupleName = vlCoupleName();
   var msg = 'Dear '+(g.name||'there')+',\n\nYou are warmly invited to '+(coupleName)+'\'s wedding celebrations! 🌸\n\nPlease let us know which functions you\'ll grace us with your presence and how many will be joining:\n\n👉 '+link+'\n\nJust tap, tick the events, and you\'re done — takes 30 seconds!\n\nWith love & gratitude 💕';
   var ph = (g.phone||'').replace(/\D/g,'');
   var knownPfx=['91','65','971','974','966','968','973','965','44','1','61','64','60','852','81','49','33','39','41','31','46','27','254'];
@@ -4980,7 +5041,7 @@ function copyFuncRsvpLink(guestId) {
   var nkParam = Object.keys(noKidsFunctions||{}).filter(function(ev){return noKidsFunctions[ev];}).join(',');
   var caps = (g && g.funcCaps) || {};
   var capsParam = Object.keys(caps).filter(function(ev){return caps[ev]>0;}).map(function(ev){return encodeURIComponent(ev)+':'+caps[ev];}).join(',');
-  var link = base+'?frsvp='+encodeURIComponent(guestId)+(g&&g.name?'&gn='+encodeURIComponent(g.name):'')
+  var link = base+'?frsvp='+encodeURIComponent(guestId)+(g&&g.name?'&gn='+encodeURIComponent(g.name):'')+vlLinkExtra()
     +(nkParam?'&nk='+encodeURIComponent(nkParam):'')
     +(capsParam?'&caps='+encodeURIComponent(capsParam):'');
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -5884,7 +5945,7 @@ function generateFuncRsvpBulk() {
   if (!list.length) { showToast('No guests with phone numbers found'); return; }
   var base = (window.location.origin + window.location.pathname).replace(/\/$/, '');
   var text = list.map(function(g){
-    return g.name + ': ' + base + '?frsvp=' + encodeURIComponent(g.id) + '&gn=' + encodeURIComponent(g.name||'');
+    return g.name + ': ' + base + '?frsvp=' + encodeURIComponent(g.id) + '&gn=' + encodeURIComponent(g.name||'') + vlLinkExtra();
   }).join('\n');
   var ta = document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
   showToast('All per-function RSVP links copied! (' + list.length + ' guests)');
@@ -6205,8 +6266,8 @@ function tySend50Open() {
 function generateThankYouNotes() {
   var el = document.getElementById('thankYouNotesList');
   if (!el) return;
-  var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
-  var familyName = (typeof branding!=='undefined'&&branding&&branding.familyName) ? branding.familyName : 'Shah Family';
+  var coupleName = vlCoupleName();
+  var familyName = vlFamilyName();
 
   // Include ALL guests who have a name — not just those with funcRsvp data
   var eligibleGuests = (guests||[]).filter(function(g){ return g.name && g.name.trim(); });
@@ -6600,7 +6661,7 @@ function generateInviteMsg(g) {
     'Reception': ['The Afterglow','An evening of elegance and togetherness,\ncelebrating the beginning of their forever.']
   };
   var ALL_EVENTS = ['Kankotri','Ganesh-Grahshanti','Mosalu','Mehendi','Sangeet','Haldi','Marriage','Reception'];
-  var coupleName = (branding && branding.title) ? branding.title : 'Mrishana & Spandan';
+  var coupleName = vlCoupleName();
   var familyName = (branding && branding.familyName) ? branding.familyName : (coupleName.split(/\s+and\s+|\s+&\s+/i)[0].trim().split(' ').pop() + ' Family');
   var blessings = (branding && branding.blessings) ? branding.blessings : '';
   var blessLine = blessings ? '\nWith Blessings,\n' + blessings + '\n\n' : '\n';
@@ -6622,8 +6683,8 @@ function generateInviteMsg(g) {
     var _fnk = Object.keys(noKidsFunctions||{}).filter(function(ev){return noKidsFunctions[ev];}).join(',');
     var _fcaps = g.funcCaps || {};
     var _fcp = Object.keys(_fcaps).filter(function(ev){return _fcaps[ev]>0;}).map(function(ev){return encodeURIComponent(ev)+':'+_fcaps[ev];}).join(',');
-    var _flink = _fb+'?frsvp='+encodeURIComponent(g.id)+'&gn='+encodeURIComponent(g.name||'')+(_fnk?'&nk='+encodeURIComponent(_fnk):'')+(_fcp?'&caps='+encodeURIComponent(_fcp):'');
-    return DEFAULT_WA_MSG.replace('[Name]', g.name||'') + '\n\n✅ *Kindly confirm your attendance:*\n👉 ' + _flink;
+    var _flink = _fb+'?frsvp='+encodeURIComponent(g.id)+'&gn='+encodeURIComponent(g.name||'')+vlLinkExtra()+(_fnk?'&nk='+encodeURIComponent(_fnk):'')+(_fcp?'&caps='+encodeURIComponent(_fcp):'');
+    return DEFAULT_WA_MSG.replace('[Name]', g.name||'').replace('[Family]', vlFamilyName()) + '\n\n✅ *Kindly confirm your attendance:*\n👉 ' + _flink;
   }
   var lines = invited.map(function(ev) {
     var t = eventTimeline[ev]||{};
@@ -6639,7 +6700,7 @@ function generateInviteMsg(g) {
   var _nkParam = Object.keys(noKidsFunctions||{}).filter(function(ev){return noKidsFunctions[ev];}).join(',');
   var _caps = g.funcCaps || {};
   var _capsParam = Object.keys(_caps).filter(function(ev){return _caps[ev]>0;}).map(function(ev){return encodeURIComponent(ev)+':'+_caps[ev];}).join(',');
-  var _frsvpLink = _base2+'?frsvp='+encodeURIComponent(g.id)+'&gn='+encodeURIComponent(g.name||'')+(_nkParam?'&nk='+encodeURIComponent(_nkParam):'')+(_capsParam?'&caps='+encodeURIComponent(_capsParam):'');
+  var _frsvpLink = _base2+'?frsvp='+encodeURIComponent(g.id)+'&gn='+encodeURIComponent(g.name||'')+vlLinkExtra()+(_nkParam?'&nk='+encodeURIComponent(_nkParam):'')+(_capsParam?'&caps='+encodeURIComponent(_capsParam):'');
   return 'Dear 🪷 *'+(g.name||'')+'* 🪷\n\n' +
     'We joyfully invite you to celebrate\n\n' +
     '✨ *' + coupleName + '\'s Wedding!* ✨\n\n' +
@@ -7050,54 +7111,58 @@ async function checkAndShowSetup(email) {
 }
 
 async function loadCoupleBranding(email) {
-  if (!email) return;
-  if (email === 'horizoneworld@gmail.com' || email === 'rmsfincoresolutions@gmail.com') return;
-  try {
-    var r = await fetch('https://vivaah-auth.rms-d21.workers.dev/get-branding?email=' + encodeURIComponent(email));
-    var d = await r.json();
-    if (d.found) {
-      var bride = d.brideName || '';
-      var groom = d.groomName || '';
-      if (bride || groom) {
-        var names = bride + (bride && groom ? ' & ' : '') + groom;
-        // Desktop elements
+  // platform owner accounts keep the built-in names; every customer shows their own setup details
+  var cand = [];
+  [email, (typeof vlOwner === 'function' ? vlOwner() : '')].forEach(function(e){
+    e = String(e || '').trim().toLowerCase();
+    if (e && !vlIsOwnerEmail(e) && cand.indexOf(e) < 0) cand.push(e);
+  });
+  if (!cand.length) return;
+  vlApplyCoupleToPage();   // never leave another wedding's names on screen while the details load
+  for (var i = 0; i < cand.length; i++) {
+    try {
+      var r = await fetch('https://vivaah-auth.rms-d21.workers.dev/get-branding?email=' + encodeURIComponent(cand[i]));
+      var d = await r.json();
+      // the server sends { branding: {...} }; older replies were flat with found:true
+      var b = d && (d.branding || (d.found ? d : null));
+      if (!b) continue;
+      var bride = b.brideName || '';
+      var groom = b.groomName || '';
+      var names = b.title || (bride + (bride && groom ? ' & ' : '') + groom);
+      var dt = b.weddingDate ? vlParseDate(b.weddingDate) : null;
+      window.__vlCouple = {
+        names: names, bride: bride, groom: groom,
+        familyName: b.familyName || '',
+        date: b.weddingDate || '',
+        dateText: dt ? dt.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}) : ''
+      };
+      if (names) {
         var brandTitle = document.getElementById('brandTitle');
         if (brandTitle) brandTitle.textContent = names + ' — Vivaah Ledger';
-        var cdNames = document.getElementById('countdownCoupleNames');
-        if (cdNames) cdNames.textContent = '🪔 ' + names + ' 🪔';
-        var footer = document.getElementById('footerCoupleName');
-        if (footer) footer.textContent = names;
-        if (d.weddingDate) {
-          var dt = new Date(d.weddingDate);
-          var cdDate = document.getElementById('countdownDateTxt');
-          if (cdDate) cdDate.textContent = dt.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}) + ' · Shubh Vivah';
-        }
         document.title = names + ' — Vivaah Ledger';
-        // Mobile elements
         var mobTitle = document.getElementById('mobTopTitle');
         if (mobTitle) mobTitle.textContent = '🌸 ' + names;
       }
-      // Desktop music
-      if (d.musicUrl) {
+      vlApplyCoupleToPage();
+      try { if (typeof startCountdown === 'function') startCountdown(); } catch(e) {}
+      // music
+      if (b.musicUrl) {
         var audio = document.getElementById('weddingMusic');
         if (audio) {
-          audio.innerHTML = '<source src="' + d.musicUrl + '" type="audio/mpeg">';
+          audio.innerHTML = '<source src="' + b.musicUrl + '" type="audio/mpeg">';
           audio.load();
-          window._coupleMusic = d.musicUrl;
+          window._coupleMusic = b.musicUrl;
         }
-        // Mobile music — same URL
         var mobAudio = document.getElementById('mobWeddingMusic');
         if (mobAudio) {
-          mobAudio.innerHTML = '<source src="' + d.musicUrl + '" type="audio/mpeg">';
+          mobAudio.innerHTML = '<source src="' + b.musicUrl + '" type="audio/mpeg">';
           mobAudio.load();
         }
       }
-      // Desktop rangoli
-      if (d.rangoli) {
-        applyRangoliStyle(d.rangoli);
-      }
-    }
-  } catch(e) { console.log('Branding load error:', e); }
+      if (b.rangoli) { applyRangoliStyle(b.rangoli); }
+      return;
+    } catch(e) { console.log('Branding load error:', e); }
+  }
 }
 
 /* ── Per-couple rangoli SVG backgrounds ────────────────────── */
@@ -7610,6 +7675,10 @@ function startCountdown() {
       if (d > new Date()) { targetDate=d; targetName=ev; break; }
     }
   }
+  if (!targetDate && window.__vlCouple && window.__vlCouple.date) {
+    var _cd = vlParseDate(window.__vlCouple.date);
+    if (_cd) { _cd.setHours(20,0,0,0); if (_cd > new Date()) { targetDate = _cd; targetName = 'Marriage'; } }
+  }
   var wrap = document.getElementById('countdownWrap');
   if (!wrap) return;
   if (!targetDate) {
@@ -7729,7 +7798,7 @@ function waSend() {
 // ── Kankotri WhatsApp ─────────────────────────────────────────────
 function generateKankotriMsg(g){
   var t=eventTimeline['Kankotri']||{};
-  var coupleName=(branding&&branding.title)?branding.title:'Mrishana & Spandan';
+  var coupleName=vlCoupleName();
   var familyName=coupleName.split(/\s+and\s+|\s+&\s+/i)[0].trim().split(' ').pop()+' Family';
   var blessings=(branding&&branding.blessings)?branding.blessings:'';
   var blessLine=blessings?'\nWith Blessings,\n'+blessings+'\n\n':'\n';
@@ -7762,7 +7831,7 @@ function generateKankotriMsg(g){
     'The first note of a story soon to unfold.\n\n'+
     'Dear \uD83E\uDEB7 *'+(g.name||'')+'* \uD83E\uDEB7,\n\n'+
     'We joyfully invite you to the auspicious\n\n'+
-    '\uD83D\uDCEE *Kankotri Lekhan Ceremony of Mrishana*\n'+
+    '\uD83D\uDCEE *Kankotri Lekhan Ceremony of '+vlBrideName()+'*\n'+
     (dateStr?'\uD83D\uDCC5 '+dateStr+'\n':'')+
     (timeStr?'\uD83D\uDD50 '+timeStr+'\n':'')+
     '\uD83D\uDCCD '+venueStr2+'\n'+
@@ -8178,7 +8247,7 @@ function printSection(section) {
     '<div class="vl-print-hdr">' +
       '<div class="vl-print-icon">'+cfg.icon+'</div>' +
       '<div><div class="vl-brand"><svg viewBox="0 0 48 48" width="14" height="14" fill="none" style="vertical-align:-2px;margin-right:6px"><circle cx="24" cy="24" r="22" stroke="#D4A24C" stroke-width="2.5"/><path d="M24 8 C30 14,30 20,24 24 C18 20,18 14,24 8Z" fill="#fff"/><path d="M24 24 C30 28,30 34,24 40 C18 34,18 28,24 24Z" fill="#D4A24C"/></svg>VIVAAH LEDGER</div><div class="vl-print-title">'+cfg.title+'</div>' +
-      '<div class="vl-print-meta">Mrishana &amp; Spandan &nbsp;·&nbsp; A product of RMS Fincore Solutions &nbsp;·&nbsp; '+dateStr+' at '+timeStr+'</div></div>' +
+      '<div class="vl-print-meta">'+escapeHtml(vlCoupleName())+' &nbsp;·&nbsp; A product of RMS Fincore Solutions &nbsp;·&nbsp; '+dateStr+' at '+timeStr+'</div></div>' +
     '</div>' +
     '<div class="vl-print-body">'+bodyHTML+'</div>';
 
@@ -11219,14 +11288,10 @@ function renderGuests(){
     const outAhmedabad = guests.filter(g=>g.city&&g.city.trim().toLowerCase()!=='ahmedabad').length;
     const outGujarat = guests.filter(g=>g.state&&g.state.trim().toLowerCase()!=='gujarat').length;
     const international = guests.filter(g=>g.country&&!['india',''].includes(g.country.trim().toLowerCase())).length;
-    const needAccom = guests.filter(g=>g.needsAccommodation);
-    const totalRooms = needAccom.reduce((s,g)=>s+Number(g.rooms||0),0);
-    const totalBeds = needAccom.reduce((s,g)=>s+Number(g.beds||0),0);
-    accomEl.innerHTML = guests.some(g=>g.city||g.state||g.country||g.needsAccommodation) ? `
+    accomEl.innerHTML = guests.some(g=>g.city||g.state||g.country) ? `
       <span class="accom-chip">🏙 Outside Ahmedabad: <b>${outAhmedabad}</b></span>
       <span class="accom-chip">📍 Outside Gujarat: <b>${outGujarat}</b></span>
       <span class="accom-chip">✈️ International: <b>${international}</b></span>
-      ${needAccom.length>0?`<span class="accom-chip alert">🏨 Need accommodation: <b>${needAccom.length}</b> families</span><span class="accom-chip alert">🛏 Rooms: <b>${totalRooms}</b> · Beds: <b>${totalBeds}</b></span>`:''}
     ` : '';
   } else if(accomEl){ accomEl.innerHTML=''; }
 
@@ -11336,10 +11401,6 @@ function renderGuests(){
               <div class="gx-field"><label>City</label><input type="text" value="${escapeHtml(g.city||'')}" placeholder="e.g. Ahmedabad" data-gx="${g.id}|city"></div>
               <div class="gx-field"><label>State</label><input type="text" value="${escapeHtml(g.state||'')}" placeholder="e.g. Gujarat" data-gx="${g.id}|state"></div>
               <div class="gx-field"><label>Country</label><input type="text" value="${escapeHtml(g.country||'India')}" placeholder="India" data-gx="${g.id}|country"></div>
-              <div class="gx-field gx-field-full"><label class="gx-check"><input type="checkbox" ${g.needsAccommodation?'checked':''} data-gx="${g.id}|needsAccommodation"> Needs accommodation</label></div>
-              ${g.needsAccommodation?`
-              <div class="gx-field"><label>Rooms needed</label><input type="number" min="0" value="${g.rooms||''}" placeholder="0" data-gx="${g.id}|rooms"></div>
-              <div class="gx-field"><label>Beds needed</label><input type="number" min="0" value="${g.beds||''}" placeholder="0" data-gx="${g.id}|beds"></div>`:''}
             </div>
           </div>
         </td>
@@ -11535,8 +11596,7 @@ document.getElementById('btnGuestTemplate').onclick = ()=>{
   const wb = XLSX.utils.book_new();
   function blankRow(name, phone, side, city, state, country){
     const row = {'Family / Guest Name':name,'Phone':phone,'Side':side,
-      'City':city||'','State':state||'','Country':country||'India',
-      'Needs Accommodation':'No','Rooms':'','Beds':''};
+      'City':city||'','State':state||'','Country':country||'India'};
     WEDDING_EVENTS.forEach(ev=>{
       row[ev+' Adults'] = '';
       if(WRITER_TRACKED_EVENTS.includes(ev)) row[ev+' Writer'] = '';
@@ -11558,7 +11618,6 @@ document.getElementById('btnGuestTemplate').onclick = ()=>{
   example2['Kankotri Adults']=3; example2['Kankotri Writer']=0;
   example2['Marriage Adults']=3; example2['Marriage Kids']=0;
   example2['Reception Adults']=3; example2['Reception Kids']=1;
-  example2['Needs Accommodation']='Yes'; example2['Rooms']=2; example2['Beds']=4;
 
   const sheet = XLSX.utils.json_to_sheet([example1, example2]);
   XLSX.utils.book_append_sheet(wb, sheet, 'Guest List');
@@ -12966,7 +13025,7 @@ function printVendorDirectory(){
   var MEAL_LABELS={breakfast:'Breakfast + Morning Tea',lunch:'Lunch',dinner:'Dinner',latenight:'Late Night Tea + Snacks'};
   var MEAL_ICONS={breakfast:'🍳',lunch:'🍽️',dinner:'🍽️',latenight:'☕'};
   var WEDDING_EVTS=typeof WEDDING_EVENTS!=='undefined'?WEDDING_EVENTS:['Kankotri','Ganesh-Grahshanti','Mosalu','Mehendi','Sangeet','Haldi','Marriage','Reception'];
-  var couple=(branding&&branding.title)?branding.title:'Mrishana & Spandan';
+  var couple=vlCoupleName();
   var dateStr=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 
   // Group vendors by category
@@ -13213,7 +13272,7 @@ function printGuestsByWaStatus(status){
     '<div class="vl-print-hdr">' +
       '<div class="vl-print-icon">'+cfg.icon+'</div>' +
       '<div><div class="vl-brand"><svg viewBox="0 0 48 48" width="14" height="14" fill="none" style="vertical-align:-2px;margin-right:6px"><circle cx="24" cy="24" r="22" stroke="#D4A24C" stroke-width="2.5"/><path d="M24 8 C30 14,30 20,24 24 C18 20,18 14,24 8Z" fill="#fff"/><path d="M24 24 C30 28,30 34,24 40 C18 34,18 28,24 24Z" fill="#D4A24C"/></svg>VIVAAH LEDGER</div><div class="vl-print-title">'+cfg.title+'</div>' +
-      '<div class="vl-print-meta">Mrishana &amp; Spandan &nbsp;·&nbsp; A product of RMS Fincore Solutions &nbsp;·&nbsp; '+dateStr+' at '+timeStr+'</div></div>' +
+      '<div class="vl-print-meta">'+escapeHtml(vlCoupleName())+' &nbsp;·&nbsp; A product of RMS Fincore Solutions &nbsp;·&nbsp; '+dateStr+' at '+timeStr+'</div></div>' +
     '</div>' +
     '<div class="vl-print-body">'+bodyHTML+'</div>';
 
@@ -13318,7 +13377,7 @@ function doPrintFunctionWise(filterEv){
     '<div style="font-family:Arial,sans-serif;color:#2A1F1A;">'
     +'<div style="background:'+titleBg+';color:#fff;padding:20px 24px 16px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">'
       +'<div style="font-size:24px;font-family:Georgia,serif;font-weight:700;">'+(isSingle?filterEv+' — Guest List':'Function-wise Guest Lists')+'</div>'
-      +'<div style="font-size:11px;opacity:0.75;margin-top:4px;">Mrishana &amp; Spandan &nbsp;·&nbsp; A product of RMS Fincore Solutions &nbsp;·&nbsp; '+dateStr+' at '+timeStr+'</div>'
+      +'<div style="font-size:11px;opacity:0.75;margin-top:4px;">'+escapeHtml(vlCoupleName())+' &nbsp;·&nbsp; A product of RMS Fincore Solutions &nbsp;·&nbsp; '+dateStr+' at '+timeStr+'</div>'
     +'</div>'
     +'<div style="padding:20px 24px;">'+sectionsHTML+'</div>'
     +'</div>';
@@ -13868,7 +13927,7 @@ document.getElementById('btnPrintKankotri').onclick=()=>{
     + '<div class="vl-print-hdr">'
       + '<div class="vl-print-icon">𖥸</div>'
       + '<div><div class="vl-brand"><svg viewBox="0 0 48 48" width="14" height="14" fill="none" style="vertical-align:-2px;margin-right:6px"><circle cx="24" cy="24" r="22" stroke="#D4A24C" stroke-width="2.5"/><path d="M24 8 C30 14,30 20,24 24 C18 20,18 14,24 8Z" fill="#fff"/><path d="M24 24 C30 28,30 34,24 40 C18 34,18 28,24 24Z" fill="#D4A24C"/></svg>VIVAAH LEDGER</div><div class="vl-print-title">Kankotri — Invitation Card Management'+kStatusLabel+'</div>'
-      + '<div class="vl-print-meta">Mrishana &amp; Spandan &nbsp;·&nbsp; A product of RMS Fincore Solutions &nbsp;·&nbsp; '+kDateStr+' at '+kTimeStr+'</div></div>'
+      + '<div class="vl-print-meta">'+escapeHtml(vlCoupleName())+' &nbsp;·&nbsp; A product of RMS Fincore Solutions &nbsp;·&nbsp; '+kDateStr+' at '+kTimeStr+'</div></div>'
     + '</div>'
     + '<div class="vl-print-body">'+bodyContent+'</div>'
     + '<div id="printActions">'
@@ -19059,8 +19118,8 @@ window.mobGenerateTY = function() {
   if (!listEl) return;
   // Sync addr mode with desktop
   window._tyAddrMode = window._mobTyAddrMode;
-  var coupleName = (typeof branding!=='undefined'&&branding&&branding.title) ? branding.title : 'Mrishana & Spandan';
-  var familyName = (typeof branding!=='undefined'&&branding&&branding.familyName) ? branding.familyName : 'Shah Family';
+  var coupleName = vlCoupleName();
+  var familyName = vlFamilyName();
   var allGuests = (guests||[]).filter(function(g){ return g.name && g.name.trim(); });
   if (!allGuests.length) {
     listEl.innerHTML='<div style="padding:20px;text-align:center;color:#888;">No guests found.</div>';
@@ -20037,7 +20096,7 @@ function mobResendRsvpLink(guestId) {
   var _nkR = Object.keys(noKidsFunctions||{}).filter(function(ev){return noKidsFunctions[ev];}).join(',');
   var _capsR = g.funcCaps || {};
   var _capsRp = Object.keys(_capsR).filter(function(ev){return _capsR[ev]>0;}).map(function(ev){return encodeURIComponent(ev)+':'+_capsR[ev];}).join(',');
-  var frsvpLink = base+'?frsvp='+enc+'&gn='+encodeURIComponent(g.name||'')+(_nkR?'&nk='+encodeURIComponent(_nkR):'')+(_capsRp?'&caps='+encodeURIComponent(_capsRp):'');
+  var frsvpLink = base+'?frsvp='+enc+'&gn='+encodeURIComponent(g.name||'')+vlLinkExtra()+(_nkR?'&nk='+encodeURIComponent(_nkR):'')+(_capsRp?'&caps='+encodeURIComponent(_capsRp):'');
   var msg = 'Dear ' + name + ',\n\n'
     + 'We noticed we haven\'t received your RSVP yet for our wedding celebrations. 🙏\n\n'
     + 'Could you please take a moment to confirm:\n'
