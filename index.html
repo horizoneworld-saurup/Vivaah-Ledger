@@ -833,6 +833,8 @@
   .rangoli-wrap .sep{color:#c0527a;font-size:24px;align-self:center;font-weight:700;}
   .rangoli-wrap .names{font-family:'Playfair Display','Cormorant Garamond',serif;font-size:20px;color:#4a0826;font-style:italic;font-weight:700;text-shadow:0 0 12px rgba(255,255,255,.9),0 0 22px rgba(255,255,255,.7);margin-bottom:5px;}
   .rangoli-wrap .date-txt{font-size:11px;color:#7a1838;letter-spacing:2px;font-weight:700;text-shadow:0 0 10px rgba(255,255,255,.85);}
+  .rangoli-wrap.rg-dark .r-title,.rangoli-wrap.rg-dark .names{color:#FFE7B0;text-shadow:0 1px 8px rgba(0,0,0,.85),0 0 16px rgba(0,0,0,.6);}
+  .rangoli-wrap.rg-dark .r-sub,.rangoli-wrap.rg-dark .date-txt{color:#F4C9A0;text-shadow:0 1px 6px rgba(0,0,0,.85);}
   .rangoli-wrap .garland{font-size:15px;letter-spacing:3px;margin-top:12px;}
   /* Music button */
   .music-btn{position:absolute;top:12px;right:14px;z-index:50;background:rgba(255,255,255,0.85);border:1.5px solid #e8892a;border-radius:20px;padding:4px 10px;font-size:12px;cursor:pointer;color:#7a1838;font-weight:700;pointer-events:all;}
@@ -1715,6 +1717,16 @@ function vlSeedMarriageDate(){
     try{ if(typeof renderTimeline==='function') renderTimeline(); }catch(e){}
     try{ if(typeof saveTimeline==='function') saveTimeline(); }catch(e){}
   }catch(e){}
+}
+function vlPoweredBy(){
+  return '<div style="text-align:center;font-size:10px;color:#999;margin:22px 0 6px;padding-top:10px;border-top:1px solid #e5e5e5;font-family:Arial,sans-serif;">Powered by Vivaah Ledger</div>';
+}
+function vlReportHead(subtitle){
+  var d=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'});
+  return '<div style="text-align:center;margin:0 0 16px;padding-bottom:10px;border-bottom:2px solid #8B1A6B;font-family:Georgia,serif;">'
+    +'<div style="font-size:20px;font-weight:700;color:#5C1A2B;">&#127802; '+escHtml(vlCoupleName())+'</div>'
+    +(subtitle?'<div style="font-size:13px;color:#555;margin-top:4px;">'+escHtml(subtitle)+'</div>':'')
+    +'<div style="font-size:11px;color:#888;margin-top:3px;">Printed on '+d+'</div></div>';
 }
 function vlParseDate(v){
   var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v||''));
@@ -5344,7 +5356,7 @@ function sendLogisticsWA(guestId) {
   var fr = g.funcRsvp || {};
   var needH = !!(fr.needHotel||(fr.stay&&fr.stay.type==='host')||g.needsHotel);
   var needP = !!(fr.needPickup||(fr.pickup&&fr.pickup.type==='host')||g.needsPickup);
-  var br = (branding&&branding.coupleName) ? branding.coupleName : 'the wedding';
+  var br = vlCoupleName();
   var msg = 'Dear ' + (g.name||'Guest') + ',\n\n'
     + 'Here are your personalised travel arrangements for ' + br + ':\n\n';
   if (needH && la.hotelName) {
@@ -5403,7 +5415,7 @@ function sendBookingConfirmWA(guestId) {
   var fr = g.funcRsvp || {};
   var pk = fr.pickup || {};
   var dp = fr.drop || {};
-  var br = (branding&&branding.coupleName) ? branding.coupleName : 'the wedding';
+  var br = vlCoupleName();
   var travelLink = window.location.origin + '/?travelRsvp=' + guestId;
 
   var msg = 'Dear ' + (g.name||'Guest') + ',\n\n'
@@ -5483,7 +5495,7 @@ function sendTravelReminderWA(guestId) {
   var g = (guests||[]).find(function(x){return x.id===guestId;});
   if (!g) return;
   var la = g.logisticsAssign || {};
-  var br = (branding&&branding.coupleName) ? branding.coupleName : 'the wedding';
+  var br = vlCoupleName();
   var travelLink = window.location.origin + '/?travelRsvp=' + guestId;
   var sentDaysAgo = la.bookingSentAt ? Math.floor((Date.now()-la.bookingSentAt)/86400000) : '?';
 
@@ -5676,7 +5688,7 @@ function showTravelRsvpPortal(guestId) {
   // Fetch guest data and pre-fill
   var g = (guests||[]).find(function(x){return x.id===guestId;});
   var gName = g ? (g.name||'Guest') : 'Guest';
-  var br = (branding&&branding.coupleName) ? branding.coupleName : 'the wedding';
+  var br = vlCoupleName();
 
   var old = document.getElementById('travelRsvpPortal');
   if (old) old.remove();
@@ -7300,6 +7312,7 @@ function applyRangoliStyle(style) {
       var cardBg = {diya:'#1a0800', floral:'#1a0028', geometric:'#001525', mandala:'#fce4ec'};
       card.style.background = cardBg[style] || '#fce4ec';
       card.style.borderColor = {diya:'#FF8C00', floral:'#E91E63', geometric:'#00BCD4', mandala:'#e8aac0'}[style] || '#e8aac0';
+      wrap.classList.toggle('rg-dark', ['diya','floral','geometric'].indexOf(style)>=0);   // light text on the dark styles
     }
   }
   // Update falling petals to match style
@@ -8310,12 +8323,13 @@ function printSection(section) {
     + '#printActions{position:fixed;bottom:20px;right:20px;display:flex;gap:10px;z-index:9999;}'
     + '@media print{#printActions{display:none!important;}@page{margin:8mm;}}</style>'
     + '</head><body>'
+    + vlReportHead(cfg.title)
     + html
     + '<div id="printActions">'
       + '<button onclick="window.close()" style="background:#888;color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:13px;cursor:pointer;">✕ Close</button>'
       + '<button onclick="window.print()" style="background:'+cfg.color+';color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:13px;cursor:pointer;font-weight:600;">🖨️ Print / Save PDF</button>'
     + '</div>'
-    + '</body></html>';
+    + vlPoweredBy() + '</body></html>';
 
   var pw = window.open('','_blank','width=1050,height=800,scrollbars=yes');
   if (pw) {
@@ -12473,6 +12487,7 @@ async function saveTimeline(){ await storageSet('wedding-timeline',JSON.stringif
 
 function renderTimeline(){
   const grid=document.getElementById('timelineGrid'); if(!grid) return;
+  try{ if(typeof updateSectionBadges==='function') updateSectionBadges(); }catch(e){}   // keep the 'N events' / 'Next:' chips in step
   // Update vendor selects in reminder cards
   ['trial','clothes'].forEach(key=>{
     const sel=document.getElementById(key+'Vendor'); if(!sel) return;
@@ -12563,7 +12578,7 @@ document.getElementById('btnPrintTimeline').onclick=()=>{
   renderTimeline();
   // Extract rendered timeline HTML and open in new window for printing
   var tlBody=document.getElementById('timelineBody'); var tlContent=tlBody?tlBody.innerHTML:'';
-  var couple=(branding&&branding.coupleName)?branding.coupleName:'the Wedding';
+  var couple=vlCoupleName();
   var dateStr=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'});
   var tlDoc='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Event Timeline — '+escapeHtml(couple)+'</title>'
     +'<style>*{box-sizing:border-box;}body{font-family:Arial,sans-serif;margin:0;padding:20px;color:#222;}'
@@ -12579,7 +12594,7 @@ document.getElementById('btnPrintTimeline').onclick=()=>{
     +'<div id="printActions">'
       +'<button onclick="window.close()" style="background:#888;color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:13px;cursor:pointer;">✕ Close</button>'
       +'<button onclick="window.print()" style="background:#1A5C5C;color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:13px;cursor:pointer;font-weight:600;">🖨️ Print / Save PDF</button>'
-    +'</div></body></html>';
+    +'</div>'+vlPoweredBy()+'</body></html>';
   var pw=window.open('','_blank','width=1050,height=800,scrollbars=yes');
   if(pw){pw.document.open();pw.document.write(tlDoc);pw.document.close();}
   else{if(typeof showToast==='function')showToast('Allow pop-ups for this site to open the print window.',4000);}
@@ -12688,7 +12703,7 @@ function printPageSection(mode,eventFilter){
   function fmtAmt(n){ n=Number(n)||0; return '₹'+n.toLocaleString('en-IN'); }
 
   // Build a combined overlay with all sections instead of printing the main page directly
-  var couple=(branding&&branding.coupleName)?branding.coupleName:'the Wedding';
+  var couple=vlCoupleName();
   var dateStr=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'});
 
   var sections=[];
@@ -12994,7 +13009,7 @@ function printPageSection(mode,eventFilter){
       +'<button onclick="window.print()" style="background:#5C1A2B;color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:13px;cursor:pointer;font-weight:600;">🖨️ Print / Save PDF</button>'
     +'</div>'
     +bodyHTML
-    +'</body></html>';
+    +vlPoweredBy()+'</body></html>';
   var pw=window.open('','_blank','width=1000,height=800,scrollbars=yes');
   if(pw){
     pw.document.open();
@@ -13310,11 +13325,11 @@ function printGuestsByWaStatus(status){
     '@media print{#printActions{display:none!important;}@page{margin:8mm;}}';
   var fwDoc='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+cfg.title+'</title>'
     +'<style>*{box-sizing:border-box;}body{font-family:Arial,sans-serif;margin:0;padding:0;}'+fwCSS+'</style>'
-    +'</head><body>'+html
+    +'</head><body>'+vlReportHead(cfg.title)+html
     +'<div id="printActions">'
       +'<button onclick="window.close()" style="background:#888;color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:13px;cursor:pointer;">✕ Close</button>'
       +'<button onclick="window.print()" style="background:'+cfg.color+';color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:13px;cursor:pointer;font-weight:600;">🖨️ Print / Save PDF</button>'
-    +'</div></body></html>';
+    +'</div>'+vlPoweredBy()+'</body></html>';
   var fwpw=window.open('','_blank','width=1050,height=800,scrollbars=yes');
   if(fwpw){fwpw.document.open();fwpw.document.write(fwDoc);fwpw.document.close();}
   else{if(typeof showToast==='function')showToast('Allow pop-ups for this site to open the print window.',4000);}
@@ -16377,7 +16392,7 @@ function epPrint(){
   }
 
   // ── ASSEMBLE AND PRINT ────────────────────────────────────────────
-  var title=(br.title||'Vivaah Ledger')+' \u2014 Event Planner Summary';
+  var title=vlCoupleName()+' \u2014 Event Planner Summary';
   var html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+title+'</title>'
     +'<style>*{box-sizing:border-box;margin:0;padding:0;}body{font-family:Georgia,serif;color:#333;padding:20px;}'
     +'@media print{@page{margin:15mm;size:A4;}body{padding:0;}}'
@@ -16393,7 +16408,7 @@ function epPrint(){
     +sec('Gifts & Covers','&#127873;',giftHtml)
     +sec('Carnival Stalls','&#127914;',carnHtml)
     +sec('Clothes','&#128087;',clothHtml)
-    +'</body></html>';
+    +vlPoweredBy()+'</body></html>';
 
   // Insert a Print button so user clicks after page fully renders — avoids blank first page
   var printBtn='<div style="text-align:center;margin-bottom:16px;" class="no-print">'
@@ -16507,7 +16522,7 @@ window.covPrint=function(){
   list.slice().sort(function(a,b){return (a.guestName||'').localeCompare(b.guestName||'');}).forEach(function(c){t+='<tr><td>'+covEsc(c.guestName)+'</td><td>'+covEsc(c.occasion)+'</td><td>'+covEsc(c.receiver)+'</td><td class="r">'+(c.amount?covInr(c.amount):'-')+'</td><td>'+covEsc([c.gift,c.note].filter(Boolean).join(' / '))+'</td></tr>';});
   t+='<tr class="tot"><td colspan="3">GRAND TOTAL</td><td class="r">'+covInr(total)+'</td><td></td></tr></table>';
   var d=new Date().toLocaleString('en-IN');
-  var doc='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Covers Received Report</title><style>body{margin:0;font-family:Arial,sans-serif;color:#222;}.hd{background:#3E0F1C;color:#fff;padding:18px 26px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.br{font-size:10px;letter-spacing:.18em;font-weight:700;color:#E8C77F;}.hd h2{margin:4px 0;font-family:Georgia,serif;}.mt{font-size:11px;opacity:.8;}.bd{padding:10px 26px 70px;}table{width:100%;border-collapse:collapse;}th{background:#7a1f3d;color:#fff;padding:6px 8px;font-size:11px;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact;}td{padding:5px 8px;font-size:12px;border-bottom:1px solid #e3d7c2;}.r{text-align:right;}tr{page-break-inside:avoid;}.tot td{background:#e8d5b0;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact;}#pa{position:fixed;bottom:16px;right:16px;display:flex;gap:8px;}@media print{#pa{display:none;}@page{margin:8mm;}}</style></head><body><div class="hd"><div class="br">A PRODUCT OF RMS FINCORE SOLUTIONS</div><h2>Covers Received Report</h2><div class="mt">'+covEsc(covFilterText())+' &nbsp;&middot;&nbsp; '+covEsc(d)+'</div></div><div class="bd">'+t+'</div><div id="pa"><button onclick="window.close()" style="padding:9px 16px;">Close</button><button onclick="window.print()" style="padding:9px 16px;background:#3E0F1C;color:#fff;border:0;border-radius:6px;">Print / Save PDF</button></div></body></html>';
+  var doc='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Covers Received Report</title><style>body{margin:0;font-family:Arial,sans-serif;color:#222;}.hd{background:#3E0F1C;color:#fff;padding:18px 26px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.br{font-size:10px;letter-spacing:.18em;font-weight:700;color:#E8C77F;}.hd h2{margin:4px 0;font-family:Georgia,serif;}.mt{font-size:11px;opacity:.8;}.bd{padding:10px 26px 70px;}table{width:100%;border-collapse:collapse;}th{background:#7a1f3d;color:#fff;padding:6px 8px;font-size:11px;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact;}td{padding:5px 8px;font-size:12px;border-bottom:1px solid #e3d7c2;}.r{text-align:right;}tr{page-break-inside:avoid;}.tot td{background:#e8d5b0;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact;}#pa{position:fixed;bottom:16px;right:16px;display:flex;gap:8px;}@media print{#pa{display:none;}@page{margin:8mm;}}</style></head><body><div class="hd"><div class="br">A PRODUCT OF RMS FINCORE SOLUTIONS</div><h2>'+covEsc(vlCoupleName())+' &mdash; Covers Received Report</h2><div class="mt">'+covEsc(covFilterText())+' &nbsp;&middot;&nbsp; '+covEsc(d)+'</div></div><div class="bd">'+t+'</div><div id="pa"><button onclick="window.close()" style="padding:9px 16px;">Close</button><button onclick="window.print()" style="padding:9px 16px;background:#3E0F1C;color:#fff;border:0;border-radius:6px;">Print / Save PDF</button></div>'+vlPoweredBy()+'</body></html>';
   var w=window.open('','_blank','width=1000,height=800,scrollbars=yes');
   if(w){w.document.open();w.document.write(doc);w.document.close();}else showToast('Allow pop-ups to open the report',4000);
 };
@@ -19842,8 +19857,7 @@ function printRsvpTracker() {
   var confirmed = list.filter(function(g){return g.callStatus==='confirmed';}).length;
   var declined = list.filter(function(g){return g.callStatus==='declined';}).length;
   var html = '<!DOCTYPE html><html><head><title>RSVP Tracker</title><style>body{font-family:Arial,sans-serif;padding:20px;}table{width:100%;border-collapse:collapse;}th{background:#1B5E20;color:#fff;padding:8px 10px;text-align:left;}td{padding:6px 10px;}.stats{display:flex;gap:16px;margin-bottom:18px;}.stat{background:#f5f5f5;border-radius:8px;padding:10px 18px;text-align:center;}.stat-val{font-size:22px;font-weight:800;color:#1B5E20;}.stat-lbl{font-size:11px;color:#555;}</style></head>'
-    +'<body><h2 style="color:#1B5E20;">RSVP Tracker Report</h2>'
-    +'<p style="color:#555;font-size:12px;">Printed: '+new Date().toLocaleDateString()+'</p>'
+    +'<body>'+vlReportHead('RSVP Tracker Report')
     +'<div class="stats">'
     +'<div class="stat"><div class="stat-val">'+total+'</div><div class="stat-lbl">Total</div></div>'
     +'<div class="stat"><div class="stat-val">'+sent+'</div><div class="stat-lbl">WA Sent</div></div>'
@@ -19851,12 +19865,55 @@ function printRsvpTracker() {
     +'<div class="stat"><div class="stat-val">'+declined+'</div><div class="stat-lbl">Declined</div></div>'
     +'</div>'
     +'<table><thead><tr><th>Guest</th><th>Side</th><th>Phone</th><th>WA Sent</th><th>RSVP</th><th>Confirmed #</th></tr></thead><tbody>'+rows+'</tbody></table>'
-    +'</body></html>';
+    +vlPoweredBy()+'</body></html>';
   var w = window.open('','_blank');
   w.document.write(html);
   w.document.close();
   w.print();
 }
+
+function exportPrefnRsvpExcel() {
+  var EVENTS = (typeof WEDDING_EVENTS !== 'undefined') ? WEDDING_EVENTS : ['Ganesh-Grahshanti','Mosalu','Mehendi','Sangeet','Haldi','Marriage','Reception'];
+  var all = (typeof guests !== 'undefined' && Array.isArray(guests)) ? guests : [];
+  var responded = all.filter(function(g){ return g.funcRsvp && g.funcRsvp.functions && Object.keys(g.funcRsvp.functions).length > 0; });
+  if (!responded.length) { showToast('No RSVP responses yet - nothing to export'); return; }
+  var head = ['Guest / Family','Phone'];
+  EVENTS.forEach(function(ev){ head.push(ev+' - Adults'); head.push(ev+' - Kids'); head.push(ev+' - Food'); });
+  head = head.concat(['Hotel needed','Pickup needed']);
+  var rows = responded.map(function(g){
+    var fr = g.funcRsvp || {}, fn = fr.functions || {};
+    var r = [g.name||'', g.phone||''];
+    EVENTS.forEach(function(ev){
+      var e = fn[ev];
+      if (e && e.attending) { r.push(e.adults||0); r.push(((e.kids6!=null?e.kids6:e.kids)||0)+(e.kids12||0)); r.push(e.foodPref||''); }
+      else { r.push(''); r.push(''); r.push(''); }
+    });
+    r.push((fr.needHotel||g.needsHotel)?'Yes':'No'); r.push((fr.needPickup||g.needsPickup)?'Yes':'No');
+    return r;
+  });
+  var tot = ['TOTAL',''];
+  EVENTS.forEach(function(ev, i){
+    var a = 0, k = 0;
+    rows.forEach(function(r){ a += Number(r[2+i*3])||0; k += Number(r[3+i*3])||0; });
+    tot.push(a); tot.push(k); tot.push('');
+  });
+  var wsData = [[vlCoupleName()+' - Pre-Function RSVP Dashboard'], ['Exported '+new Date().toLocaleDateString('en-IN')], [], head].concat(rows).concat([tot, [], ['Powered by Vivaah Ledger']]);
+  if (typeof XLSX !== 'undefined') {
+    var wb = XLSX.utils.book_new();
+    var ws = XLSX.utils.aoa_to_sheet(wsData);
+    ws['!cols'] = [{wch:24},{wch:14}].concat(EVENTS.map(function(){ return [{wch:10},{wch:8},{wch:10}]; }).reduce(function(a,b){ return a.concat(b); }, [])).concat([{wch:13},{wch:13}]);
+    XLSX.utils.book_append_sheet(wb, ws, 'Pre-Function RSVP');
+    XLSX.writeFile(wb, 'Pre_Function_RSVP.xlsx');
+    showToast('Excel exported');
+  } else {
+    var csv = '\uFEFF' + wsData.map(function(r){ return r.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
+    var blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'Pre_Function_RSVP.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    showToast('Excel library not available - saved as CSV (opens in Excel)');
+  }
+}
+window.exportPrefnRsvpExcel = exportPrefnRsvpExcel;
 
 function exportRsvpPdf() {
   printRsvpTracker();
@@ -20054,10 +20111,10 @@ function printTransportReport(uid) {
   // Remove all button elements from print view to avoid duplicate Print/Excel buttons
   contentHTML = contentHTML.replace(/<button[^>]*>[\s\S]*?<\/button>/gi, '');
   w.document.write('<!DOCTYPE html><html><head><title>Transport Report — Wedding</title><style>body{font-family:sans-serif;padding:20px;font-size:12px;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;}th{background:#37474F;color:#fff;}@media print{.no-print{display:none;}}</style></head><body>');
-  w.document.write('<h2>🚐 Transport Report — ' + (typeof weddingTitle !== 'undefined' ? weddingTitle : 'Wedding') + '</h2>');
+  w.document.write('<h2>🚐 Transport Report — ' + vlCoupleName() + '</h2>');
   w.document.write(contentHTML);
   w.document.write('<br><div class="no-print"><button onclick="window.print()" style="background:#37474F;color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:13px;cursor:pointer;">🖨 Print</button></div>');
-  w.document.write('</body></html>');
+  w.document.write(vlPoweredBy()+'</body></html>');
   w.document.close();
   setTimeout(function(){ w.focus(); }, 300);
 }
