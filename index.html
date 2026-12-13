@@ -1770,6 +1770,56 @@ function vlMusicDirect(u){
   var m=u.match(/[/=]([a-zA-Z0-9_-]{25,})/);
   return m ? 'https://drive.google.com/uc?export=download&id='+m[1] : u;
 }
+
+/* ── Music policy ──────────────────────────────────────────────────
+   Nothing plays on the login / sign-up screens.
+   Platform owner accounts: the built-in song starts after sign-in.
+   Customers: only the song they added in setup (Google Drive link); no song = no music, no button.  */
+var VL_DEFAULT_SONG = '/Sajna_Darshan_Raval.mp3';
+function vlMusicSetSource(url){
+  ['weddingMusic','mobWeddingMusic'].forEach(function(id){
+    var a=document.getElementById(id); if(!a) return;
+    try{ a.pause(); }catch(e){}
+    a.innerHTML = url ? '<source src="'+String(url).replace(/"/g,'&quot;')+'" type="audio/mpeg">' : '';
+    try{ a.load(); }catch(e){}
+  });
+  var show = url ? '' : 'none';
+  var b1=document.getElementById('musicBtn'); if(b1) b1.style.display=show;
+  var b2=document.getElementById('mobMusicBtn'); if(b2) b2.style.display=show;
+}
+function vlSignedIn(){
+  var o=document.getElementById('saasAuthOverlay'); if(!o) return true;
+  try{ return window.getComputedStyle(o).display==='none'; }catch(e){ return o.style.display==='none'; }
+}
+function vlMusicHasSource(){ var a=document.getElementById('weddingMusic'); return !!(a && a.querySelector('source')); }
+function vlMusicReady(){ return vlSignedIn() && vlMusicHasSource(); }
+function vlMusicKick(){
+  try{
+    if(!vlMusicReady()) return;
+    var d=document.getElementById('weddingMusic'), m=document.getElementById('mobWeddingMusic');
+    if(d){ d.volume=0.45; var p=d.play(); if(p&&p.then) p.then(function(){ try{ _musicPlaying=true; }catch(e){} var bt=document.getElementById('musicBtn'); if(bt){ bt.textContent='\uD83D\uDD07 Mute'; bt.style.background='#f9a8c9'; } }).catch(function(){}); }
+    if(m){ m.volume=0.45; var q=m.play(); if(q&&q.then) q.then(function(){ try{ _mobMusicPlaying=true; }catch(e){} var bm=document.getElementById('mobMusicBtn'); if(bm){ bm.textContent='\uD83D\uDD07'; bm.style.background='#f9a8c9'; } }).catch(function(){}); }
+    if(window.vlShowIosTap) window.vlShowIosTap();
+  }catch(e){}
+}
+function vlMusicInit(){
+  try{
+    var want = vlIsOwnerEmail(vlOwner()) ? VL_DEFAULT_SONG : (window._coupleMusic || '');
+    // set the source on any player that does not have it yet (the phone-layout player may be parsed after the first call)
+    var need = ['weddingMusic','mobWeddingMusic'].some(function(id){
+      var a=document.getElementById(id); if(!a) return false;
+      var has=!!a.querySelector('source'); return want ? !has : has;
+    });
+    if(need){ vlMusicSetSource(want); if(vlIsOwnerEmail(vlOwner())) window._coupleMusic=''; }
+    vlMusicKick();
+  }catch(e){}
+}
+// the page is still being parsed when sign-in can finish: run once more when everything exists
+window.addEventListener('load', function(){ try{ if(vlSignedIn() && vlOwner()) vlMusicInit(); }catch(e){} });
+function vlMusicStop(){
+  ['weddingMusic','mobWeddingMusic'].forEach(function(id){ var a=document.getElementById(id); if(a){ try{ a.pause(); }catch(e){} } });
+  try{ _musicPlaying=false; _mobMusicPlaying=false; }catch(e){}
+}
 function vlApplyMusic(url){
   ['weddingMusic','mobWeddingMusic'].forEach(function(id){
     var a=document.getElementById(id); if(!a) return;
@@ -1948,6 +1998,7 @@ function saasEnterApp() {
   document.getElementById('saasExpiredOverlay').style.display = 'none';
   try {
     Promise.resolve(vlOnAccount()).then(async function(){
+      try { vlMusicInit(); } catch(e) {}
       if (await vlSetupGate()) return;
       try { var _be = vlOwner(); if (_be && !vlIsOwnerEmail(_be)) { vlApplyCoupleToPage(); loadCoupleBranding(_be); } } catch(e) {}
       // a customer who just signed in is not asked for their email a second time
@@ -1963,6 +2014,7 @@ function saasEnterApp() {
 function saasDoLogout() {
   sessionStorage.removeItem(SAAS_TOKEN_KEY);
   sessionStorage.removeItem(SAAS_EMAIL_KEY);
+  try { vlMusicStop(); } catch(e) {}
   document.getElementById('saasExpiredOverlay').style.display = 'none';
   document.getElementById('saasAuthOverlay').style.display = 'flex';
 }
@@ -2393,8 +2445,8 @@ saasInit();
 
   <!-- RANGOLI COUNTDOWN TIMER -->
   <div class="rangoli-wrap countdown-hide" id="countdownWrap">
-    <button class="music-btn" id="musicBtn" onclick="toggleMusic()" title="Toggle music">🎵 Music</button>
-    <audio id="weddingMusic" loop><source src="/Sajna_Darshan_Raval.mp3" type="audio/mpeg"></audio>
+    <button class="music-btn" id="musicBtn" onclick="toggleMusic()" title="Toggle music" style="display:none">🎵 Music</button>
+    <audio id="weddingMusic" loop></audio>
     <div class="card">
       <svg class="bg-svg" viewBox="0 0 660 340" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
         <defs>
@@ -7403,6 +7455,7 @@ async function loadCoupleBranding(email) {
       // music
       if (b.musicUrl) {
         var _mb = document.getElementById('musicBtn'); if (_mb) _mb.style.display = '';
+        var _mmb = document.getElementById('mobMusicBtn'); if (_mmb) _mmb.style.display = '';
         var audio = document.getElementById('weddingMusic');
         if (audio) {
           audio.innerHTML = '<source src="' + b.musicUrl + '" type="audio/mpeg">';
@@ -7414,6 +7467,7 @@ async function loadCoupleBranding(email) {
           mobAudio.innerHTML = '<source src="' + b.musicUrl + '" type="audio/mpeg">';
           mobAudio.load();
         }
+        try { vlMusicKick(); } catch(e) {}
       }
       if (b.rangoli) { applyRangoliStyle(b.rangoli); }
       return;
@@ -7887,6 +7941,7 @@ function toggleMusic() {
 }
 
 document.addEventListener('click', function _firstClick() {
+  if (!vlMusicReady()) return;   // nothing before sign-in, nothing without a song
   if (!_musicPlaying) {
     _allMusicAudios().forEach(function(a){ a.volume = 0.45; a.play().catch(function(){}); });
     _musicPlaying = true;
@@ -17242,8 +17297,8 @@ function runGlobalSearch(q, gsInput, gsResults){
 
   <!-- Countdown -->
   <div class="mob-cd-wrap hidden" id="mobCdWrap" style="position:relative;overflow:hidden;">
-    <audio id="mobWeddingMusic" loop><source src="/Sajna_Darshan_Raval.mp3" type="audio/mpeg"></audio>
-    <button id="mobMusicBtn" onclick="mobToggleMusic()" style="position:absolute;top:8px;right:8px;z-index:10;background:rgba(255,255,255,0.85);border:1.5px solid #e8892a;border-radius:20px;padding:3px 8px;font-size:13px;cursor:pointer;color:#7a1838;">🎵</button>
+    <audio id="mobWeddingMusic" loop></audio>
+    <button id="mobMusicBtn" onclick="mobToggleMusic()" style="display:none;position:absolute;top:8px;right:8px;z-index:10;background:rgba(255,255,255,0.85);border:1.5px solid #e8892a;border-radius:20px;padding:3px 8px;font-size:13px;cursor:pointer;color:#7a1838;">🎵</button>
     <div id="mobPetals" style="position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;"></div>
     <div class="mob-cd-left">
       <span style="font-size:22px;">🌸</span>
@@ -18203,7 +18258,8 @@ var _mobMusicPlaying = false;
   var isIosStandalone = (window.navigator.standalone === true);
   if (!isIosStandalone) return;
   // Show a floating "tap to start music" button that iOS will accept
-  window.addEventListener('load', function(){
+  window.vlShowIosTap = function(){
+    if (document.getElementById('iosMusicStart') || !vlMusicReady() || _mobMusicPlaying) return;
     var overlay = document.createElement('button');
     overlay.id = 'iosMusicStart';
     overlay.innerHTML = '🎵 Tap to play music';
@@ -18218,7 +18274,7 @@ var _mobMusicPlaying = false;
     });
     // Auto-hide after 8 seconds if not tapped
     setTimeout(function(){ if(overlay.parentNode) overlay.remove(); }, 8000);
-  });
+  };
 })();
 
 window.mobToggleMusic = function() {
@@ -18253,6 +18309,7 @@ document.addEventListener('click', function _mobFirstClick(e) {
     document.removeEventListener('click', _mobFirstClick);
     return;
   }
+  if (!vlMusicReady()) return;   // keep listening until signed in and a song exists
   var audio = document.getElementById('mobWeddingMusic');
   if (audio && !_mobMusicPlaying) {
     audio.volume = 0.45;
