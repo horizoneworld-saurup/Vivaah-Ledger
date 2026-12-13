@@ -3654,8 +3654,9 @@ async function vlOwnerServerUnlock(role, pin){
     clearTimeout(t);
     const d = await r.json().catch(function(){ return {}; });
     if (d && d.error && d.error !== 'not_configured') { try{ showToast(d.error); }catch(e){} }
+    if (d && d.error === 'not_configured') return null;
     return d && d.ok === true;
-  }catch(e){ return false; }
+  }catch(e){ return null; }   // null = worker unreachable / not set up
 }
 async function getStoredHash(role){
   try{
@@ -3696,6 +3697,13 @@ async function getStoredHash(role){
 
 async function checkPin(role, pin){
   const hash = await sha256(pin);
+  // Platform owner accounts: the Cloudflare secrets are the single source of truth.
+  // Old PINs saved on a device or in the cloud copy are ignored (only used if the worker cannot be reached).
+  if (vlIsOwnerEmail(vlOwner())) {
+    const _sv = await vlOwnerServerUnlock(role, pin);
+    if (_sv === true) return true;
+    if (_sv === false) return false;
+  }
   const storedHash = await getStoredHash(role);
   if (storedHash === '__server__') return (await vlOwnerServerUnlock(role, pin)) === true;
   return hash === storedHash;
