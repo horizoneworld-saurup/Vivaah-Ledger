@@ -1838,10 +1838,43 @@ function refreshUi(){
   var hidden = false; try { hidden = sessionStorage.getItem('vl_plan_pill_hide') === '1'; } catch(e){}
   if (msg && !hidden) { $('vlPlanPillTxt').textContent = msg; $('vlPlanPillGo').textContent = cta; p.style.display = 'flex'; } else { p.style.display = 'none'; }
 }
-window.vlPlansAfterAuth = function(sub){ window.__vlSub = sub || null; refreshUi(); };
+function deepLink(){ try { return /[?&]plans=1(&|$)/.test(location.search); } catch(e){ return false; } }
+function clearDeepLink(){ try { var u = new URL(location.href); u.searchParams.delete('plans'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); } catch(e){} }
+function whenFree(fn){   // wait until the PIN screen and other overlays are gone
+  var tries = 0, iv = setInterval(function(){
+    tries++; var l = $('lockOverlay'), busy = false;
+    try { busy = !!(l && getComputedStyle(l).display !== 'none') || $('vlPlansOverlay').style.display === 'block'; } catch(e){}
+    if (!busy) { clearInterval(iv); fn(); } else if (tries > 120) clearInterval(iv);
+  }, 800);
+}
+function screenNag(days, isTrial){
+  var when = days <= 0 ? 'today' : days === 1 ? 'tomorrow' : 'in ' + days + ' days';
+  var o = $('vlPlansOverlay'); o.style.display = 'block'; document.body.style.overflow = 'hidden';
+  show(top() + '<div class="vlp-ok">&#9200;</div><div class="vlp-h" style="text-align:center">Your ' + (isTrial ? 'free trial' : 'plan') + ' ends ' + when + '</div>' +
+    '<div class="vlp-sub" style="text-align:center">Choose a plan now so your wedding planning does not stop. Your data stays safe either way.</div>' +
+    '<button class="vlp-btn" onclick="vlPlansOpen()">Choose plan</button><button class="vlp-btn2" onclick="vlPlansClose()">Remind me later</button>');
+}
+function nagOnce(sub){
+  if (!isCustomer() || !sub || !sub.ok) return;
+  if (deepLink()) { clearDeepLink(); whenFree(function(){ window.vlPlansOpen(); }); return; }
+  var isTrial = sub.status === 'trial', days = null;
+  if (isTrial && sub.trialEnds) days = Math.max(0, Math.ceil((new Date(sub.trialEnds) - Date.now()) / 86400000));
+  else if (typeof sub.daysLeft === 'number') days = sub.daysLeft;
+  if (days === null || days > (isTrial ? 3 : 7)) return;
+  try { if (sessionStorage.getItem('vl_plan_nag') === '1') return; } catch(e){}
+  whenFree(function(){
+    api('GET', '/plan-request').then(function(r){
+      if (r && r.ok && r.requests && r.requests[0] && r.requests[0].status === 'pending') return;   // already asked: do not nag
+      try { sessionStorage.setItem('vl_plan_nag', '1'); } catch(e){}
+      screenNag(days, isTrial);
+    }).catch(function(){});
+  });
+}
+window.vlPlansAfterAuth = function(sub){ window.__vlSub = sub || null; refreshUi(); try { nagOnce(sub); } catch(e){} };
 window.vlPlansExpired = function(sub){
   var blocked = !!(sub && sub.reason === 'blocked');
   var b = $('vlExpRenewBtn'); if (b) b.style.display = blocked ? 'none' : 'inline-block';
+  if (!blocked && deepLink()) { clearDeepLink(); setTimeout(function(){ window.vlPlansOpen(); }, 400); }
   var t = $('vlExpMsg'); if (t) t.textContent = blocked ? 'Your account is paused. Please contact us on WhatsApp to continue.' : 'Your ' + CFG.product + ' access has ended. Choose a plan to keep planning your wedding. Your data has not been deleted.';
 };
 })();
