@@ -1645,7 +1645,7 @@
     <button id="vlExpRenewBtn" onclick="vlPlansOpen()" style="display:inline-block;padding:14px 32px;border:none;border-radius:30px;background:linear-gradient(135deg,#D4A24C,#B5562F);color:#fff;font-size:15px;font-weight:700;letter-spacing:0.03em;cursor:pointer;">
       Choose plan and renew
     </button>
-    <div style="margin-top:14px;"><a href="https://wa.me/919913888611?text=Hi%2C%20I%20need%20help%20with%20my%20Vivaah%20Ledger%20account" target="_blank" style="color:rgba(255,255,255,0.5);font-size:12px;text-decoration:underline;">Need help? WhatsApp us</a></div>
+    <div style="margin-top:14px;"><a href="https://wa.me/919913888611?text=Hi%2C%20I%20need%20help%20with%20my%20Vivaah%20Suite%20account" target="_blank" style="color:rgba(255,255,255,0.5);font-size:12px;text-decoration:underline;">Need help? WhatsApp us</a></div>
     <div style="margin-top:20px;">
       <button onclick="saasDoLogout()" style="background:transparent;border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.4);padding:8px 20px;border-radius:20px;font-size:12px;cursor:pointer;">Sign Out</button>
     </div>
@@ -3740,7 +3740,7 @@ saasInit();
       <div id="vDocsList"></div>
       <input type="file" id="vDocsInput" accept="application/pdf,image/*" multiple style="display:none;">
       <button class="btn btn-ghost" id="vDocsBtn" type="button" onclick="document.getElementById('vDocsInput').click()">Attach PDF / photo</button>
-      <div class="field-hint">Saved privately in your own Google Drive (Vivaah Ledger &gt; Vendors). Up to 10 MB each.</div>
+      <div class="field-hint">Saved privately in your own Google Drive (Vivaah Suite &gt; Vendors). Up to 10 MB each.</div>
     </div>
     <div class="field">
       <label>Initial advance paid (₹) — optional</label>
@@ -8799,7 +8799,7 @@ function printSection(section) {
   var html =
     '<div class="vl-print-hdr">' +
       '<div class="vl-print-icon">'+cfg.icon+'</div>' +
-      '<div><div class="vl-brand"><svg viewBox="0 0 48 48" width="14" height="14" fill="none" style="vertical-align:-2px;margin-right:6px"><circle cx="24" cy="24" r="22" stroke="#D4A24C" stroke-width="2.5"/><path d="M24 8 C30 14,30 20,24 24 C18 20,18 14,24 8Z" fill="#fff"/><path d="M24 24 C30 28,30 34,24 40 C18 34,18 28,24 24Z" fill="#D4A24C"/></svg>VIVAAH LEDGER</div><div class="vl-print-title">'+cfg.title+'</div>' +
+      '<div><div class="vl-brand"><svg viewBox="0 0 48 48" width="14" height="14" fill="none" style="vertical-align:-2px;margin-right:6px"><circle cx="24" cy="24" r="22" stroke="#D4A24C" stroke-width="2.5"/><text x="24" y="34" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="28" fill="#D4A24C">V</text></svg>VIVAAH SUITE</div><div class="vl-print-title">'+cfg.title+'</div>' +
       '<div class="vl-print-meta">'+escapeHtml(vlCoupleName())+' &nbsp;·&nbsp; A product of RMS Fincore Solutions &nbsp;·&nbsp; '+dateStr+' at '+timeStr+'</div></div>' +
     '</div>' +
     '<div class="vl-print-body">'+bodyHTML+'</div>';
@@ -10253,7 +10253,10 @@ async function saveSyncMeta(){
 }
 
 /* ---------------- Google Sheets Sync ---------------- */
-const SHEET_NAME = 'Vivaah Ledger Data';
+const SHEET_NAME = 'Vivaah Suite Data';
+const SHEET_NAME_OLD = 'Vivaah Ledger Data'; // pre-rename name: found once, then renamed in place (same sheet, same data)
+const DRIVE_ROOT_NAME = 'Vivaah Suite';
+const DRIVE_ROOT_NAME_OLD = 'Vivaah Ledger';
 const SHEET_DATA_RANGE = 'Data!A1';   // main data (vendors, guests, functions, reminders, branding text)
 const SHEET_LOGO_RANGE = 'Data!B1';   // logos only (compressed base64, separate cell to stay under 50k char limit)
 const SHEET_VROOMS_RANGE = 'Data!E1'; // vendor hotel rooms (own cell: keeps main cell under 50k chars)
@@ -10511,6 +10514,35 @@ async function sheetsApi(path, options={}){
   return res.json();
 }
 
+// Renames one Drive file the signed-in user owns. Never throws; returns true/false.
+async function vlRenameDriveFile(fileId, newName){
+  try{
+    const r = await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fileId)+'?fields=id,name', {
+      method:'PATCH',
+      headers:{'Authorization':'Bearer '+googleAccessToken,'Content-Type':'application/json'},
+      body: JSON.stringify({name:newName})
+    });
+    return r.ok;
+  }catch(e){ return false; }
+}
+// One-time, per sheet: an account that already has its sheet ID cached still gets its sheet renamed.
+async function vlRenameSheetOnce(sheetId){
+  if(!sheetId || !googleAccessToken) return;
+  var flag = 'vl-suite-renamed-'+sheetId;
+  try{ if(localStorage.getItem(flag)) return; }catch(e){}
+  try{
+    const r = await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(sheetId)+'?fields=name,ownedByMe', {
+      headers:{'Authorization':'Bearer '+googleAccessToken}
+    });
+    if(!r.ok) return;
+    const d = await r.json();
+    if(d && d.ownedByMe && d.name === SHEET_NAME_OLD){
+      if(!(await vlRenameDriveFile(sheetId, SHEET_NAME))) return;   // failed: try again next sign-in
+    }
+    try{ localStorage.setItem(flag,'1'); }catch(e){}
+  }catch(e){}
+}
+
 async function findOrCreateSheet(){
   // Search Drive for an existing file with our sheet name, owned by this user
   const q = encodeURIComponent(`name='${SHEET_NAME}' and mimeType='application/vnd.google-apps.spreadsheet' and 'me' in owners and trashed=false`);
@@ -10523,6 +10555,22 @@ async function findOrCreateSheet(){
       return data.files[0].id;
     }
   }
+  // Not found under the new name: an account made before the rename has its sheet under the old name.
+  // Rename that SAME file in place (nothing is copied or moved), then use it.
+  try{
+    const qOld = encodeURIComponent(`name='${SHEET_NAME_OLD}' and mimeType='application/vnd.google-apps.spreadsheet' and 'me' in owners and trashed=false`);
+    const oldRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${qOld}&fields=files(id,name)`, {
+      headers:{'Authorization': `Bearer ${googleAccessToken}`}
+    });
+    if(oldRes.ok){
+      const od = await oldRes.json();
+      if(od.files && od.files.length>0){
+        const oldId = od.files[0].id;
+        await vlRenameDriveFile(oldId, SHEET_NAME);   // best effort; the sheet is used either way
+        return oldId;
+      }
+    }
+  }catch(e){ /* fall through to create */ }
   // None found — create a new spreadsheet
   const created = await sheetsApi('', {
     method:'POST',
@@ -10565,6 +10613,7 @@ async function onSignedIn(){
         body: JSON.stringify({ ownerEmail: googleUserEmail, sheetId: sheetId })
       }).catch(function(){});
     }
+    try{ vlRenameSheetOnce(sheetId); }catch(e){}   // one-time, non-blocking: old-name sheet -> Vivaah Suite Data
     const cloudData = await pullFromSheet();
     if(cloudData){
       // Logos: prefer cloud (by ID), fall back to local
@@ -12667,7 +12716,7 @@ function downloadVendorTemplate(){
   XLSX.utils.book_append_sheet(wb, paymentSheet, 'Payments');
   XLSX.utils.book_append_sheet(wb, cateringSheet, 'Catering Headcount');
   XLSX.utils.book_append_sheet(wb, guestListSheet, 'Guest List');
-  XLSX.writeFile(wb, 'Vivaah_Ledger_Template.xlsx');
+  XLSX.writeFile(wb, 'Vivaah_Suite_Template.xlsx');
   showToast('Template downloaded');
 };
 
@@ -12747,7 +12796,7 @@ document.getElementById('btnExport').onclick = ()=>{
   XLSX.utils.book_append_sheet(wb, guestListSheet, 'Guest List');
 
   const dateStr = new Date().toISOString().slice(0,10);
-  XLSX.writeFile(wb, `Vivaah_Ledger_Report_${dateStr}.xlsx`);
+  XLSX.writeFile(wb, `Vivaah_Suite_Report_${dateStr}.xlsx`);
   lastExportAt = new Date().toISOString();
   saveSyncMeta();
   showToast('Report exported to your Downloads');
@@ -13832,7 +13881,7 @@ function printGuestsByWaStatus(status){
   var html =
     '<div class="vl-print-hdr">' +
       '<div class="vl-print-icon">'+cfg.icon+'</div>' +
-      '<div><div class="vl-brand"><svg viewBox="0 0 48 48" width="14" height="14" fill="none" style="vertical-align:-2px;margin-right:6px"><circle cx="24" cy="24" r="22" stroke="#D4A24C" stroke-width="2.5"/><path d="M24 8 C30 14,30 20,24 24 C18 20,18 14,24 8Z" fill="#fff"/><path d="M24 24 C30 28,30 34,24 40 C18 34,18 28,24 24Z" fill="#D4A24C"/></svg>VIVAAH LEDGER</div><div class="vl-print-title">'+cfg.title+'</div>' +
+      '<div><div class="vl-brand"><svg viewBox="0 0 48 48" width="14" height="14" fill="none" style="vertical-align:-2px;margin-right:6px"><circle cx="24" cy="24" r="22" stroke="#D4A24C" stroke-width="2.5"/><text x="24" y="34" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="28" fill="#D4A24C">V</text></svg>VIVAAH SUITE</div><div class="vl-print-title">'+cfg.title+'</div>' +
       '<div class="vl-print-meta">'+escapeHtml(vlCoupleName())+' &nbsp;·&nbsp; A product of RMS Fincore Solutions &nbsp;·&nbsp; '+dateStr+' at '+timeStr+'</div></div>' +
     '</div>' +
     '<div class="vl-print-body">'+bodyHTML+'</div>';
@@ -14487,7 +14536,7 @@ document.getElementById('btnPrintKankotri').onclick=()=>{
     + '</style></head><body>'
     + '<div class="vl-print-hdr">'
       + '<div class="vl-print-icon">𖥸</div>'
-      + '<div><div class="vl-brand"><svg viewBox="0 0 48 48" width="14" height="14" fill="none" style="vertical-align:-2px;margin-right:6px"><circle cx="24" cy="24" r="22" stroke="#D4A24C" stroke-width="2.5"/><path d="M24 8 C30 14,30 20,24 24 C18 20,18 14,24 8Z" fill="#fff"/><path d="M24 24 C30 28,30 34,24 40 C18 34,18 28,24 24Z" fill="#D4A24C"/></svg>VIVAAH LEDGER</div><div class="vl-print-title">Kankotri — Invitation Card Management'+kStatusLabel+'</div>'
+      + '<div><div class="vl-brand"><svg viewBox="0 0 48 48" width="14" height="14" fill="none" style="vertical-align:-2px;margin-right:6px"><circle cx="24" cy="24" r="22" stroke="#D4A24C" stroke-width="2.5"/><text x="24" y="34" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="28" fill="#D4A24C">V</text></svg>VIVAAH SUITE</div><div class="vl-print-title">Kankotri — Invitation Card Management'+kStatusLabel+'</div>'
       + '<div class="vl-print-meta">'+escapeHtml(vlCoupleName())+' &nbsp;·&nbsp; A product of RMS Fincore Solutions &nbsp;·&nbsp; '+kDateStr+' at '+kTimeStr+'</div></div>'
     + '</div>'
     + '<div class="vl-print-body">'+bodyContent+'</div>'
@@ -15048,8 +15097,22 @@ async function gDriveUpload(file, module, subfolder, opts){
     return cd.id;
   }
 
-  // Build folder path: Vivaah Ledger > module > subfolder
-  var rootId = await findOrCreateFolder('Vivaah Ledger', null);
+  // Root folder: new name first; else the pre-rename folder is renamed in place (same folder, files stay); else create.
+  async function findRootFolder(){
+    async function look(nm){
+      var q = "name='"+nm+"' and mimeType='application/vnd.google-apps.folder' and trashed=false";
+      var r = await fetch('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent(q)+'&fields=files(id,name)',{headers:{'Authorization':'Bearer '+googleAccessToken}});
+      var d = await r.json();
+      return (d.files&&d.files.length) ? d.files[0].id : null;
+    }
+    var id = await look(DRIVE_ROOT_NAME);
+    if(id) return id;
+    var oldId = await look(DRIVE_ROOT_NAME_OLD);
+    if(oldId){ await vlRenameDriveFile(oldId, DRIVE_ROOT_NAME); return oldId; }
+    return await findOrCreateFolder(DRIVE_ROOT_NAME, null);
+  }
+  // Build folder path: Vivaah Suite > module > subfolder
+  var rootId = await findRootFolder();
   var modId  = await findOrCreateFolder(module, rootId);
   var subId  = subfolder ? await findOrCreateFolder(subfolder, modId) : modId;
 
@@ -18113,7 +18176,7 @@ function runGlobalSearch(q, gsInput, gsResults){
       <div><label class="ep-upload-btn">&#128206; Choose photo / PDF<input type="file" id="epPujaImgInput" accept="image/*,application/pdf" multiple style="display:none;"></label></div>
       <div id="epPujaFilesList" style="margin-top:6px;"></div>
       <div id="epPujaImgPreview" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;"></div>
-      <div style="font-size:11px;color:#888;margin-top:4px;">Saved privately in your Google Drive (Vivaah Ledger &gt; Event Planner). Up to 10 MB each. PDFs need Google sign-in.</div>
+      <div style="font-size:11px;color:#888;margin-top:4px;">Saved privately in your Google Drive (Vivaah Suite &gt; Event Planner). Up to 10 MB each. PDFs need Google sign-in.</div>
     </div>
     <div class="ep-modal-actions">
       <button class="ep-btn ep-btn-cancel" onclick="document.getElementById('epPujaModal').classList.remove('show')">Cancel</button>
