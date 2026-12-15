@@ -1,15 +1,16 @@
 {
-  "name": "Vivaah Ledger",
-  "short_name": "Vivaah",
-  "description": "Wedding planning suite: guests, RSVPs, budget and vendors",
+  "name": "Vivaah Suite",
+  "short_name": "Vivaah Suite",
+  "description": "Complete wedding planning suite: guests, RSVPs, vendors, budget and more",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#5C1A2B",
+  "background_color": "#4A0F1E",
   "theme_color": "#5C1A2B",
   "orientation": "portrait",
   "icons": [
-    { "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icons/icon-512x512.png", "sizes": "512x512", "type": "image/png" }
+    {"src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/icon-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }
