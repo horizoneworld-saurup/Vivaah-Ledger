@@ -1718,6 +1718,28 @@
 .sx-mact{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 .sx-mact .btn.btn-ghost{border:1px solid #6E1B34;color:#6E1B34;background:#fff;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
 .sx-mact .btn.sx-prim{background:#6E1B34;color:#fff}
+
+.sx-vis{display:flex;justify-content:center;padding:2px 0}
+.sx-svg{max-width:100%;height:auto}
+.sx-top-t{fill:#F7E9DC;stroke:#C9A84C;stroke-width:2.5}
+.sx-top-t.bad{stroke:#B3261E;fill:#FCE4E2}
+.sx-ctr{font-size:14px;font-weight:800;fill:#6E1B34;font-family:inherit}
+.sx-empty-seat{fill:#fff;stroke:#D9C4B4;stroke-width:1.5;stroke-dasharray:2 2}
+.sx-ini{font-size:9px;font-weight:800;fill:#fff;pointer-events:none;font-family:inherit}
+.sx-seat circle{stroke:#fff;stroke-width:1.5}
+.sx-seat.pv circle{stroke-width:2}
+.sx-seat{transform-box:fill-box;transform-origin:center}
+.sx-seat.pop{animation:sxpop .5s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes sxpop{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.sx-seat.pop{animation:none}}
+.sx-shp{display:flex;gap:2px}
+.sx-shp button{border:1px solid var(--sx-line);background:#fff;border-radius:6px;padding:1px 6px;cursor:pointer;color:var(--sx-mute);font-size:14px;line-height:1.3}
+.sx-shp button.on{background:var(--sx-a);color:#fff;border-color:var(--sx-a)}
+.sx-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;flex:none}
+.sx-mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:8px 0}
+.sx-mcard{border:1px solid #E6D3C3;border-radius:10px;padding:8px;text-align:center}
+.sx-mname{font-weight:800;color:#6E1B34;font-size:13px}
+.sx-mlist{font-size:11.5px;text-align:left;margin-top:4px}
 @media(max-width:1100px){.sx-main{grid-template-columns:1fr}.sx-left{position:static;max-height:none}}
 
 </style>
@@ -22219,7 +22241,7 @@ window.renderRsvpTracker = function() {
   function addTables(n,seats){
     if(!can()) return; var p=plan(ev,true); n=Math.max(1,Math.min(50,num(n)||1)); seats=Math.max(1,Math.min(60,num(seats)||10));
     if(p.tables.length+n>200){ toast('Up to 200 tables are allowed.'); return; }
-    for(var i=0;i<n;i++){ var id=nid(p); p.tables.push({id:id,name:'Table '+(p.tables.length+1),seats:seats}); }
+    for(var i=0;i<n;i++){ var id=nid(p); p.tables.push({id:id,name:'Table '+(p.tables.length+1),seats:seats,shape:shp(S.shape)}); }
     queueSave(); render();
   }
   function seat(fid,tid){
@@ -22247,6 +22269,7 @@ window.renderRsvpTracker = function() {
     Object.keys(p.assign).forEach(function(f){ delete p.assign[f][tid]; if(!Object.keys(p.assign[f]).length) delete p.assign[f]; });
     queueSave(); render();
   }
+  function setShape(tid,v){ if(!can()) return; var p=plan(ev,false); if(!p) return; var t=tableById(p,tid); if(!t) return; t.shape=shp(v); queueSave(); render(); }
   function setTable(tid,field,val){
     if(!can()){ render(); return; } var p=plan(ev,false); if(!p) return; var t=tableById(p,tid); if(!t) return;
     if(field==='name'){ t.name=String(val).trim().slice(0,40)||t.name; }
@@ -22278,7 +22301,12 @@ window.renderRsvpTracker = function() {
     var by={}; r.rows.forEach(function(x){ (by[x.tid]=by[x.tid]||[]).push(x); });
     var h='<div class="sx-mbox" role="dialog" aria-label="Suggested seating"><h3>Suggested seating</h3><div class="sx-mnote">This is only a preview. Nothing changes until you press Apply. Families already seated stay where they are.</div>';
     if(!r.rows.length) h+='<div class="sx-mnote">There is nothing to place: everyone is seated, or no seats are free.</div>';
-    p.tables.forEach(function(t){ var a=by[t.id]; if(!a) return; h+='<div class="sx-mrow"><b>'+esc(t.name)+'</b> <span>'+a.map(function(x){ return esc(x.name)+' ('+x.k+')'; }).join(', ')+'</span></div>'; });
+    var cm2=colorMap(ev), fm2={}; families(ev).forEach(function(f){ fm2[f.id]=f; }); var gi=0;
+    h+='<div class="sx-mgrid">';
+    p.tables.forEach(function(t){ var a=by[t.id]; if(!a) return;
+      var cur=seatList(p,t), pv=[]; a.forEach(function(x){ for(var q=0;q<x.k;q++) pv.push({fid:x.fid}); });
+      h+='<div class="sx-mcard"><div class="sx-mname">'+esc(t.name)+'</div>'+tableSvg(shp(t.shape),num(t.seats),cur,cm2,fm2,null,{size:150,preview:pv,delayBase:gi*400})+'<div class="sx-mlist">'+a.map(function(x){ return '<i class="sx-dot" style="background:'+(cm2[x.fid]||'#999')+'"></i>'+esc(x.name)+' ('+x.k+')'; }).join('<br>')+'</div></div>'; gi++; });
+    h+='</div>';
     if(r.left.length) h+='<div class="sx-mwarn">Not enough seats: '+r.short+' people still have no seat ('+r.left.map(function(x){ return esc(x.name)+' '+x.k; }).join(', ')+'). Add a table to fit them.</div>';
     h+='<div class="sx-mact"><button type="button" class="btn btn-ghost" data-sx="mcancel">Cancel</button><button type="button" class="btn btn-ghost sx-prim" data-sx="mapply"'+(r.rows.length?'':' disabled')+'>Apply this arrangement</button></div></div>';
     var m=$('sxModal'); if(!m){ m=document.createElement('div'); m.id='sxModal'; m.className='sx-modal'; document.body.appendChild(m); }
@@ -22305,6 +22333,50 @@ window.renderRsvpTracker = function() {
     if(used>seats){ cls='bad'; txt='Over by '+(used-seats); } else if(used===seats){ cls='warn'; txt='Full'; } else if(pct>=80){ cls='warn'; txt='Almost full, '+(seats-used)+' free'; }
     return {pct:Math.min(100,pct),cls:cls,txt:txt};
   }
+  var PAL=['#B3261E','#1E6FB3','#2E7D32','#B26A00','#6A3FB3','#00838F','#C2185B','#5D4037','#455A64','#7CB342'];
+  var prevSeats={};
+  function shp(v){ return (v==='square'||v==='rect')?v:'round'; }
+  function colorMap(e){ var m={}; families(e).forEach(function(f,i){ m[f.id]=PAL[i%PAL.length]; }); return m; }
+  function ini(n){ return String(n||'?').replace(/^Sample - /,'').trim().charAt(0).toUpperCase()||'?'; }
+  function seatList(p,t){ var out=[]; Object.keys(p.assign||{}).forEach(function(fid){ var k=num((p.assign[fid]||{})[t.id]); for(var i=0;i<k;i++) out.push(fid); }); return out.slice(0,num(t.seats)); }
+  /* a round or square table drawn from above, seats around it; new seats pop in */
+  function tableSvg(shape,seats,list,cm,fm,prev,opt){
+    opt=opt||{}; var W=opt.size||190, c=W/2, n=Math.max(1,seats), pts=[], r, i, H=W;
+    if(shape==='rect'){
+      H=Math.round(W*0.66); var cy=H/2, rw=W*0.9, rh=H*0.46, left=c-rw/2, right=c+rw/2, topY=cy-rh/2-H*0.17, botY=cy+rh/2+H*0.17;
+      var ends=n>=6?2:0, rest=n-ends, tn=Math.ceil(rest/2), bn=rest-tn, row=rw-(ends?26:0), sp=Math.min(row/Math.max(tn,1),row/Math.max(bn,1));
+      var x0r=c-sp*tn/2, x0b=c-sp*bn/2, k;
+      for(k=0;k<tn;k++) pts.push([x0r+sp*(k+0.5),topY]);
+      if(ends) pts.push([right-4,cy]);
+      for(k=bn-1;k>=0;k--) pts.push([x0b+sp*(k+0.5),botY]);
+      if(ends) pts.push([left+4,cy]);
+      r=Math.min(11,sp*0.42);
+    } else if(shape==='square'){
+      var S2=W*0.74, x0=c-S2/2, P=4*S2;
+      for(i=0;i<n;i++){ var d=(i+0.5)*P/n, side=Math.floor(d/S2), o=d-side*S2, x,y;
+        if(side===0){x=x0+o;y=c-S2/2;} else if(side===1){x=c+S2/2;y=c-S2/2+o;} else if(side===2){x=c+S2/2-o;y=c+S2/2;} else {x=c-S2/2;y=c+S2/2-o;}
+        pts.push([x,y]); }
+      r=Math.min(11,(P/n)*0.42);
+    } else {
+      var R=W*0.39; for(i=0;i<n;i++){ var a=-Math.PI/2+i*2*Math.PI/n; pts.push([c+R*Math.cos(a),c+R*Math.sin(a)]); }
+      r=Math.min(11,(2*Math.PI*R/n)*0.42);
+    }
+    var used=list.length, over=opt.over;
+    var h='<svg class="sx-svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="'+esc((shape==='square'?'Square':shape==='rect'?'Rectangular':'Round')+' table, '+used+' of '+seats+' seats taken')+'">';
+    if(shape==='rect'){ var tw=W*0.62, th=H*0.34; h+='<rect x="'+(c-tw/2)+'" y="'+(H/2-th/2)+'" width="'+tw+'" height="'+th+'" rx="8" class="sx-top-t'+(over?' bad':'')+'"/>'; h+='<text x="'+c+'" y="'+(H/2+5)+'" text-anchor="middle" class="sx-ctr">'+used+'/'+seats+'</text>'; }
+    else if(shape==='square'){ var ts=W*0.4; h+='<rect x="'+(c-ts/2)+'" y="'+(c-ts/2)+'" width="'+ts+'" height="'+ts+'" rx="8" class="sx-top-t'+(over?' bad':'')+'"/>'; }
+    else h+='<circle cx="'+c+'" cy="'+c+'" r="'+(W*0.25)+'" class="sx-top-t'+(over?' bad':'')+'"/>';
+    if(shape!=='rect') h+='<text x="'+c+'" y="'+(c+5)+'" text-anchor="middle" class="sx-ctr">'+used+'/'+seats+'</text>';
+    var pl=opt.preview||[];
+    for(i=0;i<n;i++){
+      var fid=list[i], pv=!fid&&pl[i-used]; var id2=fid||(pv&&pv.fid), col=id2?(cm[id2]||'#6E1B34'):'', nm=id2&&fm[id2]?fm[id2].name:'';
+      var isNew=fid&&prev&&prev[i]!==fid, delay=(opt.delayBase||0)+(i*55);
+      if(id2){
+        h+='<g class="sx-seat'+((isNew||pv)?' pop':'')+(pv?' pv':'')+'" style="animation-delay:'+delay+'ms"><title>'+esc(nm)+'</title><circle cx="'+pts[i][0].toFixed(1)+'" cy="'+pts[i][1].toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+col+'"'+(pv?' fill-opacity="0.55" stroke="'+col+'" stroke-width="2" stroke-dasharray="3 2"':'')+'/>'+(r>=7?'<text x="'+pts[i][0].toFixed(1)+'" y="'+(pts[i][1]+3.5).toFixed(1)+'" text-anchor="middle" class="sx-ini">'+esc(ini(nm))+'</text>':'')+'</g>';
+      } else h+='<circle cx="'+pts[i][0].toFixed(1)+'" cy="'+pts[i][1].toFixed(1)+'" r="'+r.toFixed(1)+'" class="sx-empty-seat"/>';
+    }
+    return h+'</svg>';
+  }
   function render(){
     var root=$('vsSeatApp'); if(!root) return;
     var id=sid();
@@ -22316,6 +22388,7 @@ window.renderRsvpTracker = function() {
     var h='<div class="sx">';
     h+='<div class="sx-top"><label>Function <select id="sxEv">'+events().map(function(e){ var s=stats(e); return '<option value="'+esc(e)+'"'+(e===ev?' selected':'')+'>'+esc(e==='Marriage'?'Marriage (Wedding)':e)+' · '+s.people+' people</option>'; }).join('')+'</select></label>';
     h+='<label>Seats per table <input id="sxDef" type="number" min="1" max="60" value="'+esc(S.def||10)+'"></label>';
+    h+='<label>Table shape <select id="sxShape"><option value="round"'+((S.shape||'round')==='round'?' selected':'')+'>Round</option><option value="square"'+(S.shape==='square'?' selected':'')+'>Square</option><option value="rect"'+(S.shape==='rect'?' selected':'')+'>Rectangle</option></select></label>';
     h+='<label>How many <input id="sxMany" type="number" min="1" max="50" value="1" style="width:56px"></label>';
     h+='<button type="button" class="btn btn-ghost sx-prim" data-sx="add">+ Add tables</button>';
     h+='<button type="button" class="btn btn-ghost" data-sx="suggest">Suggest arrangement</button>';
@@ -22337,20 +22410,22 @@ window.renderRsvpTracker = function() {
     h+='</div></aside><section class="sx-tables" id="sxTables">';
     if(!p.tables.length) h+='<div class="sx-empty big">No tables yet. Press <b>+ Add tables</b>, then tap a family and tap <b>Seat here</b> on a table. Or press <b>Suggest arrangement</b> after adding tables.</div>';
     if(sel&&(!fm[sel]||seatedOf(p,sel)>=fm[sel].n)) sel='';
-    var selF=sel&&fm[sel]?fm[sel]:null;
+    var selF=sel&&fm[sel]?fm[sel]:null; var cm=colorMap(ev), newPrev={};
     p.tables.forEach(function(t){
       var seats=num(t.seats), used=usedAt(p,t.id), b=barInfo(used,seats);
-      h+='<div class="sx-tab" data-t="'+esc(t.id)+'"><div class="sx-th"><input class="sx-tn" data-sx="tname" data-t="'+esc(t.id)+'" value="'+esc(t.name)+'" aria-label="Table name"><label class="sx-ts">Seats <input type="number" min="1" max="60" value="'+seats+'" data-sx="tseats" data-t="'+esc(t.id)+'"></label><button type="button" class="sx-x" data-sx="deltable" data-t="'+esc(t.id)+'" title="Delete table">'+(delArm===t.id?'Delete?':'✕')+'</button></div>';
+      h+='<div class="sx-tab" data-t="'+esc(t.id)+'"><div class="sx-th"><input class="sx-tn" data-sx="tname" data-t="'+esc(t.id)+'" value="'+esc(t.name)+'" aria-label="Table name"><label class="sx-ts">Seats <input type="number" min="1" max="60" value="'+seats+'" data-sx="tseats" data-t="'+esc(t.id)+'"></label><span class="sx-shp"><button type="button" data-sx="shape" data-v="round" data-t="'+esc(t.id)+'" class="'+(shp(t.shape)==='round'?'on':'')+'" aria-label="Round table" title="Round table">&#9711;</button><button type="button" data-sx="shape" data-v="square" data-t="'+esc(t.id)+'" class="'+(t.shape==='square'?'on':'')+'" aria-label="Square table" title="Square table">&#9634;</button><button type="button" data-sx="shape" data-v="rect" data-t="'+esc(t.id)+'" class="'+(t.shape==='rect'?'on':'')+'" aria-label="Rectangle table" title="Rectangle table">&#9645;</button></span><button type="button" class="sx-x" data-sx="deltable" data-t="'+esc(t.id)+'" title="Delete table">'+(delArm===t.id?'Delete?':'✕')+'</button></div>';
+      var sl=seatList(p,t), pk=sid()+'|'+ev+'|'+t.id; h+='<div class="sx-vis">'+tableSvg(shp(t.shape),seats,sl,cm,fm,prevSeats[pk],{over:used>seats})+'</div>'; newPrev[pk]=sl;
       h+='<div class="sx-bar '+b.cls+'" role="img" aria-label="'+used+' of '+seats+' seats used. '+esc(b.txt)+'"><i style="width:'+b.pct+'%"></i></div><div class="sx-bt '+b.cls+'">'+used+' of '+seats+' seats · '+esc(b.txt)+'</div>';
       var rows=Object.keys(p.assign).filter(function(f){ return num((p.assign[f]||{})[t.id])>0; });
       rows.forEach(function(fid){ var f=fm[fid], k=num(p.assign[fid][t.id]); var g=f?null:guestsList().filter(function(x){return String(x.id)===fid;})[0]; var nm=f?f.name:(g&&g.name?String(g.name).trim()+' (not coming)':'(family removed)');
         var tot=f?seatedOf(p,fid):0, split=f&&tot>k&&tot<=f.n; var over=f&&tot>f.n;
-        h+='<div class="sx-sr"><span class="sx-sn">'+esc(nm)+(f?tags(f):'')+(split?'<i class="sx-split">split family</i>':'')+(over?'<i class="sx-over">seated '+tot+', only '+f.n+' coming</i>':'')+'</span><span class="sx-sk"><button type="button" data-sx="minus" data-f="'+esc(fid)+'" data-t="'+esc(t.id)+'" aria-label="One fewer">−</button><b>'+k+'</b><button type="button" data-sx="plus" data-f="'+esc(fid)+'" data-t="'+esc(t.id)+'" aria-label="One more">+</button><button type="button" class="sx-rm" data-sx="unseat" data-f="'+esc(fid)+'" data-t="'+esc(t.id)+'" aria-label="Remove from table">✕</button></span></div>'; });
+        h+='<div class="sx-sr"><span class="sx-sn"><i class="sx-dot" style="background:'+(cm[fid]||'#999')+'"></i>'+esc(nm)+(f?tags(f):'')+(split?'<i class="sx-split">split family</i>':'')+(over?'<i class="sx-over">seated '+tot+', only '+f.n+' coming</i>':'')+'</span><span class="sx-sk"><button type="button" data-sx="minus" data-f="'+esc(fid)+'" data-t="'+esc(t.id)+'" aria-label="One fewer">−</button><b>'+k+'</b><button type="button" data-sx="plus" data-f="'+esc(fid)+'" data-t="'+esc(t.id)+'" aria-label="One more">+</button><button type="button" class="sx-rm" data-sx="unseat" data-f="'+esc(fid)+'" data-t="'+esc(t.id)+'" aria-label="Remove from table">✕</button></span></div>'; });
       var canSeat=selF&&used<seats&&seatedOf(p,selF.id)<selF.n;
       h+='<button type="button" class="btn btn-ghost sx-here" data-sx="here" data-t="'+esc(t.id)+'"'+(canSeat?'':' disabled')+'>'+(selF?(used>=seats?'Table is full':'Seat '+esc(selF.name)+' here'):'Tap a family, then Seat here')+'</button></div>';
     });
     h+='</section></div></div>';
     root.innerHTML=h;
+    Object.keys(newPrev).forEach(function(k){ prevSeats[k]=newPrev[k]; });
     applyFilter();
   }
   function applyFilter(){
@@ -22372,7 +22447,7 @@ window.renderRsvpTracker = function() {
     badges();
     if(visible()){ var s=sig(); if(s!==sigLast){ var ae=document.activeElement, typing=ae&&ae.closest&&ae.closest('#vsSeatApp')&&/INPUT|SELECT/.test(ae.tagName)&&ae.id!=='sxSearch'&&false; if(!typing){ sigLast=s; render(); } } }
   }
-  function openTab(){ ensureLoaded().then(function(){ sigLast=''; render(); badges(); }); }
+  function openTab(){ ensureLoaded().then(function(){ sigLast=''; prevSeats={}; render(); badges(); }); }
   /* ---------- print and Excel ---------- */
   function model(){
     var p=plan(ev,false)||{tables:[],assign:{}}, fs=families(ev), fm={}; fs.forEach(function(f){ fm[f.id]=f; });
@@ -22409,8 +22484,8 @@ window.renderRsvpTracker = function() {
       ['Marriage','Reception'].forEach(function(e){
         var p=S.plans[e]; if(p&&p.tables&&p.tables.length) return;
         p=S.plans[e]={tables:[],assign:{}};
-        if(e==='Marriage'){ p.tables=[{id:'smp_t1',name:'Sample - Table 1',seats:8},{id:'smp_t2',name:'Sample - Table 2',seats:6},{id:'smp_t3',name:'Sample - Table 3',seats:4}]; p.assign={smp_g1:{smp_t1:5},smp_g2:{smp_t1:2},smp_g3:{smp_t2:3,smp_t3:2}}; }
-        else { p.tables=[{id:'smp_t1',name:'Sample - Table 1',seats:8},{id:'smp_t2',name:'Sample - Table 2',seats:4}]; p.assign={smp_g1:{smp_t1:5},smp_g2:{smp_t1:2},smp_g3:{smp_t2:4}}; }
+        if(e==='Marriage'){ p.tables=[{id:'smp_t1',name:'Sample - Table 1',seats:8,shape:'round'},{id:'smp_t2',name:'Sample - Table 2',seats:6,shape:'square'},{id:'smp_t3',name:'Sample - Table 3',seats:4,shape:'rect'}]; p.assign={smp_g1:{smp_t1:5},smp_g2:{smp_t1:2},smp_g3:{smp_t2:3,smp_t3:2}}; }
+        else { p.tables=[{id:'smp_t1',name:'Sample - Table 1',seats:8,shape:'round'},{id:'smp_t2',name:'Sample - Table 2',seats:4,shape:'square'}]; p.assign={smp_g1:{smp_t1:5},smp_g2:{smp_t1:2},smp_g3:{smp_t2:4}}; }
       });
       queueSave(); await doSave(sid()); render(); badges(); return true;
     }catch(x){ return false; }
@@ -22437,7 +22512,7 @@ window.renderRsvpTracker = function() {
     if(a==='add'){ var d=num(($('sxDef')||{}).value)||10; if(S) S.def=Math.max(1,Math.min(60,d)); addTables(($('sxMany')||{}).value,d); }
     else if(a==='suggest') openSuggest(); else if(a==='clear') openClear(); else if(a==='print') doPrint(); else if(a==='excel') doExcel();
     else if(a==='here') seat(sel,tid); else if(a==='minus') adjust(fid,tid,-1); else if(a==='plus') adjust(fid,tid,1); else if(a==='unseat') unseat(fid,tid);
-    else if(a==='deltable') delTable(tid); else if(a==='side'){ sideF=b.getAttribute('data-v')||''; render(); }
+    else if(a==='shape') setShape(tid,b.getAttribute('data-v')); else if(a==='deltable') delTable(tid); else if(a==='side'){ sideF=b.getAttribute('data-v')||''; render(); }
     else if(a==='mcancel'){ var m=$('sxModal'); if(m) m.classList.remove('show'); } else if(a==='mapply') applySuggest(); else if(a==='mclear') doClear();
     else if(a==='retry'){ loadState='idle'; ensureLoaded().then(render); }
   });
@@ -22447,6 +22522,7 @@ window.renderRsvpTracker = function() {
     if(t.id==='sxEv'){ ev=t.value; sel=''; sigLast=''; render(); badges(); }
     else if(t.getAttribute('data-sx')==='tname') setTable(t.getAttribute('data-t'),'name',t.value);
     else if(t.getAttribute('data-sx')==='tseats') setTable(t.getAttribute('data-t'),'seats',t.value);
+    else if(t.id==='sxShape'&&S){ S.shape=shp(t.value); }
     else if(t.id==='sxDef'&&S){ S.def=Math.max(1,Math.min(60,num(t.value)||10)); }
   });
   document.addEventListener('input',function(e){ var t=e.target; if(t&&t.id==='sxSearch'){ search=t.value; applyFilter(); } });
