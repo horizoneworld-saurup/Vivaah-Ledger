@@ -1550,6 +1550,90 @@
   .mob-petal{position:absolute;animation:mobPetalFall linear infinite;opacity:0;pointer-events:none;z-index:3;}
   @keyframes mobPetalFall{0%{transform:translateY(-20px) rotate(0deg);opacity:0;}10%{opacity:.9;}90%{opacity:.6;}100%{transform:translateY(500px) rotate(360deg);opacity:0;}}
 }
+
+/* ===== Vivaah Suite home tiles - laptop view only (phones use the separate mobile app) ===== */
+#vsHome,#vsBack{display:none}
+@media(min-width:768px){
+  body.vs-on .vs-hide{display:none!important}
+  body.vs-on #vsHome{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:22px 0 10px}
+  body.vs-on #vsHome.vs-off{display:none}
+  body.vs-on #vsBack.vs-show{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:40;margin:14px 0 0;padding:8px 0;background:var(--ivory,#FBF6EE)}
+  button.vs-backbtn{font-family:'Inter',sans-serif;font-size:13px;font-weight:600;color:#F7E2A8;background:#5C1A2B;border:1px solid #D9B25C;border-radius:999px;padding:9px 18px;cursor:pointer}
+  button.vs-backbtn:hover{background:#7A1F3D}
+  #vsBackTitle{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:700;color:#5C1A2B}
+  .vs-tile{position:relative;display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:14px;cursor:pointer;user-select:none;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M18 2L34 18L18 34L2 18Z' fill='none' stroke='%23E8C777' stroke-opacity='0.22'/%3E%3Ccircle cx='18' cy='18' r='2' fill='%23E8C777' fill-opacity='0.26'/%3E%3C/svg%3E"),linear-gradient(135deg,#7A1F3D,#4A0F1E);border:1px solid rgba(232,199,119,.55);border-top:2px solid #D9B25C;color:#F7E2A8;
+    box-shadow:0 4px 14px rgba(62,15,28,.18);transition:transform .12s,box-shadow .12s;min-width:0}
+  .vs-tile:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(62,15,28,.28)}
+  .vs-tile:focus-visible{outline:3px solid #E8C777;outline-offset:2px}
+  .vs-ic{flex:none;width:48px;height:54px;border-radius:24px 24px 8px 8px;border:1.5px solid #D9B25C;display:flex;align-items:center;justify-content:center;font-size:24px;background:rgba(255,255,255,.06)}
+  .vs-tx{flex:1;min-width:0}
+  .vs-tt{font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:700;line-height:1.1;color:#F7E2A8}
+  .vs-ts{font-size:12px;line-height:1.35;color:rgba(255,236,200,.82);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .vs-chip{display:inline-block;margin-top:8px;font-size:12px;font-weight:600;color:#4A0F1E;background:#E8C777;border-radius:999px;padding:5px 13px}
+  .vs-chip:hover{background:#F7E2A8}
+  .vs-go{flex:none;font-size:26px;color:#D9B25C;line-height:1}
+  /* every tab opens with the same maroon header, so the look is calm and consistent */
+  body.vs-on .sec-header{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M18 2L34 18L18 34L2 18Z' fill='none' stroke='%23E8C777' stroke-opacity='0.22'/%3E%3Ccircle cx='18' cy='18' r='2' fill='%23E8C777' fill-opacity='0.26'/%3E%3C/svg%3E"),linear-gradient(135deg,#6E1B34,#4A0F1E)!important;border:1px solid rgba(232,199,119,.5);border-bottom:0;border-top:2px solid #D9B25C}
+  body.vs-on .sec-header .sec-header-title{color:#F7E2A8!important;font-family:'Cormorant Garamond',serif;font-size:22px}
+  body.vs-on .sec-header .sec-header-sub{color:rgba(255,236,200,.85)!important}
+  body.vs-on .sec-header .sec-header-icon{width:46px;height:52px;border-radius:23px 23px 8px 8px;border:1.5px solid #D9B25C;display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(255,255,255,.06)}
+  /* Print and Export tab */
+  .vs-pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;padding:20px}
+  .vs-pcol h4{margin:0 0 10px;font-family:'Cormorant Garamond',serif;font-size:21px;color:#5C1A2B}
+  .vs-prow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #EADFC9;font-size:13.5px;color:#3E0F1C}
+  button.vs-pbtn{flex:none;font-size:12.5px;font-weight:600;padding:6px 16px;border-radius:999px;border:1.5px solid #5C1A2B;color:#5C1A2B;background:#fff;cursor:pointer}
+  button.vs-pbtn:hover{background:#5C1A2B;color:#F7E2A8}
+  .vs-pfoot{padding:0 20px 20px}
+}
+
+/* Vivaah Suite: Music button in the header, Trusted vendors at the bottom (laptop only) */
+#vsSponsors{display:none}
+@media(min-width:768px){
+  body.vs-on #tickerWrap{display:none!important}
+  body.vs-on .topbar-row2 .music-btn{position:static!important;margin:0;font-size:11.5px;padding:5px 12px;background:#fff;border:1.5px solid #B8893A;color:#5C1A2B;border-radius:999px}
+  body.vs-on #vsSponsors.vs-has:not(.vs-off){display:block;margin:22px 0 30px}
+  .vs-sphead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  .vs-sphead h3{margin:0;font-family:'Cormorant Garamond',serif;font-size:23px;font-weight:700;color:#5C1A2B}
+  .vs-sphead h3 small{margin-left:8px;font-family:'Inter',sans-serif;font-size:10px;font-weight:700;letter-spacing:.14em;color:#8A5A12;text-transform:uppercase}
+  .vs-sphead span{font-size:12px;color:#6B3340}
+  .vs-spgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .vs-spcard{display:flex;flex-direction:column;gap:5px;min-width:0;padding:14px;background:#fff;border:1px solid #E6CFA0;border-radius:14px}
+  .vs-sptop{display:flex;align-items:center;gap:10px;min-width:0}
+  .vs-splogo{flex:none;width:38px;height:44px;border-radius:19px 19px 7px 7px;border:1.5px solid #B8893A;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:700;color:#5C1A2B;overflow:hidden}
+  .vs-splogo img{width:100%;height:100%;object-fit:cover}
+  .vs-spcat{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8A5A12}
+  .vs-spname{font-size:13.5px;font-weight:700;color:#2A1A1E;overflow-wrap:anywhere}
+  .vs-sptag{font-size:12px;font-style:italic;color:#6B3340;overflow-wrap:anywhere}
+  .vs-spph{font-size:12px;font-weight:600;color:#5C1A2B}
+  a.vs-spbtn{align-self:flex-start;margin-top:4px;font-size:12px;font-weight:600;text-decoration:none;color:#F7E2A8;background:#5C1A2B;border-radius:999px;padding:7px 16px}
+  a.vs-spbtn:hover{background:#7A1F3D}
+}
+
+/* floating mic and scroll arrows sit in a clear strip at the right edge so they never cover any text (laptop only) */
+@media(min-width:768px){
+  body.vs-on .voice-fab{right:12px;bottom:24px}
+  body.vs-on .scroll-nav{right:21px;bottom:92px}
+  body.vs-on .wrap{padding-right:calc(100px - clamp(0px,(100vw - 1180px)/2,80px))}
+  body.vs-on #pageFooter{padding-right:92px!important}
+}
+
+/* Sample wedding strip (laptop home) */
+#vsSampleBar{display:none}
+@media(min-width:768px){
+  body.vs-on #vsSampleBar.vs-on2{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:18px 0 0;padding:12px 16px;background:#FFF3D6;border:1px solid #E6CFA0;border-radius:12px;font-size:13px;color:#4A2430}
+  #vsSampleBar b{color:#5C1A2B}
+  button.vs-smpbtn{font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;padding:8px 18px;border-radius:999px;border:1.5px solid #5C1A2B;color:#5C1A2B;background:#fff;cursor:pointer}
+  button.vs-smpbtn:hover{background:#5C1A2B;color:#F7E2A8}
+  button.vs-smpbtn:disabled{opacity:.55;cursor:default}
+}
+#vsSmpModal{display:none;position:fixed;inset:0;z-index:5000;background:rgba(42,10,18,.55);align-items:center;justify-content:center;padding:16px}
+#vsSmpModal.show{display:flex}
+#vsSmpModal .vs-smpbox{background:#FFF8EE;border-radius:16px;max-width:460px;width:100%;padding:22px;font-family:'Inter',sans-serif;color:#2A1A1E;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#vsSmpModal h3{margin:0 0 8px;font-family:'Cormorant Garamond',serif;font-size:24px;color:#5C1A2B}
+#vsSmpModal ul{margin:8px 0 12px;padding-left:18px;font-size:13.5px;line-height:1.6}
+#vsSmpModal .vs-smpnote{font-size:12.5px;color:#6B3340;background:#fff;border:1px solid #E6CFA0;border-radius:10px;padding:10px 12px;margin-bottom:14px}
+#vsSmpModal .vs-smpact{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -2745,6 +2829,11 @@ saasInit();
     </div>
   </div>
 
+  <div id="vsSampleBar"></div>
+  <div id="vsHome" aria-label="All tabs"></div>
+  <div id="vsSponsors" aria-label="Trusted vendors"></div>
+  <div id="vsBack"><button type="button" class="btn btn-ghost vs-backbtn" onclick="vsGoHome()">&#8592; Back to all tabs</button><span id="vsBackTitle"></span></div>
+
     <!-- BUDGET vs ACTUAL CHART -->
 
   <!-- BUDGET SECTION HEADER -->
@@ -3702,6 +3791,20 @@ saasInit();
     <div class="ep-panel" id="epPanelClothes"></div>
     <div class="ep-panel" id="epPanelReminders"></div>
     <div class="ep-panel" id="epPanelCovers"></div>
+  </div>
+
+  <div class="sec-header sec-collapsed sec-print" id="vsPrintHeader" onclick="toggleSecBody('vsPrintHeader','vsPrintBody')">
+    <div class="sec-header-left">
+      <div class="sec-header-icon">&#128424;&#65039;</div>
+      <div>
+        <div class="sec-header-title" style="color:#fff;">Print and Export</div>
+        <div class="sec-header-sub" style="color:#F7E2A8;">Print any section or download Excel, all in one place</div>
+      </div>
+    </div>
+  </div>
+  <div class="sec-body collapsed" id="vsPrintBody">
+    <div class="vs-pgrid"><div class="vs-pcol" id="vsPrintCol"><h4>Print</h4></div><div class="vs-pcol" id="vsExcelCol"><h4>Excel</h4></div></div>
+    <div class="vs-pfoot"><button type="button" class="btn btn-ghost vs-pbtn" id="vsMorePrint">More print choices: everything, invite sent or pending, function-wise</button></div>
   </div>
 
 </div><!-- end wrap -->
@@ -17385,12 +17488,15 @@ function runGlobalSearch(q, gsInput, gsResults){
 </div>
 
   <!-- FOOTER -->
-  <footer id="pageFooter" style="background:linear-gradient(135deg,#3E0F1C,#5C1A2B);padding:28px 24px;text-align:center;margin-top:8px;font-family:'Inter',sans-serif;">
-    <div style="color:#E8C77F;font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:8px;">A product of</div>
-    <img data-vl="rms" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="RMS Fincore Solutions" style="width:150px;height:auto;display:block;margin:0 auto 6px;">
-    <div style="color:rgba(255,255,255,0.85);font-size:14px;margin-bottom:12px;">Ahmedabad, Gujarat</div>
-    <div style="color:rgba(255,255,255,0.8);font-size:14px;margin-bottom:6px;">Designed &amp; developed for <span id="footerCoupleName" style="color:#D4A24C;font-weight:600;">Mrishana &amp; Spandan</span></div>
-    <div style="color:rgba(255,255,255,0.8);font-size:14px;">rmsfincoresolutions@gmail.com &nbsp;·&nbsp; Vivaah Suite &copy; 2026</div>
+  <footer id="pageFooter" style="background:linear-gradient(135deg,#3E0F1C,#5C1A2B);padding:14px 28px;margin-top:8px;font-family:'Inter',sans-serif;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;">
+    <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+      <img data-vl="rms" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="RMS Fincore Solutions" style="width:96px;height:auto;display:block;">
+      <div style="color:rgba(255,255,255,0.8);font-size:12px;line-height:1.5;"><span style="color:#E8C77F;font-size:10px;letter-spacing:.18em;text-transform:uppercase;">A product of</span><br>RMS Fincore Solutions &middot; Ahmedabad, Gujarat</div>
+    </div>
+    <div style="text-align:right;color:rgba(255,255,255,0.8);font-size:12.5px;line-height:1.55;min-width:0;">
+      <div>Designed &amp; developed for <span id="footerCoupleName" style="color:#D4A24C;font-weight:600;">Mrishana &amp; Spandan</span></div>
+      <div>rmsfincoresolutions@gmail.com &nbsp;&middot;&nbsp; Vivaah Suite &copy; 2026</div>
+    </div>
   </footer>
 
 
@@ -21724,6 +21830,325 @@ window.renderRsvpTracker = function() {
     }catch(e){}
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',arrange); else arrange();
+})();
+</script>
+
+<script>
+/* Vivaah Suite home tiles + Print and Export tab. Display only: this block never reads or writes any wedding data. */
+(function(){
+  var PAIRS=[['timelineSectionHeader','timelineSecBody'],['guestSectionHeader','guestSecBody'],['rsvpSectionHeader','rsvpSecBody'],
+    ['prefnRsvpSectionHeader','prefnRsvpSecBody'],['kankotriSectionHeader','kankotriSecBody'],['vendorSectionHeader','vendorSecBody'],
+    ['cateringSectionHeader','cateringSecBody'],['epSectionHeader','epSecBody'],['transportSectionHeader','transportSecBody'],
+    ['budgetSectionHeader','budgetSectionBody'],['thankYouSectionHeader','thankYouSecBody'],['reminderSectionHeader','reminderSecBody'],
+    ['notesSectionHeader','notesSecBody'],['vsPrintHeader','vsPrintBody']];
+  var CHIPS={guestSectionHeader:['+ Add family','btnAddGuest'],vendorSectionHeader:['+ Add vendor','btnAddVendor'],notesSectionHeader:['+ Add note','btnAddNote']};
+  var $=function(i){return document.getElementById(i);};
+  var origToggle=null, enabled=false, lastRole='';
+  function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function pairOf(hid){for(var i=0;i<PAIRS.length;i++){if(PAIRS[i][0]===hid)return PAIRS[i];}return null;}
+  function hideAll(exceptHid){
+    PAIRS.forEach(function(p){
+      if(p[0]===exceptHid) return;
+      var h=$(p[0]),b=$(p[1]);
+      if(b){b.classList.add('collapsed');b.classList.add('vs-hide');}
+      if(h){h.classList.add('sec-collapsed');h.classList.add('vs-hide');}
+    });
+  }
+  function chrome(hide){['countdownWrap','tickerWrap'].forEach(function(id){var e=$(id);if(e)e.classList[hide?'add':'remove']('vs-hide');});}
+  function roleOf(){var m=document.body.className.match(/role-\w+/);return m?m[0]:'';}
+  function allowedByRole(hid){
+    var h=$(hid); if(!h) return false;
+    var had=h.classList.contains('vs-hide'); if(had) h.classList.remove('vs-hide');
+    var ok=getComputedStyle(h).display!=='none';
+    if(had) h.classList.add('vs-hide');
+    return ok;
+  }
+  function renderTiles(){
+    var box=$('vsHome'); if(!box) return;
+    var role=roleOf(), canAdd=!(/role-(viewer|eventmanager)/.test(role));
+    var html='';
+    PAIRS.forEach(function(p){
+      var h=$(p[0]); if(!h||!allowedByRole(p[0])) return;
+      var ic=(h.querySelector('.sec-header-icon')||{}).textContent||'';
+      var tt=((h.querySelector('.sec-header-title')||{}).textContent||'').trim().split(' — ')[0];
+      var ts=((h.querySelector('.sec-header-sub')||{}).textContent||'').replace(/\s+/g,' ').trim();
+      var chip=(CHIPS[p[0]]&&canAdd)?'<div class="vs-chip" data-add="'+CHIPS[p[0]][1]+'" role="button" tabindex="0">'+esc(CHIPS[p[0]][0])+'</div>':'';
+      html+='<div class="vs-tile" data-h="'+p[0]+'" role="button" tabindex="0" aria-label="Open '+esc(tt)+'"><div class="vs-ic">'+esc(ic)+'</div><div class="vs-tx"><div class="vs-tt">'+esc(tt)+'</div><div class="vs-ts">'+esc(ts)+'</div>'+chip+'</div><div class="vs-go">&#8250;</div></div>';
+    });
+    box.innerHTML=html; lastRole=role;
+  }
+  function renderSponsors(){
+    var box=$('vsSponsors'); if(!box) return;
+    var list=[];
+    try{
+      if(typeof platformVendors!=='undefined'&&platformVendors) list=list.concat(platformVendors);
+      if(typeof vendors!=='undefined'&&vendors) list=list.concat(vendors.filter(function(v){return v&&v.featured;}));
+    }catch(e){ list=[]; }
+    list=list.filter(function(v){return v&&v.name;}).slice(0,8);
+    if(!list.length){ box.classList.remove('vs-has'); box.innerHTML=''; return; }
+    var html='<div class="vs-sphead"><h3>Trusted vendors<small>Sponsored</small></h3><span>Want to be listed here? Contact Vivaah Suite</span></div><div class="vs-spgrid">';
+    list.forEach(function(v){
+      var nm=String(v.name||'').trim(), init=esc((nm.charAt(0)||'?').toUpperCase());
+      var logo=(typeof v.logo==='string'&&/^(data:image\/(png|jpe?g|webp|gif);|https:\/\/)/.test(v.logo))?'<img src="'+esc(v.logo)+'" alt="">':init;
+      var href=''; try{ href=(typeof safeUrl==='function')?(safeUrl(v.website)||''):''; }catch(e){ href=''; }
+      var btn=href?'<a class="vs-spbtn" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">View details</a>':'';
+      html+='<div class="vs-spcard"><div class="vs-sptop"><div class="vs-splogo">'+logo+'</div><div style="min-width:0"><div class="vs-spcat">'+esc(v.category||'Vendor')+'</div><div class="vs-spname">'+esc(nm)+'</div></div></div>'
+        +(v.tagline?'<div class="vs-sptag">'+esc(v.tagline)+'</div>':'')+(v.phone?'<div class="vs-spph">'+esc(v.phone)+'</div>':'')+btn+'</div>';
+    });
+    box.innerHTML=html+'</div>'; box.classList.add('vs-has');
+  }
+  function showHome(){
+    hideAll(); chrome(false);
+    var hm=$('vsHome'),bk=$('vsBack'),sp=$('vsSponsors'); if(hm)hm.classList.remove('vs-off'); if(sp)sp.classList.remove('vs-off'); if(bk)bk.classList.remove('vs-show');
+    renderTiles(); renderSponsors();
+  }
+  function showTab(hid,retoggle){
+    var p=pairOf(hid); if(!p) return; var h=$(p[0]),b=$(p[1]); if(!h||!b) return;
+    hideAll(hid); h.classList.remove('vs-hide'); b.classList.remove('vs-hide'); chrome(true);
+    var hm=$('vsHome'),bk=$('vsBack'),bt=$('vsBackTitle');
+    var sp2=$('vsSponsors'); if(sp2)sp2.classList.add('vs-off');
+    if(hm)hm.classList.add('vs-off'); if(bk)bk.classList.add('vs-show');
+    if(bt)bt.textContent=((h.querySelector('.sec-header-title')||{}).textContent||'').trim().split(' — ')[0];
+    if(retoggle&&origToggle){
+      if(!b.classList.contains('collapsed')){b.classList.add('collapsed');h.classList.add('sec-collapsed');}
+      origToggle(p[0],p[1]);
+    }
+    try{window.scrollTo(0,0);}catch(e){}
+  }
+  function enable(){
+    if(enabled) return; enabled=true;
+    document.body.classList.add('vs-on');
+    origToggle=window.toggleSecBody;
+    /* the wedding-song button moves up into the header bar (same button, same song) */
+    try{var mb=$('musicBtn'),r2=document.querySelector('.topbar-row2'); if(mb&&r2) r2.insertBefore(mb,r2.firstChild);}catch(e){}
+    /* the sponsor cards follow the same vendor list the top strip used */
+    if(typeof window.renderTicker==='function'){var rt=window.renderTicker; window.renderTicker=function(){var r=rt.apply(this,arguments); try{renderSponsors();}catch(e){} return r;};}
+    if(typeof origToggle==='function'){
+      window.toggleSecBody=function(h,b){
+        if(enabled){var hd=$(h); if(hd&&hd.classList.contains('vs-hide')){showTab(h,true);return;}}
+        return origToggle.apply(this,arguments);
+      };
+    }
+    /* any other code that opens a hidden tab (search results, jump links) brings that tab up on its own */
+    var mo=new MutationObserver(function(list){
+      list.forEach(function(m){
+        var b=m.target; if(!b||!b.id) return;
+        if(b.classList.contains('vs-hide')&&!b.classList.contains('collapsed')){
+          var p=null; PAIRS.forEach(function(x){if(x[1]===b.id)p=x;});
+          if(p) showTab(p[0],false);
+        }
+      });
+    });
+    PAIRS.forEach(function(p){var b=$(p[1]); if(b) mo.observe(b,{attributes:true,attributeFilter:['class']});});
+    /* a role change (sign-in) can change which tabs exist: rebuild the tiles */
+    var rm=new MutationObserver(function(){ if(roleOf()!==lastRole && !($('vsHome')||{classList:{contains:function(){return true;}}}).classList.contains('vs-off')) renderTiles(); });
+    rm.observe(document.body,{attributes:true,attributeFilter:['class']});
+    showHome();
+  }
+  window.vsGoHome=function(){ if(enabled) showHome(); };
+  /* tiles */
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var chip=t.closest('.vs-chip'), tile=t.closest('.vs-tile');
+    if(chip&&tile){
+      e.stopPropagation(); var id=chip.getAttribute('data-add'), hid=tile.getAttribute('data-h');
+      showTab(hid,true);
+      setTimeout(function(){var bt=$(id); if(bt) bt.click();},200);
+      return;
+    }
+    if(tile) showTab(tile.getAttribute('data-h'),true);
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Enter'&&e.key!==' ') return;
+    var t=e.target; if(!t||!t.classList) return;
+    if(t.classList.contains('vs-chip')||t.classList.contains('vs-tile')){e.preventDefault();t.click();}
+  });
+  /* Print and Export rows call the functions the app already has */
+  function call(fn){return function(){try{fn();}catch(err){try{console.error(err);}catch(x){}}};}
+  function row(col,label,fn){
+    var c=$(col); if(!c) return;
+    var d=document.createElement('div'); d.className='vs-prow';
+    var s=document.createElement('span'); s.textContent=label;
+    var b=document.createElement('button'); b.type='button'; b.className='btn btn-ghost vs-pbtn'; b.textContent=(col==='vsPrintCol'?'Print':'Download');
+    b.addEventListener('click',call(fn)); d.appendChild(s); d.appendChild(b); c.appendChild(d);
+  }
+  function fnOrClick(name,id){return function(){ if(typeof window[name]==='function') window[name](); else if(id&&$(id)) $(id).click(); };}
+  function buildPrint(){
+    [['Wedding Event Timeline',function(){printSection('timeline');}],['Guest List',function(){printSection('guests');}],
+     ['RSVP Tracker',function(){printRsvpTracker();}],['Vendor Management',function(){printSection('vendor');}],
+     ['Vendor Directory (no amounts)',function(){printVendorDirectory();}],['Catering and Food Preferences',function(){printSection('catering');}],
+     ['Budget and Payments',function(){printSection('budget');}],['Reminders and Alerts',function(){printSection('reminders');}],
+     ['Notes and Quick References',function(){printSection('notes');}],['Event Planner',function(){epPrint();}]
+    ].forEach(function(r){row('vsPrintCol',r[0],r[1]);});
+    [['Full report',function(){var b=$('btnExport'); if(b) b.click();}],['Guest list template',function(){var b=$('btnTemplate'); if(b) b.click();}],
+     ['RSVP Tracker',function(){exportRsvpExcel();}],['Pre-Function RSVP',function(){exportPrefnRsvpExcel();}],
+     ['Transport and Hotel',function(){exportTransportExcel();}],['Catering and Food',function(){exportCateringFoodExcel();}]
+    ].forEach(function(r){row('vsExcelCol',r[0],r[1]);});
+    var mp=$('vsMorePrint'); if(mp) mp.addEventListener('click',function(){var o=$('printPanelOverlay'); if(o) o.classList.add('show');});
+  }
+  function init(){ try{buildPrint();}catch(e){} if(window.innerWidth>=768) enable(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+  window.addEventListener('resize',function(){ if(window.innerWidth>=768) enable(); });
+})();
+</script>
+
+<script>
+/* Sample wedding: made-up data a person loads with one tap and deletes with one tap.
+   Every sample item has an id that starts with "smp_" (timeline entries carry _smp), so removal can only ever touch sample items.
+   Nothing is loaded automatically, nothing is ever added for the platform-owner accounts, and nothing leaves the person's own sheet. */
+(function(){
+  var DEMO_EMAILS=['rmsdemo.26@gmail.com'];
+  var $=function(i){return document.getElementById(i);};
+  var busy=false;
+  function acct(){ try{ return String((typeof vlOwner==='function'?vlOwner():'')||'').trim().toLowerCase(); }catch(e){ return ''; } }
+  function isOwnerAcct(){ try{ return !acct() || (typeof vlIsOwnerEmail==='function' && vlIsOwnerEmail(acct())); }catch(e){ return true; } }
+  function signedIn(){ try{ return typeof vlSignedIn==='function' && vlSignedIn() && !!googleAccessToken && !!sheetId; }catch(e){ return false; } }
+  function isS(x){ return x && typeof x.id==='string' && x.id.indexOf('smp_')===0; }
+  function tlKeys(){ var k=[]; try{ Object.keys(eventTimeline||{}).forEach(function(e){ if(eventTimeline[e]&&eventTimeline[e]._smp) k.push(e); }); }catch(e){} return k; }
+  function counts(){
+    var c={vendors:0,guests:0,notes:0,reminders:0,functions:0,events:0};
+    try{ c.vendors=vendors.filter(isS).length; c.guests=guests.filter(isS).length; c.notes=notes.filter(isS).length; c.functions=functions.filter(isS).length;
+      ['trial','clothes','guest'].forEach(function(k){ c.reminders+=((reminders&&reminders[k])||[]).filter(isS).length; }); c.events=tlKeys().length; }catch(e){}
+    return c;
+  }
+  function hasSample(){ var c=counts(); return (c.vendors+c.guests+c.notes+c.reminders+c.functions+c.events)>0; }
+  function isEmptyAcct(){
+    try{ var tl=Object.keys(eventTimeline||{}).filter(function(e){return eventTimeline[e]&&(eventTimeline[e].date||eventTimeline[e].venue);}).length;
+      var rem=((reminders.trial||[]).length+(reminders.clothes||[]).length+(reminders.guest||[]).length);
+      return vendors.length===0&&guests.length===0&&notes.length===0&&functions.length===0&&tl===0&&rem===0; }catch(e){ return false; }
+  }
+  function eligible(){
+    if(isOwnerAcct()||!signedIn()) return false;
+    return isEmptyAcct() || DEMO_EMAILS.indexOf(acct())>=0;
+  }
+  function ymd(d){ var m=d.getMonth()+1, dd=d.getDate(); return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd; }
+  function build(){
+    var base=new Date(); base.setDate(base.getDate()+540);   // far in the future: no reminder can ever fire from it
+    var D=function(n){ var d=new Date(base.getTime()); d.setDate(d.getDate()+n); return ymd(d); };
+    var P='+91 00000 000';
+    var V=[
+      {id:'smp_v1',name:'Sample - Shree Rasoi Caterers',category:'Catering',quoted:450000,contact:'Sample contact',phone:P+'01',notes:'Sample data',review:'',rating:0,featured:false,website:'',tagline:'',logo:'',attachments:[],
+        payments:[{id:'smp_p1',date:D(-300),amount:100000,note:'Advance (sample)'},{id:'smp_p2',date:D(-120),amount:100000,note:'Second payment (sample)'}]},
+      {id:'smp_v2',name:'Sample - Sajawat Decor Studio',category:'Decoration',quoted:300000,contact:'Sample contact',phone:P+'02',notes:'Sample data',review:'',rating:0,featured:false,website:'',tagline:'',logo:'',attachments:[],
+        payments:[{id:'smp_p3',date:D(-200),amount:50000,note:'Advance (sample)'}]},
+      {id:'smp_v3',name:'Sample - Lens and Light Photography',category:'Photography',quoted:180000,contact:'Sample contact',phone:P+'03',notes:'Sample data',review:'',rating:0,featured:false,website:'',tagline:'',logo:'',attachments:[],payments:[]},
+      {id:'smp_v4',name:'Sample - Grand Vivaah Residency (Hotel)',category:'Hotel',quoted:600000,contact:'Sample contact',phone:P+'04',notes:'Sample data',review:'',rating:0,featured:false,website:'',tagline:'',logo:'',attachments:[],
+        payments:[{id:'smp_p4',date:D(-150),amount:150000,note:'Room block advance (sample)'}],
+        rooms:{blocks:[{id:'smp_rb1',type:'Deluxe Room',count:8,rate:4500,cap:3,extra:0},{id:'smp_rb2',type:'Suite',count:2,rate:9000,cap:4,extra:0}],allot:[]}},
+      {id:'smp_v5',name:'Sample - City Cabs (Cars)',category:'Transport',quoted:80000,contact:'Sample contact',phone:P+'05',notes:'Sample data',review:'',rating:0,featured:false,website:'',tagline:'',logo:'',attachments:[],payments:[],
+        cars:[{id:'smp_rc1',type:'6-seater (Innova / Ertiga)',model:'Innova Crysta',cap:6,vehicleNo:'XX 00 XX 0000',driver:'Sample driver',phone:P+'99',from:D(-1),to:D(2),rate:3500,pax:[]}]}
+    ];
+    function G(n,name,side,city,ev,tier,extra){ var g={id:'smp_g'+n,name:name,phone:P+'1'+n,side:side,events:ev,city:city,state:'',country:'India',needsAccommodation:!!extra.hotel,rooms:extra.rooms||0,beds:extra.beds||0,
+      kankotriTier:tier,kankotriSent:true,invTier:tier,invCards:1,invSent:true,confirmedAdults:extra.ca||0,confirmedKids:extra.ck||0,callStatus:extra.call||'',invitationSent:true,stdSent:true,kankWASent:true,waSent:true,needsHotel:!!extra.hotel,needsPickup:!!extra.pick}; return g; }
+    var Gs=[
+      G(1,'Sample - Shah family','Bride','Mumbai',{Kankotri:{adults:4,kids:1,ladies:0,writer:1},Mehendi:{adults:3,kids:1,ladies:2,writer:0},Haldi:{adults:4,kids:1,ladies:0,writer:0},Marriage:{adults:4,kids:1,ladies:0,writer:0},Reception:{adults:4,kids:1,ladies:0,writer:0}},'VIP',{hotel:true,rooms:2,beds:5,ca:4,ck:1,call:'confirmed',pick:true}),
+      G(2,'Sample - Mehta family','Groom','Surat',{Kankotri:{adults:2,kids:0,ladies:0,writer:1},Sangeet:{adults:2,kids:0,ladies:0,writer:0},Marriage:{adults:2,kids:0,ladies:0,writer:0},Reception:{adults:2,kids:0,ladies:0,writer:0}},'Premium',{hotel:true,rooms:1,beds:2,ca:2,ck:0,call:'confirmed'}),
+      G(3,'Sample - Patel family','Both','Ahmedabad',{Kankotri:{adults:3,kids:2,ladies:0,writer:1},Marriage:{adults:3,kids:2,ladies:0,writer:0},Reception:{adults:3,kids:2,ladies:0,writer:0}},'Normal',{ca:0,ck:0,call:''})
+    ];
+    var F=[{id:'smp_f1',name:'Marriage',guests:14,rate:1200,vendorId:'smp_v1'},{id:'smp_f2',name:'Reception',guests:14,rate:1500,vendorId:'smp_v1'},{id:'smp_f3',name:'Mehendi',guests:5,rate:800,vendorId:'smp_v1'}];
+    var now=Date.now();
+    var N=[{id:'smp_n1',title:'Mandap decor idea (sample)',content:'Marigold and mogra with brass lamps. Ask the decorator for a sample photo.',tag:'vendor',linkedId:'smp_v2',createdAt:now,updatedAt:now},
+           {id:'smp_n2',title:'Shah family travel (sample)',content:'Arriving the day before Mehendi. Needs a pickup and 2 rooms.',tag:'guest',linkedId:'smp_g1',createdAt:now,updatedAt:now},
+           {id:'smp_n3',title:'Things to remember (sample)',content:'Carry extra phone chargers and a spare set of keys.',tag:'',linkedId:'',createdAt:now,updatedAt:now}];
+    var R={trial:[{id:'smp_r1',text:'Bridal outfit trial (sample)',date:D(-20),time:'11:00',done:false,vendorId:'',forPerson:'Bride'}],
+           clothes:[{id:'smp_r2',text:'Collect the sherwani (sample)',date:D(-5),time:'',done:false,vendorId:'',forPerson:'Groom'}],
+           guest:[{id:'smp_r3',text:'Call the Patel family to confirm numbers (sample)',date:D(-10),time:'',done:false,vendorId:'',forPerson:''}]};
+    var T={Kankotri:{date:D(-30),startTime:'10:00',venue:'Family home (sample)',brideDressCode:'Traditional',groomDressCode:'Traditional',cateringVendorId:'smp_v1'},
+           Mehendi:{date:D(-1),startTime:'16:00',venue:'Garden lawn (sample)',brideDressCode:'Green and yellow',groomDressCode:'Kurta',cateringVendorId:'smp_v1'},
+           Haldi:{date:D(0),startTime:'10:00',venue:'Garden lawn (sample)',brideDressCode:'Yellow',groomDressCode:'White kurta',cateringVendorId:'smp_v1'},
+           Marriage:{date:D(1),startTime:'19:00',venue:'Grand banquet hall (sample)',brideDressCode:'Red lehenga',groomDressCode:'Cream sherwani',cateringVendorId:'smp_v1'},
+           Reception:{date:D(2),startTime:'20:00',venue:'Grand banquet hall (sample)',brideDressCode:'Gown or saree',groomDressCode:'Suit',cateringVendorId:'smp_v1'}};
+    return {V:V,G:Gs,F:F,N:N,R:R,T:T};
+  }
+  async function saveAll(){
+    try{ await saveData(); }catch(e){}
+    try{ await saveGuests(); }catch(e){}
+    try{ await saveFunctions(); }catch(e){}
+    try{ await saveNotes(); }catch(e){}
+    try{ await saveReminders(); }catch(e){}
+    try{ await saveTimeline(); }catch(e){}
+  }
+  function redraw(){
+    ['render','renderGuests','renderCatering','renderNotes','renderReminders','renderTimeline','renderTicker'].forEach(function(f){ try{ if(typeof window[f]==='function') window[f](); }catch(e){} });
+    try{ if(typeof renderDesktopTransportSection==='function') renderDesktopTransportSection(); }catch(e){}
+    paint();
+  }
+  async function cloudState(){
+    /* reads the person's own sheet directly: ok=false if it could not be read, has=true if any saved wedding data exists there */
+    try{
+      var res=await sheetsApi('/'+sheetId+'/values:batchGet?ranges='+encodeURIComponent(SHEET_DATA_RANGE)+'&ranges='+encodeURIComponent('Data!C1')+'&ranges='+encodeURIComponent('Data!C2'));
+      var vr=(res&&res.valueRanges)||[], cell=function(i){ return vr[i]&&vr[i].values&&vr[i].values[0]&&vr[i].values[0][0]; };
+      var main=cell(0), g1=cell(1), g2=cell(2), has=false;
+      if(g1||g2) has=true;
+      if(main){ try{ var m=JSON.parse(main); has=has||((m.vendors||[]).length+(m.functions||[]).length+(m.notes||[]).length)>0; }catch(e){ has=true; } }
+      return {ok:true,has:has};
+    }catch(e){ return {ok:false,has:false}; }
+  }
+  async function load(){
+    if(busy) return; busy=true; setBtn(true);
+    try{
+      if(isOwnerAcct()||!signedIn()){ say('Sign in with Google first.'); return; }
+      if(hasSample()){ say('The sample wedding is already loaded.'); return; }
+      var wasEmpty=isEmptyAcct();
+      if(wasEmpty){
+        /* an account that looks empty is checked against its saved sheet first, so real data can never be overwritten */
+        var st=await cloudState();
+        if(!st.ok){ say('Could not check your saved data. Please try again in a moment.'); return; }
+        if(st.has){ say('Your saved wedding was found, so the sample was not loaded. Please refresh the page.'); return; }
+        if(!isEmptyAcct()){ say('Your data changed while checking, so the sample was not loaded.'); return; }
+      }
+      var S=build();
+      S.V.forEach(function(v){ vendors.push(v); });
+      S.G.forEach(function(g){ guests.push(g); });
+      S.F.forEach(function(f){ functions.push(f); });
+      S.N.forEach(function(n){ notes.push(n); });
+      ['trial','clothes','guest'].forEach(function(k){ reminders[k]=reminders[k]||[]; S.R[k].forEach(function(r){ reminders[k].push(r); }); });
+      Object.keys(S.T).forEach(function(ev){ var cur=eventTimeline[ev]; if(cur&&(cur.date||cur.venue)) return; eventTimeline[ev]=Object.assign({},S.T[ev],{_smp:true}); });
+      await saveAll(); redraw(); say('Sample wedding loaded. Open any tab to look around.');
+    }catch(e){ say('Something went wrong, nothing was changed.'); try{console.error(e);}catch(x){} }
+    finally{ busy=false; setBtn(false); paint(); }
+  }
+  async function remove(){
+    if(busy) return; busy=true;
+    try{
+      [vendors,guests,notes,functions].forEach(function(a){ for(var i=a.length-1;i>=0;i--){ if(isS(a[i])) a.splice(i,1); } });
+      ['trial','clothes','guest'].forEach(function(k){ var a=reminders[k]||[]; for(var i=a.length-1;i>=0;i--){ if(isS(a[i])) a.splice(i,1); } });
+      tlKeys().forEach(function(e){ delete eventTimeline[e]; });
+      await saveAll(); redraw(); say('Sample data deleted. Everything you added is still here.');
+    }catch(e){ say('Something went wrong while deleting. Please try again.'); try{console.error(e);}catch(x){} }
+    finally{ busy=false; paint(); }
+  }
+  function say(m){ try{ if(typeof showToast==='function') showToast(m); }catch(e){} }
+  function setBtn(b){ var x=document.querySelector('#vsSampleBar button'); if(x) x.disabled=!!b; }
+  function openConfirm(){
+    var c=counts(), m=$('vsSmpModal');
+    if(!m){ m=document.createElement('div'); m.id='vsSmpModal'; document.body.appendChild(m); }
+    m.innerHTML='<div class="vs-smpbox" role="dialog" aria-label="Delete sample data"><h3>Delete the sample data?</h3>'
+      +'<div style="font-size:13.5px">These sample items will be removed:</div><ul>'
+      +'<li>'+c.vendors+' vendors (with their payments, hotel rooms and cars)</li><li>'+c.guests+' families</li><li>'+c.events+' timeline events</li><li>'+c.functions+' catering functions</li><li>'+c.notes+' notes</li><li>'+c.reminders+' reminders</li></ul>'
+      +'<div class="vs-smpnote"><b>Your own entries are not touched.</b> Anything you added yourself (your guests, vendors, notes, dates) stays exactly as it is. If you added something <i>inside</i> a sample item, for example a payment on a sample vendor, that goes with the sample item.</div>'
+      +'<div class="vs-smpact"><button type="button" class="btn btn-ghost vs-smpbtn" id="vsSmpNo">Keep it</button><button type="button" class="btn btn-ghost vs-smpbtn" id="vsSmpYes" style="background:#5C1A2B;color:#F7E2A8">Delete sample data</button></div></div>';
+    m.classList.add('show');
+    $('vsSmpNo').onclick=function(){ m.classList.remove('show'); };
+    $('vsSmpYes').onclick=function(){ m.classList.remove('show'); remove(); };
+  }
+  function paint(){
+    var bar=$('vsSampleBar'); if(!bar) return;
+    var home=$('vsHome'), onHome=home&&!home.classList.contains('vs-off');
+    var mode=hasSample()?'has':(eligible()?'offer':'');
+    if(!mode||!onHome){ bar.classList.remove('vs-on2'); if(!mode) bar.innerHTML=''; bar.setAttribute('data-mode',mode); return; }
+    if(bar.getAttribute('data-mode')!==mode||!bar.innerHTML){
+      bar.innerHTML = mode==='has'
+        ? '<span><b>Sample wedding.</b> This is made-up data to show you around. Delete it any time and start with your own.</span><button type="button" class="btn btn-ghost vs-smpbtn" id="vsSmpDel">Delete sample data</button>'
+        : '<span><b>New here?</b> Fill every tab with a made-up sample wedding to look around. You can delete it in one tap.</span><button type="button" class="btn btn-ghost vs-smpbtn" id="vsSmpLoad">Load sample wedding</button>';
+      bar.setAttribute('data-mode',mode);
+      var d=$('vsSmpDel'); if(d) d.onclick=openConfirm; var l=$('vsSmpLoad'); if(l) l.onclick=load;
+    }
+    bar.classList.add('vs-on2');
+  }
+  setInterval(function(){ try{ paint(); }catch(e){} },1500);
+  document.addEventListener('click',function(){ setTimeout(function(){ try{paint();}catch(e){} },120); });
+  window.vsSampleCounts=counts;
 })();
 </script>
 </body>
