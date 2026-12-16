@@ -1570,7 +1570,9 @@
   .vs-tx{flex:1;min-width:0}
   .vs-tt{font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:700;line-height:1.1;color:#F7E2A8}
   .vs-ts{font-size:12px;line-height:1.35;color:rgba(255,236,200,.82);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .vs-chip{display:inline-block;margin-top:8px;font-size:12px;font-weight:600;color:#4A0F1E;background:#E8C777;border-radius:999px;padding:5px 13px}
+  .vs-stats{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .vs-stat{font-size:10.5px;font-weight:600;color:#F7E2A8;background:rgba(0,0,0,.24);border:1px solid rgba(232,199,119,.38);border-radius:999px;padding:2px 9px;white-space:nowrap}
+  .vs-chip{display:inline-block;font-size:11.5px;font-weight:700;color:#4A0F1E;background:#E8C777;border-radius:999px;padding:3px 11px}
   .vs-chip:hover{background:#F7E2A8}
   .vs-go{flex:none;font-size:26px;color:#D9B25C;line-height:1}
   /* every tab opens with the same maroon header, so the look is calm and consistent */
@@ -21863,6 +21865,44 @@ window.renderRsvpTracker = function() {
     if(had) h.classList.add('vs-hide');
     return ok;
   }
+  /* the small numbers on each tile are the live badges already kept in each tab's header */
+  function statsOf(hid){
+    var h=$(hid),out=[]; if(!h) return out;
+    if(hid==='vsPrintHeader') return ['10 reports to print','6 Excel files'];
+    var bd=h.querySelector('.sec-header-badges'); if(!bd) return out;
+    [].forEach.call(bd.children,function(c){ var t=(c.textContent||'').replace(/\s+/g,' ').trim(); if(t&&!/copy/i.test(t)) out.push(t); });
+    return out;
+  }
+  function copyBtn(h){ var r=null; [].forEach.call(h.querySelectorAll('button,[onclick],.sec-header-badges > *'),function(b){ if(!r&&/copy/i.test(b.textContent||'')&&!(b.children&&b.children.length>2)) r=b; }); return r; }
+  /* Refresh the numbers that some tabs only fill in when opened (display-only; reads data, never writes it). */
+  function refreshBadges(deep){
+    try{
+      var G=(typeof guests!=='undefined'&&guests)?guests:[];
+      var set=function(id,v){ var e=document.getElementById(id); if(e&&e.textContent!==String(v)) e.textContent=String(v); };
+      var named=G.filter(function(g){return g&&g.name&&String(g.name).trim();});
+      set('rsvpHdrSent',G.filter(function(g){return g.waSent;}).length);
+      set('rsvpHdrConfirmed',G.filter(function(g){return g.callStatus==='confirmed';}).length);
+      set('rsvpHdrDeclined',G.filter(function(g){return g.callStatus==='declined';}).length);
+      set('rsvpHdrNoReply',G.filter(function(g){return g.waSent&&!g.callStatus;}).length);
+      set('prefnRsvpFamilies',G.length);
+      set('prefnRsvpResponded',G.filter(function(g){return g.funcRsvp&&g.funcRsvp.functions&&Object.keys(g.funcRsvp.functions).length>0;}).length);
+      set('transportHeaderHotel',G.filter(function(g){return g.needsHotel||(g.funcRsvp&&(g.funcRsvp.needHotel||g.funcRsvp.needPickup));}).length);
+      set('transportHeaderAssigned',G.filter(function(g){var la=g.logisticsAssign||{};return la.hotelName||la.carDriver||la.taxiNum;}).length);
+      set('transportHeaderTravel',G.filter(function(g){var td=g.travelDetails||{};return td.mode||td.vehicleNumber||td.arrivalTime;}).length);
+      var sent=G.filter(function(g){return g.tySent;}).length;
+      set('tyHeaderSent',sent); set('tyHeaderPending',Math.max(0,named.length-sent));
+      if(deep){
+        try{ if(typeof updateSectionBadges==='function') updateSectionBadges(); }catch(e){}
+        try{ if(typeof epUpdateBadges==='function') epUpdateBadges(); }catch(e){}
+      }
+    }catch(e){}
+  }
+  function tilesSig(){ return PAIRS.map(function(p){ return statsOf(p[0]).join('|'); }).join('||'); }
+  var lastSig='', sigTimer=null;
+  function scheduleTiles(){
+    clearTimeout(sigTimer);
+    sigTimer=setTimeout(function(){ var hm=$('vsHome'); if(hm&&!hm.classList.contains('vs-off')&&tilesSig()!==lastSig) renderTiles(); },300);
+  }
   function renderTiles(){
     var box=$('vsHome'); if(!box) return;
     var role=roleOf(), canAdd=!(/role-(viewer|eventmanager)/.test(role));
@@ -21872,10 +21912,13 @@ window.renderRsvpTracker = function() {
       var ic=(h.querySelector('.sec-header-icon')||{}).textContent||'';
       var tt=((h.querySelector('.sec-header-title')||{}).textContent||'').trim().split(' — ')[0];
       var ts=((h.querySelector('.sec-header-sub')||{}).textContent||'').replace(/\s+/g,' ').trim();
-      var chip=(CHIPS[p[0]]&&canAdd)?'<div class="vs-chip" data-add="'+CHIPS[p[0]][1]+'" role="button" tabindex="0">'+esc(CHIPS[p[0]][0])+'</div>':'';
-      html+='<div class="vs-tile" data-h="'+p[0]+'" role="button" tabindex="0" aria-label="Open '+esc(tt)+'"><div class="vs-ic">'+esc(ic)+'</div><div class="vs-tx"><div class="vs-tt">'+esc(tt)+'</div><div class="vs-ts">'+esc(ts)+'</div>'+chip+'</div><div class="vs-go">&#8250;</div></div>';
+      var row='';
+      statsOf(p[0]).forEach(function(t){ row+='<span class="vs-stat">'+esc(t)+'</span>'; });
+      if(canAdd&&p[0]==='guestSectionHeader'){ var cb=copyBtn(h); if(cb) row+='<div class="vs-chip" data-hact="copy" role="button" tabindex="0">'+esc(cb.textContent.replace(/\s+/g,' ').trim())+'</div>'; }
+      if(CHIPS[p[0]]&&canAdd) row+='<div class="vs-chip" data-add="'+CHIPS[p[0]][1]+'" role="button" tabindex="0">'+esc(CHIPS[p[0]][0])+'</div>';
+      html+='<div class="vs-tile" data-h="'+p[0]+'" role="button" tabindex="0" aria-label="Open '+esc(tt)+'"><div class="vs-ic">'+esc(ic)+'</div><div class="vs-tx"><div class="vs-tt">'+esc(tt)+'</div><div class="vs-ts">'+esc(ts)+'</div>'+(row?'<div class="vs-stats">'+row+'</div>':'')+'</div><div class="vs-go">&#8250;</div></div>';
     });
-    box.innerHTML=html; lastRole=role;
+    box.innerHTML=html; lastRole=role; lastSig=tilesSig();
   }
   function renderSponsors(){
     var box=$('vsSponsors'); if(!box) return;
@@ -21900,7 +21943,7 @@ window.renderRsvpTracker = function() {
   function showHome(){
     hideAll(); chrome(false);
     var hm=$('vsHome'),bk=$('vsBack'),sp=$('vsSponsors'); if(hm)hm.classList.remove('vs-off'); if(sp)sp.classList.remove('vs-off'); if(bk)bk.classList.remove('vs-show');
-    renderTiles(); renderSponsors();
+    refreshBadges(true); renderTiles(); renderSponsors();
   }
   function showTab(hid,retoggle){
     var p=pairOf(hid); if(!p) return; var h=$(p[0]),b=$(p[1]); if(!h||!b) return;
@@ -21940,16 +21983,20 @@ window.renderRsvpTracker = function() {
       });
     });
     PAIRS.forEach(function(p){var b=$(p[1]); if(b) mo.observe(b,{attributes:true,attributeFilter:['class']});});
+    var bo=new MutationObserver(scheduleTiles);
+    PAIRS.forEach(function(p){var h=$(p[0]),bd=h&&h.querySelector('.sec-header-badges'); if(bd) bo.observe(bd,{childList:true,subtree:true,characterData:true});});
     /* a role change (sign-in) can change which tabs exist: rebuild the tiles */
     var rm=new MutationObserver(function(){ if(roleOf()!==lastRole && !($('vsHome')||{classList:{contains:function(){return true;}}}).classList.contains('vs-off')) renderTiles(); });
     rm.observe(document.body,{attributes:true,attributeFilter:['class']});
     showHome();
   }
   window.vsGoHome=function(){ if(enabled) showHome(); };
+  setInterval(function(){ var hm=$('vsHome'); if(enabled&&hm&&!hm.classList.contains('vs-off')&&!document.hidden){ refreshBadges(false); } },2000);
   /* tiles */
   document.addEventListener('click',function(e){
     var t=e.target; if(!t||!t.closest) return;
     var chip=t.closest('.vs-chip'), tile=t.closest('.vs-tile');
+    if(chip&&chip.getAttribute('data-hact')==='copy'&&tile){ e.stopPropagation(); try{ if(typeof window.copyMarriageNumbers==='function') window.copyMarriageNumbers(); }catch(x){} return; }
     if(chip&&tile){
       e.stopPropagation(); var id=chip.getAttribute('data-add'), hid=tile.getAttribute('data-h');
       showTab(hid,true);
@@ -22041,10 +22088,18 @@ window.renderRsvpTracker = function() {
     function G(n,name,side,city,ev,tier,extra){ var g={id:'smp_g'+n,name:name,phone:P+'1'+n,side:side,events:ev,city:city,state:'',country:'India',needsAccommodation:!!extra.hotel,rooms:extra.rooms||0,beds:extra.beds||0,
       kankotriTier:tier,kankotriSent:true,invTier:tier,invCards:1,invSent:true,confirmedAdults:extra.ca||0,confirmedKids:extra.ck||0,callStatus:extra.call||'',invitationSent:true,stdSent:true,kankWASent:true,waSent:true,needsHotel:!!extra.hotel,needsPickup:!!extra.pick}; return g; }
     var Gs=[
-      G(1,'Sample - Shah family','Bride','Mumbai',{Kankotri:{adults:4,kids:1,ladies:0,writer:1},Mehendi:{adults:3,kids:1,ladies:2,writer:0},Haldi:{adults:4,kids:1,ladies:0,writer:0},Marriage:{adults:4,kids:1,ladies:0,writer:0},Reception:{adults:4,kids:1,ladies:0,writer:0}},'VIP',{hotel:true,rooms:2,beds:5,ca:4,ck:1,call:'confirmed',pick:true}),
-      G(2,'Sample - Mehta family','Groom','Surat',{Kankotri:{adults:2,kids:0,ladies:0,writer:1},Sangeet:{adults:2,kids:0,ladies:0,writer:0},Marriage:{adults:2,kids:0,ladies:0,writer:0},Reception:{adults:2,kids:0,ladies:0,writer:0}},'Premium',{hotel:true,rooms:1,beds:2,ca:2,ck:0,call:'confirmed'}),
-      G(3,'Sample - Patel family','Both','Ahmedabad',{Kankotri:{adults:3,kids:2,ladies:0,writer:1},Marriage:{adults:3,kids:2,ladies:0,writer:0},Reception:{adults:3,kids:2,ladies:0,writer:0}},'Normal',{ca:0,ck:0,call:''})
+      G(1,'Sample - Shah family','Bride','Mumbai',{Kankotri:{adults:4,kids:1,ladies:0,writer:1},Mehendi:{adults:3,kids:1,ladies:2,writer:0},Haldi:{adults:4,kids:1,ladies:0,writer:0},Marriage:{adults:4,kids:1,ladies:0,writer:0},Reception:{adults:4,kids:1,ladies:0,writer:0}},'vip',{hotel:true,rooms:2,beds:5,ca:4,ck:1,call:'confirmed',pick:true}),
+      G(2,'Sample - Mehta family','Groom','Surat',{Kankotri:{adults:2,kids:0,ladies:0,writer:1},Sangeet:{adults:2,kids:0,ladies:0,writer:0},Marriage:{adults:2,kids:0,ladies:0,writer:0},Reception:{adults:2,kids:0,ladies:0,writer:0}},'premium',{hotel:true,rooms:1,beds:2,ca:2,ck:0,call:'confirmed'}),
+      G(3,'Sample - Patel family','Both','Ahmedabad',{Kankotri:{adults:3,kids:2,ladies:0,writer:1},Marriage:{adults:3,kids:2,ladies:0,writer:0},Reception:{adults:3,kids:2,ladies:0,writer:0}},'normal',{ca:0,ck:0,call:''})
     ];
+    (function(){ var nw=Date.now(); var fr=function(g,fns,hotel,pick){ var f={}; Object.keys(fns).forEach(function(k){ f[k]={attending:true,adults:fns[k][0],kids:fns[k][1],kids6:fns[k][1],kids12:0,foodPref:'Veg'}; }); g.funcRsvp={guestId:g.id,guestName:g.name,functions:f,needHotel:!!hotel,needPickup:!!pick,updatedAt:nw,_smp:true}; };
+      fr(Gs[0],{Mehendi:[3,1],Haldi:[4,1],Marriage:[4,1],Reception:[4,1]},true,true);
+      fr(Gs[1],{Sangeet:[2,0],Marriage:[2,0],Reception:[2,0]},true,false);
+      Gs[0].invCards=2; Gs[1].invCards=1; Gs[2].invCards=1;
+      Gs[0].logisticsAssign={hotelName:'Sample - Grand Vivaah Residency',roomNum:'204',carDriver:'Sample driver',taxiNum:'XX 00 XX 0000'};
+      Gs[1].logisticsAssign={hotelName:'Sample - Grand Vivaah Residency',roomNum:'118'};
+      Gs[0].travelDetails={mode:'train',vehicleNumber:'Sample train 00000',arrivalDate:D(-2),arrivalTime:'09:30'};
+    })();
     var F=[{id:'smp_f1',name:'Marriage',guests:14,rate:1200,vendorId:'smp_v1'},{id:'smp_f2',name:'Reception',guests:14,rate:1500,vendorId:'smp_v1'},{id:'smp_f3',name:'Mehendi',guests:5,rate:800,vendorId:'smp_v1'}];
     var now=Date.now();
     var N=[{id:'smp_n1',title:'Mandap decor idea (sample)',content:'Marigold and mogra with brass lamps. Ask the decorator for a sample photo.',tag:'vendor',linkedId:'smp_v2',createdAt:now,updatedAt:now},
