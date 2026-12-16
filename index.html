@@ -1636,6 +1636,90 @@
 #vsSmpModal ul{margin:8px 0 12px;padding-left:18px;font-size:13.5px;line-height:1.6}
 #vsSmpModal .vs-smpnote{font-size:12.5px;color:#6B3340;background:#fff;border:1px solid #E6CFA0;border-radius:10px;padding:10px 12px;margin-bottom:14px}
 #vsSmpModal .vs-smpact{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+/* Seating Plan. Colours come from the variables on .sx: change them in this one place to re-theme the tab. */
+.sx{--sx-a:#6E1B34;--sx-a2:#4A0F1E;--sx-gold:#C9A84C;--sx-paper:#FFFBF5;--sx-card:#FFFFFF;--sx-line:#E6D3C3;--sx-ink:#3A1F26;--sx-mute:#7A6168;--sx-ok:#2E7D32;--sx-okbg:#E6F2E7;--sx-warn:#9A5B00;--sx-warnbg:#FFF1D6;--sx-bad:#B3261E;--sx-badbg:#FCE4E2;color:var(--sx-ink);font-size:13.5px}
+#vsSeatBody{background:var(--sx-paper,#FFFBF5)}
+.sx *{box-sizing:border-box}
+.sx-top{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding:14px 16px;border-bottom:1px solid var(--sx-line);background:#fff}
+.sx-top label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:600;color:var(--sx-mute)}
+.sx-top select,.sx-top input{padding:7px 9px;border:1px solid var(--sx-line);border-radius:8px;font-size:13px;background:#fff;color:var(--sx-ink);min-width:0}
+.sx-top input[type=number]{width:72px}
+.sx .btn.btn-ghost{border:1px solid var(--sx-a);color:var(--sx-a);background:#fff;border-radius:8px;padding:8px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
+.sx .btn.btn-ghost:hover{background:#FBF1EC}
+.sx .btn.sx-prim{background:var(--sx-a);color:#fff}
+.sx .btn.sx-prim:hover{background:var(--sx-a2)}
+.sx .btn[disabled]{opacity:.45;cursor:not-allowed}
+.sx-save{margin-left:auto;font-size:11.5px;color:var(--sx-mute)}
+.sx-sum{display:flex;flex-wrap:wrap;gap:10px;padding:12px 16px;align-items:stretch}
+.sx-sum>div{background:#fff;border:1px solid var(--sx-line);border-radius:10px;padding:8px 14px;min-width:92px;text-align:center}
+.sx-sum b{display:block;font-size:19px;color:var(--sx-a)}
+.sx-sum span{font-size:11px;color:var(--sx-mute)}
+.sx-sum .sx-sumwarn{background:var(--sx-badbg);border-color:var(--sx-bad);color:var(--sx-bad);font-weight:700;display:flex;align-items:center}
+.sx-main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;padding:0 16px 16px;align-items:start}
+.sx-left{background:#fff;border:1px solid var(--sx-line);border-radius:12px;padding:12px;position:sticky;top:8px;max-height:78vh;display:flex;flex-direction:column;min-width:0}
+.sx-left h4{margin:0 0 8px;font-size:14px;color:var(--sx-a);display:flex;justify-content:space-between;align-items:center}
+.sx-left h4 em{font-style:normal;background:var(--sx-a);color:#fff;border-radius:10px;padding:1px 9px;font-size:12px}
+.sx-left>input{width:100%;padding:7px 9px;border:1px solid var(--sx-line);border-radius:8px;font-size:13px;margin-bottom:8px}
+.sx-chips{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.sx-chip{border:1px solid var(--sx-line);background:#fff;border-radius:14px;padding:3px 11px;font-size:12px;cursor:pointer;color:var(--sx-ink)}
+.sx-chip.on{background:var(--sx-a);color:#fff;border-color:var(--sx-a)}
+.sx-list{overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:80px}
+.sx-fam{border:1.5px solid var(--sx-line);border-radius:10px;padding:8px 10px;cursor:pointer;background:#fff;user-select:none}
+.sx-fam:hover{border-color:var(--sx-gold)}
+.sx-fam:focus-visible{outline:3px solid var(--sx-gold);outline-offset:1px}
+.sx-fam.sel{border-color:var(--sx-a);background:#FBEFEA;box-shadow:0 0 0 2px rgba(110,27,52,.25)}
+.sx-fn{font-weight:700;font-size:13px;word-break:break-word}
+.sx-fm{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.sx-need{font-size:11.5px;font-weight:700;color:var(--sx-a)}
+.sx-inv{font-size:10.5px;color:var(--sx-mute);font-style:italic}
+.sx-tag{font-style:normal;font-size:10.5px;font-weight:700;border-radius:8px;padding:1px 7px;border:1px solid var(--sx-line);color:var(--sx-mute);text-transform:capitalize}
+.sx-s-bride{background:#FDEAF0;color:#8E2447;border-color:#F3C4D3}
+.sx-s-groom{background:#E8EFFB;color:#27508F;border-color:#C5D5F0}
+.sx-s-both{background:#EFE9F8;color:#5B3A8F;border-color:#D6C9EC}
+.sx-t-vip{background:#FFF1C9;color:#7A5600;border-color:#E8CF84}
+.sx-t-premium{background:#F2E9D8;color:#6B5426;border-color:#DCCBA4}
+.sx-done{margin-top:8px;font-size:12px}
+.sx-done summary{cursor:pointer;font-weight:700;color:var(--sx-mute)}
+.sx-fam2{display:flex;justify-content:space-between;gap:8px;padding:4px 2px;border-bottom:1px dashed var(--sx-line);color:var(--sx-mute)}
+.sx-tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;min-width:0}
+.sx-tab{background:#fff;border:1.5px solid var(--sx-line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.sx-tab.drop{border-color:var(--sx-a);background:#FBEFEA}
+.sx-th{display:flex;gap:6px;align-items:center}
+.sx-tn{flex:1;min-width:0;border:1px solid transparent;border-radius:6px;padding:4px 6px;font-weight:800;font-size:14px;color:var(--sx-a);background:transparent}
+.sx-tn:hover,.sx-tn:focus{border-color:var(--sx-line);background:#fff}
+.sx-ts{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--sx-mute)}
+.sx-ts input{width:52px;padding:3px 5px;border:1px solid var(--sx-line);border-radius:6px;font-size:12px}
+.sx-x{border:1px solid var(--sx-line);background:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;color:var(--sx-mute);font-size:12px}
+.sx-x:hover{color:var(--sx-bad);border-color:var(--sx-bad)}
+.sx-bar{height:10px;border-radius:6px;background:#F0E6DE;overflow:hidden}
+.sx-bar i{display:block;height:100%;border-radius:6px}
+.sx-bar.ok i{background:var(--sx-ok)}.sx-bar.warn i{background:#D98A00}.sx-bar.bad i{background:var(--sx-bad)}
+.sx-bt{font-size:11.5px;font-weight:700}
+.sx-bt.ok{color:var(--sx-ok)}.sx-bt.warn{color:var(--sx-warn)}.sx-bt.bad{color:var(--sx-bad)}
+.sx-sr{display:flex;justify-content:space-between;gap:6px;align-items:center;padding:5px 0;border-top:1px dashed var(--sx-line)}
+.sx-sn{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12.5px;font-weight:600;min-width:0;word-break:break-word}
+.sx-sk{display:flex;gap:3px;align-items:center;flex:none}
+.sx-sk b{min-width:20px;text-align:center}
+.sx-sk button{width:24px;height:24px;border:1px solid var(--sx-line);background:#fff;border-radius:6px;cursor:pointer;font-size:13px;line-height:1;padding:0;color:var(--sx-a)}
+.sx-sk .sx-rm{color:var(--sx-mute)}
+.sx-split{font-style:normal;font-size:10.5px;font-weight:700;background:var(--sx-warnbg);color:var(--sx-warn);border-radius:8px;padding:1px 6px}
+.sx-over{font-style:normal;font-size:10.5px;font-weight:700;background:var(--sx-badbg);color:var(--sx-bad);border-radius:8px;padding:1px 6px}
+.sx-here{margin-top:auto;width:100%}
+.sx-empty{padding:18px;color:var(--sx-mute);text-align:center}
+.sx-empty.big{grid-column:1/-1;background:#fff;border:1.5px dashed var(--sx-line);border-radius:12px;padding:28px}
+.sx-modal{position:fixed;inset:0;background:rgba(40,12,20,.55);display:none;align-items:center;justify-content:center;z-index:100000;padding:16px}
+.sx-modal.show{display:flex}
+.sx-mbox{background:#fff;border-radius:14px;max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:18px 20px;color:var(--sx-ink,#3A1F26);font-family:inherit}
+.sx-mbox h3{margin:0 0 8px;color:#6E1B34}
+.sx-mnote{font-size:13px;color:#6b5a5f;margin-bottom:10px}
+.sx-mrow{padding:6px 0;border-top:1px dashed #E6D3C3;font-size:13px}
+.sx-mrow b{color:#6E1B34;margin-right:6px}
+.sx-mwarn{margin-top:10px;padding:8px 10px;background:#FFF1D6;border-radius:8px;color:#7a4a00;font-size:12.5px;font-weight:600}
+.sx-mact{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.sx-mact .btn.btn-ghost{border:1px solid #6E1B34;color:#6E1B34;background:#fff;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
+.sx-mact .btn.sx-prim{background:#6E1B34;color:#fff}
+@media(max-width:1100px){.sx-main{grid-template-columns:1fr}.sx-left{position:static;max-height:none}}
+
 </style>
 </head>
 <body>
@@ -3794,6 +3878,18 @@ saasInit();
     <div class="ep-panel" id="epPanelReminders"></div>
     <div class="ep-panel" id="epPanelCovers"></div>
   </div>
+
+  <div class="sec-header sec-collapsed" id="vsSeatHeader" onclick="toggleSecBody('vsSeatHeader','vsSeatBody')">
+    <div class="sec-header-left">
+      <div class="sec-header-icon">&#129681;</div>
+      <div>
+        <div class="sec-header-title" style="color:#fff;">Seating Plan</div>
+        <div class="sec-header-sub" style="color:#F7E2A8;">Tables, families and head-counts for each function</div>
+        <div class="sec-header-badges"><span class="sec-badge" id="vsSeatB1">Seating</span><span class="sec-badge" id="vsSeatB2" style="display:none"></span><span class="sec-badge" id="vsSeatB3" style="display:none"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="sec-body collapsed" id="vsSeatBody"><div id="vsSeatApp"></div></div>
 
   <div class="sec-header sec-collapsed sec-print" id="vsPrintHeader" onclick="toggleSecBody('vsPrintHeader','vsPrintBody')">
     <div class="sec-header-left">
@@ -21842,7 +21938,7 @@ window.renderRsvpTracker = function() {
     ['prefnRsvpSectionHeader','prefnRsvpSecBody'],['kankotriSectionHeader','kankotriSecBody'],['vendorSectionHeader','vendorSecBody'],
     ['cateringSectionHeader','cateringSecBody'],['epSectionHeader','epSecBody'],['transportSectionHeader','transportSecBody'],
     ['budgetSectionHeader','budgetSectionBody'],['thankYouSectionHeader','thankYouSecBody'],['reminderSectionHeader','reminderSecBody'],
-    ['notesSectionHeader','notesSecBody'],['vsPrintHeader','vsPrintBody']];
+    ['notesSectionHeader','notesSecBody'],['vsSeatHeader','vsSeatBody'],['vsPrintHeader','vsPrintBody']];
   var CHIPS={guestSectionHeader:['+ Add family','btnAddGuest'],vendorSectionHeader:['+ Add vendor','btnAddVendor'],notesSectionHeader:['+ Add note','btnAddNote']};
   var $=function(i){return document.getElementById(i);};
   var origToggle=null, enabled=false, lastRole='';
@@ -21868,7 +21964,7 @@ window.renderRsvpTracker = function() {
   /* the small numbers on each tile are the live badges already kept in each tab's header */
   function statsOf(hid){
     var h=$(hid),out=[]; if(!h) return out;
-    if(hid==='vsPrintHeader') return ['10 reports to print','6 Excel files'];
+    if(hid==='vsPrintHeader') return ['11 reports to print','7 Excel files'];
     var bd=h.querySelector('.sec-header-badges'); if(!bd) return out;
     [].forEach.call(bd.children,function(c){ var t=(c.textContent||'').replace(/\s+/g,' ').trim(); if(t&&!/copy/i.test(t)) out.push(t); });
     return out;
@@ -22025,17 +22121,340 @@ window.renderRsvpTracker = function() {
      ['RSVP Tracker',function(){printRsvpTracker();}],['Vendor Management',function(){printSection('vendor');}],
      ['Vendor Directory (no amounts)',function(){printVendorDirectory();}],['Catering and Food Preferences',function(){printSection('catering');}],
      ['Budget and Payments',function(){printSection('budget');}],['Reminders and Alerts',function(){printSection('reminders');}],
-     ['Notes and Quick References',function(){printSection('notes');}],['Event Planner',function(){epPrint();}]
+     ['Notes and Quick References',function(){printSection('notes');}],['Event Planner',function(){epPrint();}],['Seating Plan',function(){ if(window.vsSeat) window.vsSeat.ensureLoaded().then(function(){ window.vsSeat.print(); }); }]
     ].forEach(function(r){row('vsPrintCol',r[0],r[1]);});
     [['Full report',function(){var b=$('btnExport'); if(b) b.click();}],['Guest list template',function(){var b=$('btnTemplate'); if(b) b.click();}],
      ['RSVP Tracker',function(){exportRsvpExcel();}],['Pre-Function RSVP',function(){exportPrefnRsvpExcel();}],
-     ['Transport and Hotel',function(){exportTransportExcel();}],['Catering and Food',function(){exportCateringFoodExcel();}]
+     ['Transport and Hotel',function(){exportTransportExcel();}],['Catering and Food',function(){exportCateringFoodExcel();}],['Seating Plan',function(){ if(window.vsSeat) window.vsSeat.ensureLoaded().then(function(){ window.vsSeat.excel(); }); }]
     ].forEach(function(r){row('vsExcelCol',r[0],r[1]);});
     var mp=$('vsMorePrint'); if(mp) mp.addEventListener('click',function(){var o=$('printPanelOverlay'); if(o) o.classList.add('show');});
   }
   function init(){ try{buildPrint();}catch(e){} if(window.innerWidth>=768) enable(); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
   window.addEventListener('resize',function(){ if(window.innerWidth>=768) enable(); });
+})();
+</script>
+
+<script>
+/* Seating Plan: tables and families for each function.
+   Self-contained: saves only to the signed-in person's own sheet (cell Data!G1) and to a browser cache keyed by that sheet.
+   Nothing is written until the person changes something. Guests, vendors and every other tab are only ever read. */
+(function(){
+  var $=function(i){return document.getElementById(i);};
+  var CELL='Data!G1', LS='vs-seat-';
+  var S=null, loadedFor=null, loadState='idle', saveTimer=null, dirty=false, saveMsg='', sel='', ev='Marriage', search='', sideF='', sigLast='', busy=false, lastSaveSheet=null;
+  var TIER={vip:0,premium:1,normal:2};
+  function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function num(x){x=parseInt(x,10);return isNaN(x)?0:x;}
+  function sid(){ try{ return (typeof googleAccessToken!=='undefined'&&googleAccessToken&&typeof sheetId!=='undefined'&&sheetId)?String(sheetId):''; }catch(e){ return ''; } }
+  function viewer(){ return document.body.classList.contains('role-viewer'); }
+  function events(){ try{ return (typeof WEDDING_EVENTS!=='undefined'&&WEDDING_EVENTS.length)?WEDDING_EVENTS:['Marriage','Reception']; }catch(e){ return ['Marriage','Reception']; } }
+  function blank(){ return {v:1,updated:0,plans:{}}; }
+  function plan(e,make){ if(!S) return null; var p=S.plans[e]; if(!p&&make){ p=S.plans[e]={tables:[],assign:{}}; } return p||null; }
+  function guestsList(){ try{ return (typeof guests!=='undefined'&&Array.isArray(guests))?guests:[]; }catch(e){ return []; } }
+  /* head-count a family brings to a function: their own reply if they gave one, otherwise the number invited */
+  function need(g,e){
+    try{
+      var fr=g.funcRsvp&&g.funcRsvp.functions&&g.funcRsvp.functions[e];
+      if(fr) return fr.attending?(num(fr.adults)+num(fr.kids6!=null?fr.kids6:fr.kids)+num(fr.kids12)):0;
+      var x=g.events&&g.events[e]; if(x) return num(x.adults)+num(x.kids);
+    }catch(x2){}
+    return 0;
+  }
+  function families(e){ return guestsList().filter(function(g){ return g&&g.id&&g.name&&String(g.name).trim()&&need(g,e)>0; }).map(function(g){ return {id:String(g.id),name:String(g.name).trim(),side:g.side||'',tier:String(g.invTier||g.kankotriTier||'').toLowerCase(),n:need(g,e),replied:!!(g.funcRsvp&&g.funcRsvp.functions&&g.funcRsvp.functions[e])}; }); }
+  function seatedOf(p,fid){ var t=0,a=(p&&p.assign&&p.assign[fid])||{}; Object.keys(a).forEach(function(k){ t+=num(a[k]); }); return t; }
+  function usedAt(p,tid){ var t=0; Object.keys(p.assign||{}).forEach(function(f){ t+=num((p.assign[f]||{})[tid]); }); return t; }
+  function tableById(p,tid){ for(var i=0;i<p.tables.length;i++){ if(p.tables[i].id===tid) return p.tables[i]; } return null; }
+  function nid(p){ var m=0; p.tables.forEach(function(t){ var n=parseInt(String(t.id).replace(/\D/g,''),10); if(n>m) m=n; }); return 't'+(m+1); }
+  function stats(e){
+    var p=plan(e,false), fs=families(e), r={tables:0,seats:0,people:0,seated:0,left:0,free:0,famLeft:0};
+    fs.forEach(function(f){ r.people+=f.n; var s=p?seatedOf(p,f.id):0; r.seated+=Math.min(s,f.n); if(s<f.n) r.famLeft++; });
+    if(p){ r.tables=p.tables.length; p.tables.forEach(function(t){ r.seats+=num(t.seats); r.free+=Math.max(0,num(t.seats)-usedAt(p,t.id)); }); }
+    r.left=r.people-r.seated; return r;
+  }
+  /* ---------- load and save (own cell only) ---------- */
+  function cacheGet(id){ try{ var x=localStorage.getItem(LS+id); return x?JSON.parse(x):null; }catch(e){ return null; } }
+  function cachePut(id,o){ try{ localStorage.setItem(LS+id,JSON.stringify(o)); }catch(e){} }
+  function valid(o){ return o&&typeof o==='object'&&o.plans&&typeof o.plans==='object'; }
+  async function ensureLoaded(){
+    var id=sid();
+    if(!id){ if(loadedFor){ S=null; loadedFor=null; loadState='idle'; sigLast=''; } return false; }
+    if(loadedFor===id&&loadState==='ok') return true;
+    if(loadedFor!==id){ S=null; loadedFor=id; loadState='idle'; dirty=false; clearTimeout(saveTimer); sel=''; search=''; sideF=''; sigLast=''; }
+    if(loadState==='loading') return false;
+    loadState='loading';
+    try{
+      var res=await sheetsApi('/'+id+'/values/'+encodeURIComponent(CELL));
+      if(sid()!==id) return false;
+      var raw=res&&res.values&&res.values[0]&&res.values[0][0], cloud=null;
+      if(raw){ try{ cloud=JSON.parse(raw); }catch(e){ cloud=null; if(raw) throw new Error('unreadable'); } }
+      var loc=cacheGet(id);
+      var pick=null;
+      if(valid(cloud)) pick=cloud;
+      if(valid(loc)&&(!pick||(loc.updated||0)>(pick.updated||0))){ pick=loc; dirty=true; }
+      S=pick?pick:blank();
+      loadState='ok';
+      if(dirty) queueSave();
+      return true;
+    }catch(e){
+      if(sid()===id){ loadState='failed'; var lc=cacheGet(id); S=valid(lc)?lc:null; }
+      return false;
+    }
+  }
+  function queueSave(){ dirty=true; saveMsg='Saving…'; paintSave(); clearTimeout(saveTimer); var id=sid(); saveTimer=setTimeout(function(){ doSave(id); },800); }
+  async function doSave(id){
+    if(!S||loadState!=='ok'||sid()!==id||loadedFor!==id) return;
+    S.updated=Date.now(); cachePut(id,S);
+    var payload=JSON.stringify(S);
+    if(payload.length>45000){ saveMsg='Plan is too large to sync; kept on this device'; paintSave(); try{ showToast('Seating plan is too large to sync fully.'); }catch(e){} return; }
+    try{
+      await sheetsApi('/'+id+'/values/'+encodeURIComponent(CELL)+'?valueInputOption=RAW',{method:'PUT',body:JSON.stringify({range:CELL,majorDimension:'ROWS',values:[[payload]]})});
+      if(sid()===id){ dirty=false; saveMsg='Saved'; paintSave(); }
+    }catch(e){ if(sid()===id){ saveMsg='Not saved, will retry'; paintSave(); clearTimeout(saveTimer); saveTimer=setTimeout(function(){ doSave(id); },8000); } }
+  }
+  function paintSave(){ var e=$('sxSave'); if(e) e.textContent=saveMsg; }
+  function toast(m){ try{ showToast(m); }catch(e){} }
+  function can(){ if(viewer()){ toast('View only: you cannot change the seating plan.'); return false; } if(!S||loadState!=='ok'){ toast('Your seating plan is still loading. Try again in a moment.'); return false; } return true; }
+  /* ---------- actions ---------- */
+  function addTables(n,seats){
+    if(!can()) return; var p=plan(ev,true); n=Math.max(1,Math.min(50,num(n)||1)); seats=Math.max(1,Math.min(60,num(seats)||10));
+    if(p.tables.length+n>200){ toast('Up to 200 tables are allowed.'); return; }
+    for(var i=0;i<n;i++){ var id=nid(p); p.tables.push({id:id,name:'Table '+(p.tables.length+1),seats:seats}); }
+    queueSave(); render();
+  }
+  function seat(fid,tid){
+    if(!can()) return; var p=plan(ev,false); if(!p) return; var t=tableById(p,tid); if(!t) return;
+    var f=families(ev).filter(function(x){return x.id===fid;})[0]; if(!f){ toast('Pick a family first.'); return; }
+    var rem=f.n-seatedOf(p,fid), free=num(t.seats)-usedAt(p,tid), k=Math.min(rem,free);
+    if(rem<=0){ toast(f.name+' is already fully seated.'); return; }
+    if(k<=0){ toast(t.name+' is full.'); return; }
+    if(!p.assign[fid]) p.assign[fid]={}; p.assign[fid][tid]=num(p.assign[fid][tid])+k;
+    queueSave(); if(k<rem) toast('Seated '+k+' of '+rem+' at '+t.name+'. '+(rem-k)+' still to seat.'); if(k>=rem) sel='';
+    render();
+  }
+  function adjust(fid,tid,d){
+    if(!can()) return; var p=plan(ev,false); if(!p||!p.assign[fid]) return; var t=tableById(p,tid); var cur=num(p.assign[fid][tid]);
+    if(d>0){ var f=families(ev).filter(function(x){return x.id===fid;})[0]; var rem=f?f.n-seatedOf(p,fid):0; var free=t?num(t.seats)-usedAt(p,tid):0; if(rem<=0||free<=0) return; }
+    cur+=d; if(cur<=0) delete p.assign[fid][tid]; else p.assign[fid][tid]=cur; if(!Object.keys(p.assign[fid]).length) delete p.assign[fid];
+    queueSave(); render();
+  }
+  function unseat(fid,tid){ if(!can()) return; var p=plan(ev,false); if(!p||!p.assign[fid]) return; delete p.assign[fid][tid]; if(!Object.keys(p.assign[fid]).length) delete p.assign[fid]; queueSave(); render(); }
+  var delArm='';
+  function delTable(tid){
+    if(!can()) return; var p=plan(ev,false); if(!p) return; var t=tableById(p,tid); if(!t) return;
+    if(usedAt(p,tid)>0&&delArm!==tid){ delArm=tid; toast('Tap Delete again to remove '+t.name+' and unseat its families.'); render(); return; }
+    delArm=''; p.tables=p.tables.filter(function(x){ return x.id!==tid; });
+    Object.keys(p.assign).forEach(function(f){ delete p.assign[f][tid]; if(!Object.keys(p.assign[f]).length) delete p.assign[f]; });
+    queueSave(); render();
+  }
+  function setTable(tid,field,val){
+    if(!can()){ render(); return; } var p=plan(ev,false); if(!p) return; var t=tableById(p,tid); if(!t) return;
+    if(field==='name'){ t.name=String(val).trim().slice(0,40)||t.name; }
+    else { var n=Math.max(1,Math.min(60,num(val)||t.seats)); t.seats=n; }
+    queueSave(); render();
+  }
+  /* ---------- suggest (never applied without a tap on Apply) ---------- */
+  function suggest(){
+    var p=plan(ev,false); if(!p||!p.tables.length) return {rows:[],left:[],short:0,none:true};
+    var fs=families(ev).map(function(f){ return {f:f,rem:f.n-seatedOf(p,f.id)}; }).filter(function(x){ return x.rem>0; });
+    var SO={Bride:0,Groom:1,Both:2};
+    fs.sort(function(a,b){ var sa=SO[a.f.side]!=null?SO[a.f.side]:3, sb=SO[b.f.side]!=null?SO[b.f.side]:3; if(sa!==sb) return sa-sb; var ta=TIER[a.f.tier]!=null?TIER[a.f.tier]:3, tb=TIER[b.f.tier]!=null?TIER[b.f.tier]:3; if(ta!==tb) return ta-tb; if(b.rem!==a.rem) return b.rem-a.rem; return a.f.name<b.f.name?-1:1; });
+    var free={}; p.tables.forEach(function(t){ free[t.id]=num(t.seats)-usedAt(p,t.id); });
+    var rows=[], left=[], total=0;
+    fs.forEach(function(x){
+      var rem=x.rem, i;
+      for(i=0;i<p.tables.length&&rem>0;i++){ var t=p.tables[i]; if(free[t.id]>=rem){ rows.push({fid:x.f.id,name:x.f.name,tid:t.id,k:rem}); free[t.id]-=rem; rem=0; } }
+      while(rem>0){
+        var best=null; p.tables.forEach(function(t){ if(free[t.id]>0&&(!best||free[t.id]>free[best.id])) best=t; });
+        if(!best) break; var k=Math.min(rem,free[best.id]); rows.push({fid:x.f.id,name:x.f.name,tid:best.id,k:k}); free[best.id]-=k; rem-=k;
+      }
+      if(rem>0){ left.push({name:x.f.name,k:rem}); total+=rem; }
+    });
+    return {rows:rows,left:left,short:total,none:false};
+  }
+  function openSuggest(){
+    if(!can()) return; var r=suggest(), p=plan(ev,false);
+    if(r.none){ toast('Add a table first, then ask for a suggestion.'); return; }
+    var by={}; r.rows.forEach(function(x){ (by[x.tid]=by[x.tid]||[]).push(x); });
+    var h='<div class="sx-mbox" role="dialog" aria-label="Suggested seating"><h3>Suggested seating</h3><div class="sx-mnote">This is only a preview. Nothing changes until you press Apply. Families already seated stay where they are.</div>';
+    if(!r.rows.length) h+='<div class="sx-mnote">There is nothing to place: everyone is seated, or no seats are free.</div>';
+    p.tables.forEach(function(t){ var a=by[t.id]; if(!a) return; h+='<div class="sx-mrow"><b>'+esc(t.name)+'</b> <span>'+a.map(function(x){ return esc(x.name)+' ('+x.k+')'; }).join(', ')+'</span></div>'; });
+    if(r.left.length) h+='<div class="sx-mwarn">Not enough seats: '+r.short+' people still have no seat ('+r.left.map(function(x){ return esc(x.name)+' '+x.k; }).join(', ')+'). Add a table to fit them.</div>';
+    h+='<div class="sx-mact"><button type="button" class="btn btn-ghost" data-sx="mcancel">Cancel</button><button type="button" class="btn btn-ghost sx-prim" data-sx="mapply"'+(r.rows.length?'':' disabled')+'>Apply this arrangement</button></div></div>';
+    var m=$('sxModal'); if(!m){ m=document.createElement('div'); m.id='sxModal'; m.className='sx-modal'; document.body.appendChild(m); }
+    m.innerHTML=h; m.classList.add('show'); m._r=r;
+  }
+  function applySuggest(){
+    var m=$('sxModal'); if(!m||!m._r) return; var r=m._r; if(!can()){ m.classList.remove('show'); return; }
+    var p=plan(ev,true);
+    r.rows.forEach(function(x){ var t=tableById(p,x.tid); if(!t) return; var f=families(ev).filter(function(y){return y.id===x.fid;})[0]; if(!f) return;
+      var k=Math.min(x.k,f.n-seatedOf(p,x.fid),num(t.seats)-usedAt(p,x.tid)); if(k<=0) return; if(!p.assign[x.fid]) p.assign[x.fid]={}; p.assign[x.fid][x.tid]=num(p.assign[x.fid][x.tid])+k; });
+    m.classList.remove('show'); m._r=null; queueSave(); render(); toast('Arrangement applied. You can still move anyone.');
+  }
+  function openClear(){
+    if(!can()) return; var p=plan(ev,false); if(!p||!Object.keys(p.assign).length){ toast('Nobody is seated yet.'); return; }
+    var m=$('sxModal'); if(!m){ m=document.createElement('div'); m.id='sxModal'; m.className='sx-modal'; document.body.appendChild(m); }
+    m.innerHTML='<div class="sx-mbox" role="dialog" aria-label="Unseat everyone"><h3>Unseat everyone?</h3><div class="sx-mnote">All families for this function go back to Not yet seated. Your tables stay as they are.</div><div class="sx-mact"><button type="button" class="btn btn-ghost" data-sx="mcancel">Keep seating</button><button type="button" class="btn btn-ghost sx-prim" data-sx="mclear">Unseat everyone</button></div></div>';
+    m.classList.add('show'); m._r=null;
+  }
+  function doClear(){ var m=$('sxModal'); if(m) m.classList.remove('show'); if(!can()) return; var p=plan(ev,false); if(!p) return; p.assign={}; queueSave(); render(); }
+  /* ---------- drawing ---------- */
+  function tags(f){ var h=''; if(f.side) h+='<i class="sx-tag sx-s-'+esc(String(f.side).toLowerCase())+'">'+esc(f.side)+'</i>'; if(f.tier) h+='<i class="sx-tag sx-t-'+esc(f.tier)+'">'+esc(f.tier)+'</i>'; return h; }
+  function barInfo(used,seats){
+    var pct=seats>0?Math.round(used/seats*100):0, cls='ok', txt=(seats-used)+' free';
+    if(used>seats){ cls='bad'; txt='Over by '+(used-seats); } else if(used===seats){ cls='warn'; txt='Full'; } else if(pct>=80){ cls='warn'; txt='Almost full, '+(seats-used)+' free'; }
+    return {pct:Math.min(100,pct),cls:cls,txt:txt};
+  }
+  function render(){
+    var root=$('vsSeatApp'); if(!root) return;
+    var id=sid();
+    if(!id){ root.innerHTML='<div class="sx-empty">Sign in to use the seating plan.</div>'; return; }
+    if(loadState==='failed'&&!S){ root.innerHTML='<div class="sx-empty">Could not load your seating plan. <button type="button" class="btn btn-ghost" data-sx="retry">Try again</button></div>'; return; }
+    if(!S||loadState==='loading'||loadState==='idle'){ root.innerHTML='<div class="sx-empty">Loading your seating plan…</div>'; return; }
+    var p=plan(ev,false)||{tables:[],assign:{}}, fs=families(ev), st=stats(ev), ro=viewer();
+    var fm={}; fs.forEach(function(f){ fm[f.id]=f; });
+    var h='<div class="sx">';
+    h+='<div class="sx-top"><label>Function <select id="sxEv">'+events().map(function(e){ var s=stats(e); return '<option value="'+esc(e)+'"'+(e===ev?' selected':'')+'>'+esc(e==='Marriage'?'Marriage (Wedding)':e)+' · '+s.people+' people</option>'; }).join('')+'</select></label>';
+    h+='<label>Seats per table <input id="sxDef" type="number" min="1" max="60" value="'+esc(S.def||10)+'"></label>';
+    h+='<label>How many <input id="sxMany" type="number" min="1" max="50" value="1" style="width:56px"></label>';
+    h+='<button type="button" class="btn btn-ghost sx-prim" data-sx="add">+ Add tables</button>';
+    h+='<button type="button" class="btn btn-ghost" data-sx="suggest">Suggest arrangement</button>';
+    h+='<button type="button" class="btn btn-ghost" data-sx="clear">Unseat everyone</button>';
+    h+='<button type="button" class="btn btn-ghost" data-sx="print">Print</button><button type="button" class="btn btn-ghost" data-sx="excel">Excel</button>';
+    h+='<span class="sx-save" id="sxSave" aria-live="polite">'+esc(saveMsg)+'</span></div>';
+    var ov=barInfo(st.seated,st.people||1);
+    h+='<div class="sx-sum"><div><b>'+st.people+'</b><span>people to seat</span></div><div><b>'+st.seated+'</b><span>seated</span></div><div><b>'+st.left+'</b><span>not yet seated</span></div><div><b>'+st.tables+'</b><span>tables</span></div><div><b>'+st.seats+'</b><span>total seats</span></div><div><b>'+st.free+'</b><span>seats free</span></div>';
+    var short=st.left-st.free; if(short>0) h+='<div class="sx-sumwarn">'+short+' more seats needed for everyone to sit</div>';
+    h+='</div>';
+    h+='<div class="sx-main"><aside class="sx-left"><h4>Not yet seated <em>'+st.famLeft+'</em></h4>';
+    h+='<input id="sxSearch" type="search" placeholder="Find a family" value="'+esc(search)+'" aria-label="Find a family">';
+    h+='<div class="sx-chips">'+['','Bride','Groom','Both'].map(function(s){ return '<button type="button" class="sx-chip'+(sideF===s?' on':'')+'" data-sx="side" data-v="'+s+'">'+(s||'All')+'</button>'; }).join('')+'</div>';
+    h+='<div class="sx-list" id="sxList">';
+    var un=fs.filter(function(f){ return seatedOf(p,f.id)<f.n; }), done=fs.filter(function(f){ return seatedOf(p,f.id)>=f.n; });
+    if(!fs.length) h+='<div class="sx-empty">No families are invited to this function yet.</div>';
+    un.forEach(function(f){ var s=seatedOf(p,f.id); h+='<div class="sx-fam'+(sel===f.id?' sel':'')+'" draggable="'+(ro?'false':'true')+'" data-f="'+esc(f.id)+'" data-name="'+esc(f.name.toLowerCase())+'" data-side="'+esc(f.side)+'" tabindex="0" role="button" aria-pressed="'+(sel===f.id)+'"><div class="sx-fn">'+esc(f.name)+'</div><div class="sx-fm">'+tags(f)+'<span class="sx-need">'+(s?(f.n-s)+' of '+f.n+' left':f.n+(f.n===1?' person':' people'))+'</span>'+(f.replied?'':'<span class="sx-inv">invited count</span>')+'</div></div>'; });
+    if(done.length){ h+='<details class="sx-done"><summary>Fully seated ('+done.length+')</summary>'+done.map(function(f){ var over=seatedOf(p,f.id)>f.n; return '<div class="sx-fam2"><span>'+esc(f.name)+'</span><span>'+f.n+(over?' · seated '+seatedOf(p,f.id)+' (too many)':'')+'</span></div>'; }).join('')+'</details>'; }
+    h+='</div></aside><section class="sx-tables" id="sxTables">';
+    if(!p.tables.length) h+='<div class="sx-empty big">No tables yet. Press <b>+ Add tables</b>, then tap a family and tap <b>Seat here</b> on a table. Or press <b>Suggest arrangement</b> after adding tables.</div>';
+    if(sel&&(!fm[sel]||seatedOf(p,sel)>=fm[sel].n)) sel='';
+    var selF=sel&&fm[sel]?fm[sel]:null;
+    p.tables.forEach(function(t){
+      var seats=num(t.seats), used=usedAt(p,t.id), b=barInfo(used,seats);
+      h+='<div class="sx-tab" data-t="'+esc(t.id)+'"><div class="sx-th"><input class="sx-tn" data-sx="tname" data-t="'+esc(t.id)+'" value="'+esc(t.name)+'" aria-label="Table name"><label class="sx-ts">Seats <input type="number" min="1" max="60" value="'+seats+'" data-sx="tseats" data-t="'+esc(t.id)+'"></label><button type="button" class="sx-x" data-sx="deltable" data-t="'+esc(t.id)+'" title="Delete table">'+(delArm===t.id?'Delete?':'✕')+'</button></div>';
+      h+='<div class="sx-bar '+b.cls+'" role="img" aria-label="'+used+' of '+seats+' seats used. '+esc(b.txt)+'"><i style="width:'+b.pct+'%"></i></div><div class="sx-bt '+b.cls+'">'+used+' of '+seats+' seats · '+esc(b.txt)+'</div>';
+      var rows=Object.keys(p.assign).filter(function(f){ return num((p.assign[f]||{})[t.id])>0; });
+      rows.forEach(function(fid){ var f=fm[fid], k=num(p.assign[fid][t.id]); var g=f?null:guestsList().filter(function(x){return String(x.id)===fid;})[0]; var nm=f?f.name:(g&&g.name?String(g.name).trim()+' (not coming)':'(family removed)');
+        var tot=f?seatedOf(p,fid):0, split=f&&tot>k&&tot<=f.n; var over=f&&tot>f.n;
+        h+='<div class="sx-sr"><span class="sx-sn">'+esc(nm)+(f?tags(f):'')+(split?'<i class="sx-split">split family</i>':'')+(over?'<i class="sx-over">seated '+tot+', only '+f.n+' coming</i>':'')+'</span><span class="sx-sk"><button type="button" data-sx="minus" data-f="'+esc(fid)+'" data-t="'+esc(t.id)+'" aria-label="One fewer">−</button><b>'+k+'</b><button type="button" data-sx="plus" data-f="'+esc(fid)+'" data-t="'+esc(t.id)+'" aria-label="One more">+</button><button type="button" class="sx-rm" data-sx="unseat" data-f="'+esc(fid)+'" data-t="'+esc(t.id)+'" aria-label="Remove from table">✕</button></span></div>'; });
+      var canSeat=selF&&used<seats&&seatedOf(p,selF.id)<selF.n;
+      h+='<button type="button" class="btn btn-ghost sx-here" data-sx="here" data-t="'+esc(t.id)+'"'+(canSeat?'':' disabled')+'>'+(selF?(used>=seats?'Table is full':'Seat '+esc(selF.name)+' here'):'Tap a family, then Seat here')+'</button></div>';
+    });
+    h+='</section></div></div>';
+    root.innerHTML=h;
+    applyFilter();
+  }
+  function applyFilter(){
+    var q=search.trim().toLowerCase(); [].forEach.call(document.querySelectorAll('#sxList .sx-fam'),function(r){ var ok=(!q||r.getAttribute('data-name').indexOf(q)>=0)&&(!sideF||r.getAttribute('data-side')===sideF); r.style.display=ok?'':'none'; });
+  }
+  function badges(){
+    var st=stats(ev), a=$('vsSeatB1'), b=$('vsSeatB2'), c=$('vsSeatB3'); if(!a) return;
+    var loaded=!!(S&&loadState==='ok');
+    var t1=loaded?(st.tables+(st.tables===1?' table':' tables')):'Seating', t2=loaded?(st.seated+' of '+st.people+' seated'):'', t3=loaded?(st.left+' not seated'):'';
+    if(a.textContent!==t1) a.textContent=t1; if(b.textContent!==t2) b.textContent=t2; if(c.textContent!==t3) c.textContent=t3;
+    b.style.display=t2?'':'none'; c.style.display=t3?'':'none';
+  }
+  function sig(){ var o=[ev,loadState,sid(),S&&S.updated,viewer()?1:0]; events().forEach(function(e){ var s=stats(e); o.push(s.people,s.seated,s.tables,s.seats); }); var p=plan(ev,false); if(p) o.push(JSON.stringify(p.assign).length,p.tables.length); return o.join('|'); }
+  function visible(){ var b=$('vsSeatBody'); return !!(b&&!b.classList.contains('collapsed')&&!b.classList.contains('vs-hide')&&b.offsetParent!==null); }
+  function tick(){
+    if(busy) return;
+    var id=sid();
+    if(id!==loadedFor||(id&&loadState==='idle')) { ensureLoaded().then(function(){ badges(); if(visible()) render(); }); return; }
+    badges();
+    if(visible()){ var s=sig(); if(s!==sigLast){ var ae=document.activeElement, typing=ae&&ae.closest&&ae.closest('#vsSeatApp')&&/INPUT|SELECT/.test(ae.tagName)&&ae.id!=='sxSearch'&&false; if(!typing){ sigLast=s; render(); } } }
+  }
+  function openTab(){ ensureLoaded().then(function(){ sigLast=''; render(); badges(); }); }
+  /* ---------- print and Excel ---------- */
+  function model(){
+    var p=plan(ev,false)||{tables:[],assign:{}}, fs=families(ev), fm={}; fs.forEach(function(f){ fm[f.id]=f; });
+    var tables=p.tables.map(function(t){ var rows=[]; Object.keys(p.assign).forEach(function(fid){ var k=num((p.assign[fid]||{})[t.id]); if(k>0){ var f=fm[fid]; rows.push({name:f?f.name:'(family removed)',k:k,side:f?f.side:'',tier:f?f.tier:'',split:!!(f&&seatedOf(p,fid)>k)}); } }); return {name:t.name,seats:num(t.seats),used:rows.reduce(function(a,r){return a+r.k;},0),rows:rows}; });
+    var un=fs.filter(function(f){ return seatedOf(p,f.id)<f.n; }).map(function(f){ return {name:f.name,k:f.n-seatedOf(p,f.id),side:f.side,tier:f.tier}; });
+    return {tables:tables,unseated:un,stats:stats(ev)};
+  }
+  function title(){ return 'Seating Plan - '+(ev==='Marriage'?'Marriage (Wedding)':ev); }
+  function doPrint(){
+    var m=model(), st=m.stats;
+    var body='<div class="stats">'+[['People',st.people],['Seated',st.seated],['Not seated',st.left],['Tables',st.tables],['Seats free',st.free]].map(function(x){ return '<div class="stat"><div class="v">'+x[1]+'</div><div class="l">'+x[0]+'</div></div>'; }).join('')+'</div>';
+    body+='<div class="grid">'+m.tables.map(function(t){ return '<div class="tb"><div class="th"><b>'+esc(t.name)+'</b><span>'+t.used+' / '+t.seats+' seats'+(t.used>t.seats?' (over)':t.used===t.seats?' (full)':'')+'</span></div>'+(t.rows.length?t.rows.map(function(r){ return '<div class="rw"><span>'+esc(r.name)+(r.split?' (split)':'')+'</span><span>'+r.k+'</span></div>'; }).join(''):'<div class="rw mute">Empty</div>')+'</div>'; }).join('')+'</div>';
+    if(m.unseated.length) body+='<h3>Not yet seated</h3><table><thead><tr><th>Family</th><th>People</th><th>Side</th></tr></thead><tbody>'+m.unseated.map(function(u){ return '<tr><td>'+esc(u.name)+'</td><td>'+u.k+'</td><td>'+esc(u.side)+'</td></tr>'; }).join('')+'</tbody></table>';
+    var html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(title())+'</title><style>body{font-family:Arial,sans-serif;padding:20px;color:#222}.stats{display:flex;gap:12px;margin:0 0 16px}.stat{background:#f6efe9;border-radius:8px;padding:8px 16px;text-align:center}.v{font-size:20px;font-weight:800;color:#5C1A2B}.l{font-size:11px;color:#555}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.tb{border:1px solid #d9c4b4;border-radius:8px;break-inside:avoid;overflow:hidden}.th{background:#5C1A2B;color:#fff;padding:6px 10px;display:flex;justify-content:space-between;font-size:13px}.rw{display:flex;justify-content:space-between;padding:5px 10px;border-top:1px solid #eee;font-size:12px}.mute{color:#999}h3{color:#5C1A2B;margin:18px 0 6px}table{width:100%;border-collapse:collapse}th{background:#5C1A2B;color:#fff;padding:6px 10px;text-align:left;font-size:12px}td{padding:5px 10px;border-bottom:1px solid #eee;font-size:12px}</style></head><body>'+vlReportHead(title())+body+vlPoweredBy()+'</body></html>';
+    var w=window.open('','_blank'); if(!w){ toast('Allow pop-ups to print'); return; } w.document.write(html); w.document.close(); w.print();
+  }
+  function doExcel(){
+    var m=model(), a=[[vlCoupleName()+' - '+title()],['Exported '+new Date().toLocaleDateString('en-IN')],[],['Table','Seats','Seated','Family','People at this table','Side','Split family']];
+    m.tables.forEach(function(t){ if(!t.rows.length) a.push([t.name,t.seats,0,'(empty)','','','']); t.rows.forEach(function(r,i){ a.push([i?'':t.name,i?'':t.seats,i?'':t.used,r.name,r.k,r.side,r.split?'Yes':'']); }); });
+    var b=[['Family','People still to seat','Side','Tier']]; m.unseated.forEach(function(u){ b.push([u.name,u.k,u.side,u.tier]); });
+    if(typeof XLSX!=='undefined'){
+      var wb=XLSX.utils.book_new(), w1=XLSX.utils.aoa_to_sheet(a), w2=XLSX.utils.aoa_to_sheet(b); w1['!cols']=[{wch:18},{wch:8},{wch:8},{wch:28},{wch:18},{wch:10},{wch:12}]; w2['!cols']=[{wch:28},{wch:20},{wch:10},{wch:10}];
+      XLSX.utils.book_append_sheet(wb,w1,'By table'); XLSX.utils.book_append_sheet(wb,w2,'Not yet seated'); XLSX.writeFile(wb,'Seating_Plan_'+ev+'.xlsx'); toast('Excel exported');
+    } else {
+      var csv='﻿'+a.concat([[],['Not yet seated']],b).map(function(r){ return r.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
+      var l=document.createElement('a'); l.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); l.download='Seating_Plan_'+ev+'.csv'; document.body.appendChild(l); l.click(); document.body.removeChild(l);
+      toast('Excel library not available - saved as CSV (opens in Excel)');
+    }
+  }
+  /* ---------- sample wedding hooks (only sample items, ids start with smp_) ---------- */
+  async function sampleAdd(){
+    try{
+      if(!(await ensureLoaded())||!S) return false;
+      ['Marriage','Reception'].forEach(function(e){
+        var p=S.plans[e]; if(p&&p.tables&&p.tables.length) return;
+        p=S.plans[e]={tables:[],assign:{}};
+        if(e==='Marriage'){ p.tables=[{id:'smp_t1',name:'Sample - Table 1',seats:8},{id:'smp_t2',name:'Sample - Table 2',seats:6},{id:'smp_t3',name:'Sample - Table 3',seats:4}]; p.assign={smp_g1:{smp_t1:5},smp_g2:{smp_t1:2},smp_g3:{smp_t2:3,smp_t3:2}}; }
+        else { p.tables=[{id:'smp_t1',name:'Sample - Table 1',seats:8},{id:'smp_t2',name:'Sample - Table 2',seats:4}]; p.assign={smp_g1:{smp_t1:5},smp_g2:{smp_t1:2},smp_g3:{smp_t2:4}}; }
+      });
+      queueSave(); await doSave(sid()); render(); badges(); return true;
+    }catch(x){ return false; }
+  }
+  async function sampleRemove(){
+    try{
+      if(!S||loadState!=='ok') { if(!(await ensureLoaded())) return false; }
+      Object.keys(S.plans).forEach(function(e){ var p=S.plans[e]; if(!p) return;
+        p.tables=(p.tables||[]).filter(function(t){ return String(t.id).indexOf('smp_')!==0; });
+        Object.keys(p.assign||{}).forEach(function(f){ if(f.indexOf('smp_')===0){ delete p.assign[f]; return; } Object.keys(p.assign[f]).forEach(function(t){ if(t.indexOf('smp_')===0) delete p.assign[f][t]; }); if(!Object.keys(p.assign[f]).length) delete p.assign[f]; });
+        if(!p.tables.length&&!Object.keys(p.assign).length) delete S.plans[e]; });
+      queueSave(); await doSave(sid()); render(); badges(); return true;
+    }catch(x){ return false; }
+  }
+  function sampleCount(){ var n=0; try{ if(S) Object.keys(S.plans).forEach(function(e){ ((S.plans[e]||{}).tables||[]).forEach(function(t){ if(String(t.id).indexOf('smp_')===0) n++; }); }); }catch(x){} return n; }
+  window.vsSeat={sampleAdd:sampleAdd,sampleRemove:sampleRemove,sampleCount:sampleCount,print:doPrint,excel:doExcel,refresh:openTab,ensureLoaded:ensureLoaded};
+  /* ---------- events (one delegated set) ---------- */
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var tile=t.closest('.vs-tile[data-h="vsSeatHeader"]'); if(tile){ setTimeout(openTab,60); return; }
+    var fam=t.closest('#vsSeatApp .sx-fam');
+    if(fam&&!t.closest('[data-sx]')){ var f=fam.getAttribute('data-f'); sel=(sel===f)?'':f; render(); return; }
+    var b=t.closest('[data-sx]'); if(!b) return; var a=b.getAttribute('data-sx'), tid=b.getAttribute('data-t'), fid=b.getAttribute('data-f');
+    if(a==='add'){ var d=num(($('sxDef')||{}).value)||10; if(S) S.def=Math.max(1,Math.min(60,d)); addTables(($('sxMany')||{}).value,d); }
+    else if(a==='suggest') openSuggest(); else if(a==='clear') openClear(); else if(a==='print') doPrint(); else if(a==='excel') doExcel();
+    else if(a==='here') seat(sel,tid); else if(a==='minus') adjust(fid,tid,-1); else if(a==='plus') adjust(fid,tid,1); else if(a==='unseat') unseat(fid,tid);
+    else if(a==='deltable') delTable(tid); else if(a==='side'){ sideF=b.getAttribute('data-v')||''; render(); }
+    else if(a==='mcancel'){ var m=$('sxModal'); if(m) m.classList.remove('show'); } else if(a==='mapply') applySuggest(); else if(a==='mclear') doClear();
+    else if(a==='retry'){ loadState='idle'; ensureLoaded().then(render); }
+  });
+  document.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.classList&&e.target.classList.contains('sx-fam')){ e.preventDefault(); e.target.click(); } });
+  document.addEventListener('change',function(e){
+    var t=e.target; if(!t||!t.closest||!t.closest('#vsSeatApp')) return;
+    if(t.id==='sxEv'){ ev=t.value; sel=''; sigLast=''; render(); badges(); }
+    else if(t.getAttribute('data-sx')==='tname') setTable(t.getAttribute('data-t'),'name',t.value);
+    else if(t.getAttribute('data-sx')==='tseats') setTable(t.getAttribute('data-t'),'seats',t.value);
+    else if(t.id==='sxDef'&&S){ S.def=Math.max(1,Math.min(60,num(t.value)||10)); }
+  });
+  document.addEventListener('input',function(e){ var t=e.target; if(t&&t.id==='sxSearch'){ search=t.value; applyFilter(); } });
+  document.addEventListener('dragstart',function(e){ var f=e.target&&e.target.closest&&e.target.closest('#vsSeatApp .sx-fam'); if(!f||viewer()){ return; } try{ e.dataTransfer.setData('text/plain',f.getAttribute('data-f')); e.dataTransfer.effectAllowed='move'; }catch(x){} sel=f.getAttribute('data-f'); });
+  document.addEventListener('dragover',function(e){ var t=e.target&&e.target.closest&&e.target.closest('#vsSeatApp .sx-tab'); if(t&&!viewer()){ e.preventDefault(); t.classList.add('drop'); } });
+  document.addEventListener('dragleave',function(e){ var t=e.target&&e.target.closest&&e.target.closest('#vsSeatApp .sx-tab'); if(t) t.classList.remove('drop'); });
+  document.addEventListener('drop',function(e){ var t=e.target&&e.target.closest&&e.target.closest('#vsSeatApp .sx-tab'); if(!t||viewer()) return; e.preventDefault(); t.classList.remove('drop'); var f=''; try{ f=e.dataTransfer.getData('text/plain'); }catch(x){} seat(f||sel,t.getAttribute('data-t')); });
+  setInterval(function(){ try{ tick(); }catch(e){} },2000);
 })();
 </script>
 
@@ -22229,6 +22648,7 @@ window.renderRsvpTracker = function() {
       ['trial','clothes','guest'].forEach(function(k){ reminders[k]=reminders[k]||[]; S.R[k].forEach(function(r){ reminders[k].push(r); }); });
       Object.keys(S.T).forEach(function(ev){ var cur=eventTimeline[ev]; if(cur&&(cur.date||cur.venue)) return; eventTimeline[ev]=Object.assign({},S.T[ev],{_smp:true}); });
       try{ epAdd(S.E); }catch(e){}
+      try{ if(window.vsSeat) await window.vsSeat.sampleAdd(); }catch(e){}
       await saveAll(); redraw(); say('Sample wedding loaded. Open any tab to look around.');
     }catch(e){ say('Something went wrong, nothing was changed.'); try{console.error(e);}catch(x){} }
     finally{ busy=false; setBtn(false); paint(); }
@@ -22240,6 +22660,7 @@ window.renderRsvpTracker = function() {
       ['trial','clothes','guest'].forEach(function(k){ var a=reminders[k]||[]; for(var i=a.length-1;i>=0;i--){ if(isS(a[i])) a.splice(i,1); } });
       tlKeys().forEach(function(e){ delete eventTimeline[e]; });
       try{ epRemove(); }catch(e){}
+      try{ if(window.vsSeat) await window.vsSeat.sampleRemove(); }catch(e){}
       await saveAll(); redraw(); say('Sample data deleted. Everything you added is still here.');
     }catch(e){ say('Something went wrong while deleting. Please try again.'); try{console.error(e);}catch(x){} }
     finally{ busy=false; paint(); }
@@ -22251,7 +22672,7 @@ window.renderRsvpTracker = function() {
     if(!m){ m=document.createElement('div'); m.id='vsSmpModal'; document.body.appendChild(m); }
     m.innerHTML='<div class="vs-smpbox" role="dialog" aria-label="Delete sample data"><h3>Delete the sample data?</h3>'
       +'<div style="font-size:13.5px">These sample items will be removed:</div><ul>'
-      +'<li>'+c.vendors+' vendors (with their payments, hotel rooms and cars)</li><li>'+c.guests+' families</li><li>'+c.events+' timeline events</li><li>'+c.functions+' catering functions</li><li>'+c.notes+' notes</li><li>'+c.reminders+' reminders</li><li>'+epCount()+' Event Planner entries (meals, decor, puja, gifts, stalls, clothes, covers)</li></ul>'
+      +'<li>'+c.vendors+' vendors (with their payments, hotel rooms and cars)</li><li>'+c.guests+' families</li><li>'+c.events+' timeline events</li><li>'+c.functions+' catering functions</li><li>'+c.notes+' notes</li><li>'+c.reminders+' reminders</li><li>'+epCount()+' Event Planner entries (meals, decor, puja, gifts, stalls, clothes, covers)</li><li>'+(window.vsSeat?window.vsSeat.sampleCount():0)+' seating tables</li></ul>'
       +'<div class="vs-smpnote"><b>Your own entries are not touched.</b> Anything you added yourself (your guests, vendors, notes, dates) stays exactly as it is. If you added something <i>inside</i> a sample item, for example a payment on a sample vendor, that goes with the sample item.</div>'
       +'<div class="vs-smpact"><button type="button" class="btn btn-ghost vs-smpbtn" id="vsSmpNo">Keep it</button><button type="button" class="btn btn-ghost vs-smpbtn" id="vsSmpYes" style="background:#5C1A2B;color:#F7E2A8">Delete sample data</button></div></div>';
     m.classList.add('show');
