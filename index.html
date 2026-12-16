@@ -1742,6 +1742,60 @@
 .sx-mlist{font-size:11.5px;text-align:left;margin-top:4px}
 @media(max-width:1100px){.sx-main{grid-template-columns:1fr}.sx-left{position:static;max-height:none}}
 
+
+/* ===== Phone layout: maroon, compact home list, new bottom bar. Scoped to #mobApp so the laptop is never touched.
+   The colours come from the variables on #mobApp: change them here to re-theme the phone. ===== */
+#mobApp{--mb-a:#6E1B34;--mb-a2:#4A0F1E;--mb-gold:#F7E2A8;--mb-line:rgba(201,168,76,.45)}
+#mobApp .mob-dash-grid{display:flex;flex-direction:column;gap:7px;padding:2px 10px 12px}
+#mobApp .mob-dash-card,#mobApp .mob-dash-card[style]{display:grid;grid-template-columns:40px minmax(0,1fr) 16px;grid-template-areas:"i n a" "i s a";column-gap:10px;row-gap:1px;align-items:center;min-height:0;padding:9px 12px;border-radius:12px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 2 L26 14 L14 26 L2 14 Z' fill='none' stroke='%23C9A84C' stroke-opacity='.14'/%3E%3C/svg%3E"),linear-gradient(135deg,var(--mb-a),var(--mb-a2)) !important;
+  border:1px solid var(--mb-line);box-shadow:0 1px 4px rgba(74,15,30,.25);grid-column:auto !important}
+#mobApp .mob-dash-card .mob-dc-icon{grid-area:i;margin:0;font-size:22px;width:38px;height:38px;border-radius:10px;border:1px solid var(--mb-line);display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.18)}
+#mobApp .mob-dash-card .mob-dc-name{grid-area:n;color:var(--mb-gold) !important;font-size:14px;font-family:Georgia,serif}
+#mobApp .mob-dash-card > div:not(.mob-dc-name){grid-area:s;display:flex;flex-wrap:wrap;gap:2px 8px;min-width:0}
+#mobApp .mob-dash-card .mob-dc-stat{display:inline;margin:0;color:rgba(255,255,255,.88) !important;font-size:11px}
+#mobApp .mob-dash-card .mob-dc-arr{grid-area:a;position:static;color:var(--mb-gold) !important;font-size:15px;opacity:.8}
+#mobApp .mob-sec-head,#mobApp .mob-sec-head[style]{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 2 L26 14 L14 26 L2 14 Z' fill='none' stroke='%23C9A84C' stroke-opacity='.14'/%3E%3C/svg%3E"),linear-gradient(135deg,var(--mb-a),var(--mb-a2)) !important;border-bottom:2px solid rgba(201,168,76,.6)}
+#mobApp .mob-sec-head .mob-sec-title{color:var(--mb-gold) !important;font-family:Georgia,serif}
+#mobApp .mob-top-tabs{background:var(--mb-a2)}
+#mobApp .mob-top-tab.active{color:var(--mb-gold);border-bottom-color:var(--mb-gold)}
+#mobApp .mob-sum-bar{border:1px solid #E6D3C3}
+#mobApp .mob-sum-val{color:var(--mb-a)}
+/* bottom bar: Home, Guests, Budget, Print (Reminders and Notes stay on the home list) */
+#mobApp .mob-bnav{background:linear-gradient(180deg,var(--mb-a),var(--mb-a2));border-top:1px solid var(--mb-line);box-shadow:0 -2px 10px rgba(0,0,0,.25)}
+#mobApp .mob-bnav-item{padding:9px 4px 7px;min-height:52px}
+#mobApp .mob-bnav-item.active{border-top-color:var(--mb-gold)}
+#mobApp .mob-bnav-lbl{color:rgba(247,226,168,.65);font-size:11px}
+#mobApp .mob-bnav-item.active .mob-bnav-lbl{color:var(--mb-gold);font-weight:700}
+#mobNavRem,#mobNavNotes{display:none !important}
+body.role-eventmanager #mobNavPrint,body.role-eventmanager #mobTabSeat,body.role-eventmanager #mobSeatCard{display:none !important}
+#mobApp .mob-view.active{padding-bottom:76px}
+/* print sheet */
+#mobPrintOverlay{z-index:300}
+.mob-prow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #F0E6DE;font-size:13.5px;color:#3A1F26}
+.mob-prow button{border:1px solid #6E1B34;background:#fff;color:#6E1B34;border-radius:8px;padding:8px 14px;font-weight:700;font-size:12.5px;cursor:pointer;min-width:84px}
+.mob-prow button:active{background:#6E1B34;color:#fff}
+.mob-ph{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8A5F14;margin:12px 0 2px}
+/* seating on the phone */
+#mobSeatHost{padding-bottom:12px}
+#mobSeatHost .sx-top{padding:10px 12px;gap:8px 10px}
+#mobSeatHost .sx-top label{flex:1 1 120px}
+#mobSeatHost .sx-top select,#mobSeatHost .sx-top input{width:100%}
+#mobSeatHost .sx-top input[type=number]{width:100%}
+#mobSeatHost .sx .btn.btn-ghost{min-height:40px;flex:1 1 auto}
+#mobSeatHost .sx-save{flex:1 0 100%;text-align:right;margin:0}
+#mobSeatHost .sx-sum{padding:10px 12px;gap:8px}
+#mobSeatHost .sx-sum>div{flex:1 1 28%;min-width:88px;padding:6px 8px}
+#mobSeatHost .sx-main{padding:0 10px 12px;gap:10px}
+#mobSeatHost .sx-left{max-height:46vh}
+#mobSeatHost .sx-fam{padding:10px 12px}
+#mobSeatHost .sx-tables{grid-template-columns:1fr}
+#mobSeatHost .sx-sk button{width:34px;height:34px;font-size:16px}
+#mobSeatHost .sx-x{padding:6px 10px}
+#mobSeatHost .sx-shp button{padding:5px 10px}
+#mobSeatHost .sx-here{min-height:44px}
+#mobSeatHost .sx-tn{font-size:15px}
+
 </style>
 </head>
 <body>
@@ -3901,7 +3955,7 @@ saasInit();
     <div class="ep-panel" id="epPanelCovers"></div>
   </div>
 
-  <div class="sec-header sec-collapsed" id="vsSeatHeader" onclick="toggleSecBody('vsSeatHeader','vsSeatBody')">
+  <div class="sec-header sec-collapsed" id="vsSeatHeader">
     <div class="sec-header-left">
       <div class="sec-header-icon">&#129681;</div>
       <div>
@@ -3913,7 +3967,7 @@ saasInit();
   </div>
   <div class="sec-body collapsed" id="vsSeatBody"><div id="vsSeatApp"></div></div>
 
-  <div class="sec-header sec-collapsed sec-print" id="vsPrintHeader" onclick="toggleSecBody('vsPrintHeader','vsPrintBody')">
+  <div class="sec-header sec-collapsed sec-print" id="vsPrintHeader">
     <div class="sec-header-left">
       <div class="sec-header-icon">&#128424;&#65039;</div>
       <div>
@@ -17871,6 +17925,7 @@ function runGlobalSearch(q, gsInput, gsResults){
     <div class="mob-top-tab" id="mobTabKank" onclick="mobShowSec('kankotri')">𖥸 Kankotri</div>
     <div class="mob-top-tab" id="mobTabCater" onclick="mobShowSec('catering')">🍽️ Catering</div>
     <div class="mob-top-tab" id="mobTabEP" onclick="mobShowSec('eventplanner')">🌺 Event Planner</div>
+    <div class="mob-top-tab" id="mobTabSeat" onclick="mobShowSec('seating')">🪑 Seating</div>
     <div class="mob-top-tab" id="mobTabRsvp" onclick="mobShowSec('rsvp')">📲 RSVP</div>
     <div class="mob-top-tab" id="mobTabTransport" onclick="mobShowSec('transport')">🚐 Transport</div>
     <div class="mob-top-tab" id="mobTabThankyou" onclick="mobShowSec('thankyou')">💌 Thank-You</div>
@@ -17914,6 +17969,11 @@ function runGlobalSearch(q, gsInput, gsResults){
       <div class="mob-dash-card mob-cEP" onclick="mobShowSec('eventplanner')">
         <span class="mob-dc-icon">🌺</span><div class="mob-dc-name">Event Planner</div>
         <div><span class="mob-dc-stat" id="mobDEP1">—</span><span class="mob-dc-stat" id="mobDEP2"></span></div>
+        <span class="mob-dc-arr">→</span>
+      </div>
+      <div class="mob-dash-card" id="mobSeatCard" onclick="mobShowSec('seating')">
+        <span class="mob-dc-icon">🪑</span><div class="mob-dc-name">Seating Plan</div>
+        <div><span class="mob-dc-stat" id="mobDS1">Tables and families</span></div>
         <span class="mob-dc-arr">→</span>
       </div>
       <div class="mob-dash-card" onclick="mobShowSec('rsvp')" style="background:linear-gradient(135deg,#0D3B26,#1B5E20);">
@@ -18140,12 +18200,35 @@ function runGlobalSearch(q, gsInput, gsResults){
     </div>
   </div>
 
-  <!-- Bottom nav (Home · Budget · Reminder · Notes) -->
+  <!-- SEATING PLAN VIEW -->
+  <div class="mob-view" id="mobVSeating">
+    <div class="mob-sec-head">
+      <div class="mob-sec-title">🪑 Seating Plan</div>
+      <div class="mob-sec-sub">Tables, families and head-counts for each function</div>
+      <div class="mob-sec-badges" id="mobSeatBadges"></div>
+    </div>
+    <div id="mobSeatHost"></div>
+  </div>
+
+  <!-- Bottom nav (Home · Guests · Budget · Print). Reminder and Notes items stay in the page, hidden, so the app's own role code still finds them. -->
   <div class="mob-bnav">
     <div class="mob-bnav-item active" id="mobNavHome" onclick="mobShowDash()"><span class="mob-bnav-icon">🏠</span><span class="mob-bnav-lbl">Home</span></div>
+    <div class="mob-bnav-item" id="mobNavGuest" onclick="mobShowSec('guest')"><span class="mob-bnav-icon">👥</span><span class="mob-bnav-lbl">Guests</span></div>
     <div class="mob-bnav-item" id="mobNavBudget" onclick="mobShowSec('budget')"><span class="mob-bnav-icon">💰</span><span class="mob-bnav-lbl">Budget</span></div>
+    <div class="mob-bnav-item" id="mobNavPrint" onclick="mobOpenPrint()"><span class="mob-bnav-icon">🖨️</span><span class="mob-bnav-lbl">Print</span></div>
     <div class="mob-bnav-item" id="mobNavRem" onclick="mobShowSec('reminder')"><span class="mob-bnav-icon">🔔</span><span class="mob-bnav-lbl">Reminder</span></div>
     <div class="mob-bnav-item" id="mobNavNotes" onclick="mobShowSec('notes')"><span class="mob-bnav-icon">📝</span><span class="mob-bnav-lbl">Notes</span></div>
+  </div>
+
+  <!-- Print and Export sheet -->
+  <div class="mob-detail-overlay" id="mobPrintOverlay" onclick="if(event.target===this)mobClosePrint()">
+    <div class="mob-detail-sheet" role="dialog" aria-label="Print and Export">
+      <div class="mob-detail-handle"></div>
+      <div class="mob-detail-title">Print and Export</div>
+      <div class="mob-detail-sub">Reports open ready to print. Excel files download to your phone.</div>
+      <div id="mobPrintList"></div>
+      <button type="button" class="mob-dbtn" style="width:100%;margin-top:14px;background:#6E1B34;color:#fff" onclick="mobClosePrint()">Close</button>
+    </div>
   </div>
 
 
@@ -20085,6 +20168,10 @@ var MOB_SECS={
   }},
   thankyou:    {title:'💌 Thank-You Notes',nav:null,            topTab:'mobTabThankyou',render:function(){ window._tyAddrMode=window._mobTyAddrMode||'surname'; }}
 };
+/* Phone: extra entries (Seating Plan view, Guests highlighted in the new bottom bar) */
+MOB_SECS.seating={title:'\uD83E\uDE91 Seating Plan',nav:null,topTab:'mobTabSeat',render:function(){ if(window.vsSeat) window.vsSeat.mobOpen(); }};
+if(MOB_SECS.guest) MOB_SECS.guest.nav='mobNavGuest';
+
 
 window.mobShowDash=function(){
   var _ma=document.getElementById('mobApp'); if(_ma) _ma.classList.remove('mob-inner');
@@ -22437,9 +22524,13 @@ window.renderRsvpTracker = function() {
     var t1=loaded?(st.tables+(st.tables===1?' table':' tables')):'Seating', t2=loaded?(st.seated+' of '+st.people+' seated'):'', t3=loaded?(st.left+' not seated'):'';
     if(a.textContent!==t1) a.textContent=t1; if(b.textContent!==t2) b.textContent=t2; if(c.textContent!==t3) c.textContent=t3;
     b.style.display=t2?'':'none'; c.style.display=t3?'':'none';
+    try{ var d=$('mobDS1'); if(d){ var m=loaded?(st.tables+(st.tables===1?' table':' tables')+' · '+st.seated+' of '+st.people+' seated'):'Tables and families'; if(d.textContent!==m) d.textContent=m; }
+      var mb=$('mobSeatBadges'); if(mb&&loaded){ var hh='<span class="mob-sbadge">'+st.tables+(st.tables===1?' table':' tables')+'</span><span class="mob-sbadge">'+st.seated+' of '+st.people+' seated</span><span class="mob-sbadge'+(st.left?' gold':'')+'">'+st.left+' not seated</span>'; if(mb.innerHTML!==hh) mb.innerHTML=hh; } }catch(e){}
   }
   function sig(){ var o=[ev,loadState,sid(),S&&S.updated,viewer()?1:0]; events().forEach(function(e){ var s=stats(e); o.push(s.people,s.seated,s.tables,s.seats); }); var p=plan(ev,false); if(p) o.push(JSON.stringify(p.assign).length,p.tables.length); return o.join('|'); }
-  function visible(){ var b=$('vsSeatBody'); return !!(b&&!b.classList.contains('collapsed')&&!b.classList.contains('vs-hide')&&b.offsetParent!==null); }
+  function visible(){ var a=$('vsSeatApp'); if(!a||a.getClientRects().length===0) return false; var b=a.closest('#vsSeatBody'); if(b&&(b.classList.contains('collapsed')||b.classList.contains('vs-hide'))) return false; return true; }
+  function home(){ var b=$('vsSeatBody'), a=$('vsSeatApp'); if(window.innerWidth>=768&&b&&a&&a.parentNode!==b) b.appendChild(a); }
+  function mobOpen(){ var h=$('mobSeatHost'), a=$('vsSeatApp'); if(h&&a&&a.parentNode!==h) h.appendChild(a); openTab(); }
   function tick(){
     if(busy) return;
     var id=sid();
@@ -22447,7 +22538,7 @@ window.renderRsvpTracker = function() {
     badges();
     if(visible()){ var s=sig(); if(s!==sigLast){ var ae=document.activeElement, typing=ae&&ae.closest&&ae.closest('#vsSeatApp')&&/INPUT|SELECT/.test(ae.tagName)&&ae.id!=='sxSearch'&&false; if(!typing){ sigLast=s; render(); } } }
   }
-  function openTab(){ ensureLoaded().then(function(){ sigLast=''; prevSeats={}; render(); badges(); }); }
+  function openTab(){ home(); ensureLoaded().then(function(){ sigLast=''; prevSeats={}; render(); badges(); }); }
   /* ---------- print and Excel ---------- */
   function model(){
     var p=plan(ev,false)||{tables:[],assign:{}}, fs=families(ev), fm={}; fs.forEach(function(f){ fm[f.id]=f; });
@@ -22501,7 +22592,7 @@ window.renderRsvpTracker = function() {
     }catch(x){ return false; }
   }
   function sampleCount(){ var n=0; try{ if(S) Object.keys(S.plans).forEach(function(e){ ((S.plans[e]||{}).tables||[]).forEach(function(t){ if(String(t.id).indexOf('smp_')===0) n++; }); }); }catch(x){} return n; }
-  window.vsSeat={sampleAdd:sampleAdd,sampleRemove:sampleRemove,sampleCount:sampleCount,print:doPrint,excel:doExcel,refresh:openTab,ensureLoaded:ensureLoaded};
+  window.vsSeat={mobOpen:mobOpen,summary:function(){ if(!(S&&loadState==='ok')) return ''; var st=stats(ev); return st.tables+(st.tables===1?' table':' tables')+' · '+st.seated+' of '+st.people+' seated'; },sampleAdd:sampleAdd,sampleRemove:sampleRemove,sampleCount:sampleCount,print:doPrint,excel:doExcel,refresh:openTab,ensureLoaded:ensureLoaded};
   /* ---------- events (one delegated set) ---------- */
   document.addEventListener('click',function(e){
     var t=e.target; if(!t||!t.closest) return;
@@ -22531,6 +22622,37 @@ window.renderRsvpTracker = function() {
   document.addEventListener('dragleave',function(e){ var t=e.target&&e.target.closest&&e.target.closest('#vsSeatApp .sx-tab'); if(t) t.classList.remove('drop'); });
   document.addEventListener('drop',function(e){ var t=e.target&&e.target.closest&&e.target.closest('#vsSeatApp .sx-tab'); if(!t||viewer()) return; e.preventDefault(); t.classList.remove('drop'); var f=''; try{ f=e.dataTransfer.getData('text/plain'); }catch(x){} seat(f||sel,t.getAttribute('data-t')); });
   setInterval(function(){ try{ tick(); }catch(e){} },2000);
+})();
+</script>
+
+<script>
+/* Phone: bottom bar, Print and Export sheet and the Seating Plan view. Everything here only adds entries; the phone's own logic is unchanged. */
+(function(){
+  var $=function(i){return document.getElementById(i);};
+  try{
+    if(typeof MOB_SECS!=='undefined'){
+      MOB_SECS.seating={title:'🪑 Seating Plan',nav:null,topTab:'mobTabSeat',render:function(){ if(window.vsSeat) window.vsSeat.mobOpen(); }};
+      if(MOB_SECS.guest) MOB_SECS.guest.nav='mobNavGuest';
+    }
+  }catch(e){}
+  function call(fn){ return function(){ try{ fn(); }catch(err){ try{ console.error(err); }catch(x){} } }; }
+  function seatThen(m){ return function(){ if(window.vsSeat) window.vsSeat.ensureLoaded().then(function(){ window.vsSeat[m](); }); }; }
+  var PRINT=[['Wedding Event Timeline',function(){printSection('timeline');}],['Guest List',function(){printSection('guests');}],['RSVP Tracker',function(){printRsvpTracker();}],
+    ['Vendor Management',function(){printSection('vendor');}],['Vendor Directory (no amounts)',function(){printVendorDirectory();}],['Catering and Food Preferences',function(){printSection('catering');}],
+    ['Budget and Payments',function(){printSection('budget');}],['Reminders and Alerts',function(){printSection('reminders');}],['Notes and Quick References',function(){printSection('notes');}],
+    ['Event Planner',function(){epPrint();}],['Seating Plan',seatThen('print')]];
+  var EXCEL=[['Full report',function(){var b=$('btnExport'); if(b) b.click();}],['Guest list template',function(){var b=$('btnTemplate'); if(b) b.click();}],['RSVP Tracker',function(){exportRsvpExcel();}],
+    ['Pre-Function RSVP',function(){exportPrefnRsvpExcel();}],['Transport and Hotel',function(){exportTransportExcel();}],['Catering and Food',function(){exportCateringFoodExcel();}],['Seating Plan',seatThen('excel')]];
+  function build(){
+    var box=$('mobPrintList'); if(!box||box.getAttribute('data-built')) return; box.setAttribute('data-built','1');
+    function sec(title,rows,label){
+      var h=document.createElement('div'); h.className='mob-ph'; h.textContent=title; box.appendChild(h);
+      rows.forEach(function(r){ var d=document.createElement('div'); d.className='mob-prow'; var s=document.createElement('span'); s.textContent=r[0]; var b=document.createElement('button'); b.type='button'; b.textContent=label; b.addEventListener('click',call(function(){ r[1](); })); d.appendChild(s); d.appendChild(b); box.appendChild(d); });
+    }
+    sec('Print',PRINT,'Print'); sec('Excel',EXCEL,'Download');
+  }
+  window.mobOpenPrint=function(){ build(); var o=$('mobPrintOverlay'); if(o) o.classList.add('show'); };
+  window.mobClosePrint=function(){ var o=$('mobPrintOverlay'); if(o) o.classList.remove('show'); };
 })();
 </script>
 
