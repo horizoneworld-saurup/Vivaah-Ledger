@@ -1746,6 +1746,11 @@
 /* ===== Phone layout: maroon, compact home list, new bottom bar. Scoped to #mobApp so the laptop is never touched.
    The colours come from the variables on #mobApp: change them here to re-theme the phone. ===== */
 #mobApp{--mb-a:#6E1B34;--mb-a2:#4A0F1E;--mb-gold:#F7E2A8;--mb-line:rgba(201,168,76,.45)}
+#mobSampleBar{margin:0 10px 8px;padding:10px 12px;background:#FFF3D6;border:1px solid #E6CFA0;border-radius:12px;font-size:12.5px;color:#4A2430;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#mobSampleBar b{color:#5C1A2B}
+#mobSampleBar span{flex:1 1 180px}
+#mobSampleBar button.vs-smpbtn{font-family:'Inter',sans-serif;font-size:13px;font-weight:700;padding:10px 16px;border-radius:999px;border:1.5px solid #5C1A2B;color:#5C1A2B;background:#fff;cursor:pointer;min-height:42px}
+#mobSampleBar button.vs-smpbtn:active{background:#5C1A2B;color:#F7E2A8}
 #mobApp .mob-dash-grid{display:flex;flex-direction:column;gap:7px;padding:2px 10px 12px}
 #mobApp .mob-dash-card,#mobApp .mob-dash-card[style]{display:grid;grid-template-columns:40px minmax(0,1fr) 16px;grid-template-areas:"i n a" "i s a";column-gap:10px;row-gap:1px;align-items:center;min-height:0;padding:9px 12px;border-radius:12px;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 2 L26 14 L14 26 L2 14 Z' fill='none' stroke='%23C9A84C' stroke-opacity='.14'/%3E%3C/svg%3E"),linear-gradient(135deg,var(--mb-a),var(--mb-a2)) !important;
@@ -17940,6 +17945,7 @@ function runGlobalSearch(q, gsInput, gsResults){
       <div onclick="mobShowSec('reminder')" style="cursor:pointer;"><div class="mob-sum-val" id="mobSA" style="color:#C62828;">0</div><div class="mob-sum-lbl">🔔 Reminders</div></div>
     </div>
     <!-- Dashboard cards grid -->
+    <div id="mobSampleBar" style="display:none"></div>
     <div class="mob-dash-grid">
       <div class="mob-dash-card mob-cT" onclick="mobShowSec('timeline')">
         <span class="mob-dc-icon">📅</span><div class="mob-dc-name">Timeline</div>
@@ -20171,6 +20177,7 @@ var MOB_SECS={
 /* Phone: extra entries (Seating Plan view, Guests highlighted in the new bottom bar) */
 MOB_SECS.seating={title:'\uD83E\uDE91 Seating Plan',nav:null,topTab:'mobTabSeat',render:function(){ if(window.vsSeat) window.vsSeat.mobOpen(); }};
 if(MOB_SECS.guest) MOB_SECS.guest.nav='mobNavGuest';
+try{ window.mobUpdateDash=mobUpdateDash; }catch(e){}
 
 
 window.mobShowDash=function(){
@@ -22810,7 +22817,7 @@ window.renderRsvpTracker = function() {
   function redraw(){
     ['render','renderGuests','renderCatering','renderNotes','renderReminders','renderTimeline','renderTicker'].forEach(function(f){ try{ if(typeof window[f]==='function') window[f](); }catch(e){} });
     try{ if(typeof renderDesktopTransportSection==='function') renderDesktopTransportSection(); }catch(e){}
-    ['epRenderCatering','epRenderDecor','epRenderPuja','epRenderGifts','epRenderClothes','epUpdateBadges','generateThankYouNotes'].forEach(function(f){ try{ if(typeof window[f]==='function') window[f](); }catch(e){} });
+    ['epRenderCatering','epRenderDecor','epRenderPuja','epRenderGifts','epRenderClothes','epUpdateBadges','generateThankYouNotes','mobUpdateDash'].forEach(function(f){ try{ if(typeof window[f]==='function') window[f](); }catch(e){} });
     paint();
   }
   async function cloudState(){
@@ -22891,8 +22898,22 @@ window.renderRsvpTracker = function() {
     }
     bar.classList.add('vs-on2');
   }
-  setInterval(function(){ try{ paint(); }catch(e){} },1500);
-  document.addEventListener('click',function(){ setTimeout(function(){ try{paint();}catch(e){} },120); });
+  function paintMob(){
+    var bar=$('mobSampleBar'); if(!bar) return;
+    var dash=$('mobVDash'), onDash=dash&&dash.classList.contains('active')&&window.innerWidth<768;
+    var mode=hasSample()?'has':(eligible()?'offer':'');
+    if(!mode||!onDash){ bar.style.display='none'; if(!mode) bar.innerHTML=''; bar.setAttribute('data-mode',mode); return; }
+    if(bar.getAttribute('data-mode')!==mode||!bar.innerHTML){
+      bar.innerHTML = mode==='has'
+        ? '<span><b>Sample wedding.</b> Made-up data to show you around. Delete it any time.</span><button type="button" class="vs-smpbtn" id="mobSmpDel">Delete sample data</button>'
+        : '<span><b>New here?</b> Fill every tab with a made-up sample wedding. Delete it in one tap.</span><button type="button" class="vs-smpbtn" id="mobSmpLoad">Load sample wedding</button>';
+      bar.setAttribute('data-mode',mode);
+      var d=$('mobSmpDel'); if(d) d.onclick=openConfirm; var l=$('mobSmpLoad'); if(l) l.onclick=load;
+    }
+    bar.style.display='flex';
+  }
+  setInterval(function(){ try{ paint(); paintMob(); }catch(e){} },1500);
+  document.addEventListener('click',function(){ setTimeout(function(){ try{paint();paintMob();}catch(e){} },120); });
   window.vsSampleCounts=counts;
 })();
 </script>
