@@ -1,5 +1,7 @@
-/* Vivaah Ledger — Service Worker v2 */
-var CACHE = 'vivaah-v2';
+/* Vivaah Suite - Service Worker v3
+   v3: audio/video and any Range request now bypass the worker, so the song plays continuously.
+   The version bump also clears the old cache (which could hold a broken copy of the song). */
+var CACHE = 'vivaah-v3';
 var ASSETS = ['/', '/index.html', '/manifest.json', '/icon-192.svg', '/icon-512.svg'];
 
 self.addEventListener('install', function(e){
@@ -15,33 +17,50 @@ self.addEventListener('activate', function(e){
 });
 
 self.addEventListener('fetch', function(e){
-  /* Always go to network for Google APIs */
-  if(e.request.url.includes('googleapis') || e.request.url.includes('google.com') || e.request.url.includes('gstatic.com')){
-    e.respondWith(fetch(e.request));
+  var req = e.request;
+  if(req.method !== 'GET') return;
+
+  var url = new URL(req.url);
+
+  /* Songs, audio, video and partial (Range) requests: never touch them.
+     The browser streams these straight from the network. */
+  if(req.headers.has('range') || req.destination === 'audio' || req.destination === 'video' ||
+     /\.(mp3|m4a|aac|ogg|wav|mp4|webm)$/i.test(url.pathname)){
     return;
   }
-  /* Network-first for HTML — always get latest index.html */
-  if(e.request.mode === 'navigate' || e.request.url.endsWith('.html') || e.request.url.endsWith('/')){
+
+  /* Always go to network for Google APIs */
+  if(req.url.includes('googleapis') || req.url.includes('google.com') || req.url.includes('gstatic.com')){
+    e.respondWith(fetch(req));
+    return;
+  }
+
+  /* Only handle this site's own files */
+  if(url.origin !== self.location.origin) return;
+
+  /* Network-first for HTML - always get latest index.html */
+  if(req.mode === 'navigate' || req.url.endsWith('.html') || req.url.endsWith('/')){
     e.respondWith(
-      fetch(e.request).then(function(response){
-        if(response.ok){
+      fetch(req).then(function(response){
+        if(response.status === 200){
           var clone = response.clone();
-          caches.open(CACHE).then(function(c){ c.put(e.request, clone); });
+          caches.open(CACHE).then(function(c){ c.put(req, clone); }).catch(function(){});
         }
         return response;
       }).catch(function(){
-        return caches.match(e.request) || caches.match('/index.html');
+        return caches.match(req).then(function(m){ return m || caches.match('/index.html'); });
       })
     );
     return;
   }
-  /* Cache-first for other assets */
+
+  /* Cache-first for other small assets (icons, manifest) */
   e.respondWith(
-    caches.match(e.request).then(function(cached){
-      return cached || fetch(e.request).then(function(response){
-        if(response.ok && e.request.method==='GET'){
+    caches.match(req).then(function(cached){
+      return cached || fetch(req).then(function(response){
+        if(response.status === 200){
           var clone = response.clone();
-          caches.open(CACHE).then(function(c){ c.put(e.request, clone); });
+          caches.open(CACHE).then(function(c){ c.put(req, clone); }).catch(function(){});
         }
         return response;
       });
