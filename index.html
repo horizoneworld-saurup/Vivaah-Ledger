@@ -22096,6 +22096,7 @@ window.renderRsvpTracker = function() {
       fr(Gs[0],{Mehendi:[3,1],Haldi:[4,1],Marriage:[4,1],Reception:[4,1]},true,true);
       fr(Gs[1],{Sangeet:[2,0],Marriage:[2,0],Reception:[2,0]},true,false);
       Gs[0].invCards=2; Gs[1].invCards=1; Gs[2].invCards=1;
+      Gs[0].tySent=true;
       Gs[0].logisticsAssign={hotelName:'Sample - Grand Vivaah Residency',roomNum:'204',carDriver:'Sample driver',taxiNum:'XX 00 XX 0000'};
       Gs[1].logisticsAssign={hotelName:'Sample - Grand Vivaah Residency',roomNum:'118'};
       Gs[0].travelDetails={mode:'train',vehicleNumber:'Sample train 00000',arrivalDate:D(-2),arrivalTime:'09:30'};
@@ -22113,8 +22114,73 @@ window.renderRsvpTracker = function() {
            Haldi:{date:D(0),startTime:'10:00',venue:'Garden lawn (sample)',brideDressCode:'Yellow',groomDressCode:'White kurta',cateringVendorId:'smp_v1'},
            Marriage:{date:D(1),startTime:'19:00',venue:'Grand banquet hall (sample)',brideDressCode:'Red lehenga',groomDressCode:'Cream sherwani',cateringVendorId:'smp_v1'},
            Reception:{date:D(2),startTime:'20:00',venue:'Grand banquet hall (sample)',brideDressCode:'Gown or saree',groomDressCode:'Suit',cateringVendorId:'smp_v1'}};
-    return {V:V,G:Gs,F:F,N:N,R:R,T:T};
+    var VN={smp_v1:'Sample - Shree Rasoi Caterers',smp_v2:'Sample - Sajawat Decor Studio'};
+    var slot=function(h,st,vs){ return {headcount:h,status:st,vendors:vs.map(function(v){ return {vendorId:'smp_v1',vendorName:VN.smp_v1,menu:v[0],costPerPerson:v[1],images:[]}; }),_smp:true}; };
+    var dec=function(id,cost,theme,items,st){ return {vendorId:id,vendorName:VN[id],cost:cost,theme:theme,items:items,setupTime:'Morning of the event',pending:st==='confirmed'?'':'Final flower order',notes:'Sample data',status:st,images:[],files:[],pdfs:[],_smp:true}; };
+    var E={
+      catering:{
+        Kankotri:{lunch:slot(14,'confirmed',[['Simple Gujarati thali (sample)',350]])},
+        Mehendi:{lunch:slot(5,'confirmed',[['Chaat and snacks (sample)',250]]),latenight:slot(5,'pending',[])},
+        Marriage:{breakfast:slot(14,'confirmed',[['Poha, jalebi and tea (sample)',150]]),lunch:slot(14,'confirmed',[['Full wedding lunch (sample)',450]]),dinner:slot(14,'pending',[['Wedding dinner menu to be finalised (sample)',500]]),latenight:slot(14,'not-required',[])},
+        Reception:{dinner:slot(14,'confirmed',[['Reception dinner (sample)',600]])}
+      },
+      decor:{Marriage:{vendors:[dec('smp_v2',150000,'Marigold and mogra (sample)','Mandap, entry arch, stage backdrop','confirmed')]},Sangeet:{vendors:[dec('smp_v2',60000,'Fairy lights and drapes (sample)','Stage and photo corner','pending')]}},
+      homeDecorVendors:[dec('smp_v2',25000,'Toran and rangoli (sample)','Door toran, lamps, rangoli','confirmed')],
+      puja:{
+        Marriage:{maharajName:'Sample Pandit ji',maharajPhone:P+'88',listText:'Sample list',listImages:[],listFiles:[],maharajBrings:[{text:'Havan samagri (sample)',done:true},{text:'Mangalsutra puja items (sample)',done:false}],weProvide:[{text:'Flowers and coconut (sample)',done:true},{text:'Ghee and rice (sample)',done:false}],_smp:true},
+        'Ganesh-Grahshanti':{maharajName:'Sample Pandit ji',maharajPhone:P+'88',listText:'',listImages:[],listFiles:[],maharajBrings:[{text:'Ganesh idol (sample)',done:false}],weProvide:[{text:'Modak and durva (sample)',done:false}],_smp:true}
+      },
+      gifts:{
+        'Ganesh-Grahshanti':{covers:[{name:'Sample - Cover for the pandit',notes:'',status:'given'}],ladies:[{name:'Sample - Shah family (Lady 1)',family:'Sample - Shah family',slot:1,notes:'Sample',status:'pending',imported:true}],akhand:[],_smp:true},
+        Marriage:{covers:[],ladies:[],akhand:[{name:'Akhand Saubhagya Vati (sample)',notes:'',status:'pending'}],_smp:true}
+      },
+      stalls:[{name:'Sample - Chaat stall',provides:'Chaat counter and staff',weProvide:'Space and electricity',procured:true,status:'finalised',cost:25000,notes:'Sample data',files:[],images:[],vendorId:'',_smp:true},
+              {name:'Sample - Ice cream cart',provides:'Cart and ice cream',weProvide:'Space',procured:false,status:'pending',cost:12000,notes:'Sample data',files:[],images:[],vendorId:'',_smp:true}],
+      clothes:[{id:'smp_cl1',person:'Bride',event:'Marriage',description:'Red lehenga (sample)',vendorId:'',vendorName:'',cost:120000,status:'ordered',files:[],images:[]},
+               {id:'smp_cl2',person:'Groom',event:'Marriage',description:'Cream sherwani (sample)',vendorId:'',vendorName:'',cost:45000,status:'delivered',files:[],images:[]}],
+      covers:[{id:'smp_cv1',guestId:'smp_g1',guestName:'Sample - Shah family',occasion:'Marriage',receiver:'Bride',amount:5100,gift:'',note:'Sample',files:[],date:new Date().toISOString()},
+              {id:'smp_cv2',guestId:'smp_g2',guestName:'Sample - Mehta family',occasion:'Reception',receiver:'Groom',amount:2100,gift:'Silver coin (sample)',note:'Sample',files:[],date:new Date().toISOString()}]
+    };
+    return {V:V,G:Gs,F:F,N:N,R:R,T:T,E:E};
   }
+  /* Event Planner sample: every added piece is tagged _smp (or has an smp_ id) so deleting removes only those. */
+  function epObj(){ try{ if(typeof eventPlanner==='undefined'||!eventPlanner) return null; var e=eventPlanner;
+    ['catering','decor','puja','gifts'].forEach(function(k){ if(!e[k]||typeof e[k]!=='object') e[k]={}; });
+    if(!e.carnival||typeof e.carnival!=='object') e.carnival={stalls:[]}; if(!Array.isArray(e.carnival.stalls)) e.carnival.stalls=[];
+    if(!Array.isArray(e.clothes)) e.clothes=[]; if(!Array.isArray(e.covers)) e.covers=[];
+    if(!e.homeDecor||typeof e.homeDecor!=='object') e.homeDecor={inside:'',outside:'',notes:'',images:[],status:'pending'};
+    return e; }catch(x){ return null; } }
+  function epAdd(E){
+    var e=epObj(); if(!e||!E) return;
+    Object.keys(E.catering).forEach(function(ev){ if(!e.catering[ev]) e.catering[ev]={}; Object.keys(E.catering[ev]).forEach(function(m){ if(!e.catering[ev][m]) e.catering[ev][m]=E.catering[ev][m]; }); });
+    Object.keys(E.decor).forEach(function(ev){ if(!e.decor[ev]) e.decor[ev]={}; var cur=e.decor[ev].vendors; if(!Array.isArray(cur)) cur=e.decor[ev].vendors=[]; E.decor[ev].vendors.forEach(function(v){ cur.push(v); }); });
+    if(!Array.isArray(e.homeDecor.vendors)) e.homeDecor.vendors=[]; E.homeDecorVendors.forEach(function(v){ e.homeDecor.vendors.push(v); });
+    ['puja','gifts'].forEach(function(k){ Object.keys(E[k]).forEach(function(ev){ if(!e[k][ev]) e[k][ev]=E[k][ev]; }); });
+    E.stalls.forEach(function(x){ e.carnival.stalls.push(x); });
+    E.clothes.forEach(function(x){ e.clothes.push(x); });
+    E.covers.forEach(function(x){ e.covers.push(x); });
+  }
+  function epRemove(){
+    var e=epObj(); if(!e) return;
+    var T=function(x){ return x&&(x._smp||isS(x)); };
+    Object.keys(e.catering).forEach(function(ev){ var o=e.catering[ev]; Object.keys(o||{}).forEach(function(m){ if(T(o[m])) delete o[m]; }); if(o&&!Object.keys(o).length) delete e.catering[ev]; });
+    Object.keys(e.decor).forEach(function(ev){ var o=e.decor[ev]; if(!o) return; if(Array.isArray(o.vendors)){ o.vendors=o.vendors.filter(function(v){ return !T(v); }); } if(!Object.keys(o).filter(function(k){ return !(k==='vendors'&&!o.vendors.length); }).length) delete e.decor[ev]; });
+    if(Array.isArray(e.homeDecor.vendors)) e.homeDecor.vendors=e.homeDecor.vendors.filter(function(v){ return !T(v); });
+    ['puja','gifts'].forEach(function(k){ Object.keys(e[k]).forEach(function(ev){ if(T(e[k][ev])) delete e[k][ev]; }); });
+    e.carnival.stalls=e.carnival.stalls.filter(function(x){ return !T(x); });
+    e.clothes=e.clothes.filter(function(x){ return !T(x); });
+    e.covers=e.covers.filter(function(x){ return !T(x); });
+  }
+  function epCount(){
+    var e=epObj(), n=0; if(!e) return 0; var T=function(x){ return x&&(x._smp||isS(x)); };
+    Object.keys(e.catering).forEach(function(ev){ Object.keys(e.catering[ev]||{}).forEach(function(m){ if(T(e.catering[ev][m])) n++; }); });
+    Object.keys(e.decor).forEach(function(ev){ ((e.decor[ev]||{}).vendors||[]).forEach(function(v){ if(T(v)) n++; }); });
+    (e.homeDecor.vendors||[]).forEach(function(v){ if(T(v)) n++; });
+    ['puja','gifts'].forEach(function(k){ Object.keys(e[k]).forEach(function(ev){ if(T(e[k][ev])) n++; }); });
+    [e.carnival.stalls,e.clothes,e.covers].forEach(function(a){ a.forEach(function(x){ if(T(x)) n++; }); });
+    return n;
+  }
+  window.vsSampleEpCount=epCount;
   async function saveAll(){
     try{ await saveData(); }catch(e){}
     try{ await saveGuests(); }catch(e){}
@@ -22122,19 +22188,22 @@ window.renderRsvpTracker = function() {
     try{ await saveNotes(); }catch(e){}
     try{ await saveReminders(); }catch(e){}
     try{ await saveTimeline(); }catch(e){}
+    try{ await storageSet('wedding-eventplanner',JSON.stringify(eventPlanner)); if(typeof queueCloudSave==='function') queueCloudSave(); }catch(e){}
   }
   function redraw(){
     ['render','renderGuests','renderCatering','renderNotes','renderReminders','renderTimeline','renderTicker'].forEach(function(f){ try{ if(typeof window[f]==='function') window[f](); }catch(e){} });
     try{ if(typeof renderDesktopTransportSection==='function') renderDesktopTransportSection(); }catch(e){}
+    ['epRenderCatering','epRenderDecor','epRenderPuja','epRenderGifts','epRenderClothes','epUpdateBadges','generateThankYouNotes'].forEach(function(f){ try{ if(typeof window[f]==='function') window[f](); }catch(e){} });
     paint();
   }
   async function cloudState(){
     /* reads the person's own sheet directly: ok=false if it could not be read, has=true if any saved wedding data exists there */
     try{
-      var res=await sheetsApi('/'+sheetId+'/values:batchGet?ranges='+encodeURIComponent(SHEET_DATA_RANGE)+'&ranges='+encodeURIComponent('Data!C1')+'&ranges='+encodeURIComponent('Data!C2'));
+      var res=await sheetsApi('/'+sheetId+'/values:batchGet?ranges='+encodeURIComponent(SHEET_DATA_RANGE)+'&ranges='+encodeURIComponent('Data!C1')+'&ranges='+encodeURIComponent('Data!C2')+'&ranges='+encodeURIComponent('Data!D1'));
       var vr=(res&&res.valueRanges)||[], cell=function(i){ return vr[i]&&vr[i].values&&vr[i].values[0]&&vr[i].values[0][0]; };
       var main=cell(0), g1=cell(1), g2=cell(2), has=false;
       if(g1||g2) has=true;
+      var ep1=cell(3); if(ep1){ try{ var evp=JSON.parse(ep1); var any=false; ['catering','decor','puja','gifts'].forEach(function(k){ if(evp&&evp[k]&&Object.keys(evp[k]).length) any=true; }); if(evp&&((evp.clothes||[]).length||(evp.covers||[]).length||((evp.carnival||{}).stalls||[]).length)) any=true; if(any) has=true; }catch(e){ has=true; } }
       if(main){ try{ var m=JSON.parse(main); has=has||((m.vendors||[]).length+(m.functions||[]).length+(m.notes||[]).length)>0; }catch(e){ has=true; } }
       return {ok:true,has:has};
     }catch(e){ return {ok:false,has:false}; }
@@ -22159,6 +22228,7 @@ window.renderRsvpTracker = function() {
       S.N.forEach(function(n){ notes.push(n); });
       ['trial','clothes','guest'].forEach(function(k){ reminders[k]=reminders[k]||[]; S.R[k].forEach(function(r){ reminders[k].push(r); }); });
       Object.keys(S.T).forEach(function(ev){ var cur=eventTimeline[ev]; if(cur&&(cur.date||cur.venue)) return; eventTimeline[ev]=Object.assign({},S.T[ev],{_smp:true}); });
+      try{ epAdd(S.E); }catch(e){}
       await saveAll(); redraw(); say('Sample wedding loaded. Open any tab to look around.');
     }catch(e){ say('Something went wrong, nothing was changed.'); try{console.error(e);}catch(x){} }
     finally{ busy=false; setBtn(false); paint(); }
@@ -22169,6 +22239,7 @@ window.renderRsvpTracker = function() {
       [vendors,guests,notes,functions].forEach(function(a){ for(var i=a.length-1;i>=0;i--){ if(isS(a[i])) a.splice(i,1); } });
       ['trial','clothes','guest'].forEach(function(k){ var a=reminders[k]||[]; for(var i=a.length-1;i>=0;i--){ if(isS(a[i])) a.splice(i,1); } });
       tlKeys().forEach(function(e){ delete eventTimeline[e]; });
+      try{ epRemove(); }catch(e){}
       await saveAll(); redraw(); say('Sample data deleted. Everything you added is still here.');
     }catch(e){ say('Something went wrong while deleting. Please try again.'); try{console.error(e);}catch(x){} }
     finally{ busy=false; paint(); }
@@ -22180,7 +22251,7 @@ window.renderRsvpTracker = function() {
     if(!m){ m=document.createElement('div'); m.id='vsSmpModal'; document.body.appendChild(m); }
     m.innerHTML='<div class="vs-smpbox" role="dialog" aria-label="Delete sample data"><h3>Delete the sample data?</h3>'
       +'<div style="font-size:13.5px">These sample items will be removed:</div><ul>'
-      +'<li>'+c.vendors+' vendors (with their payments, hotel rooms and cars)</li><li>'+c.guests+' families</li><li>'+c.events+' timeline events</li><li>'+c.functions+' catering functions</li><li>'+c.notes+' notes</li><li>'+c.reminders+' reminders</li></ul>'
+      +'<li>'+c.vendors+' vendors (with their payments, hotel rooms and cars)</li><li>'+c.guests+' families</li><li>'+c.events+' timeline events</li><li>'+c.functions+' catering functions</li><li>'+c.notes+' notes</li><li>'+c.reminders+' reminders</li><li>'+epCount()+' Event Planner entries (meals, decor, puja, gifts, stalls, clothes, covers)</li></ul>'
       +'<div class="vs-smpnote"><b>Your own entries are not touched.</b> Anything you added yourself (your guests, vendors, notes, dates) stays exactly as it is. If you added something <i>inside</i> a sample item, for example a payment on a sample vendor, that goes with the sample item.</div>'
       +'<div class="vs-smpact"><button type="button" class="btn btn-ghost vs-smpbtn" id="vsSmpNo">Keep it</button><button type="button" class="btn btn-ghost vs-smpbtn" id="vsSmpYes" style="background:#5C1A2B;color:#F7E2A8">Delete sample data</button></div></div>';
     m.classList.add('show');
