@@ -2051,7 +2051,15 @@ window.vlUsage = (function(){
       fetch(SAAS_WORKER+'/usage',{method:'POST',headers:{'Authorization':'Bearer '+tok(),'Content-Type':'application/json'},body:JSON.stringify(counts())}).catch(function(){});
     }catch(e){}
   }
-  setTimeout(ping,25000); setInterval(ping,10*60*1000);
+  var lastSig='', lastAt=0;
+  function tick(){
+    try{
+      if(!tok()||document.hidden) return;
+      var c=counts(), sig=c.guests+'|'+c.events+'|'+c.sentToday+'|'+c.maxList;
+      var age=Date.now()-lastAt; if((sig!==lastSig && age>5*60*1000) || age>30*60*1000 || (!lastAt)){ lastSig=sig; lastAt=Date.now(); ping(); }
+    }catch(e){}
+  }
+  setTimeout(tick,25000); setInterval(tick,45000);
   return {sent:sent, ping:ping, counts:counts};
 })();
 
