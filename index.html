@@ -1823,8 +1823,8 @@ body.role-eventmanager #mobNavPrint,body.role-eventmanager #mobTabSeat,body.role
 .ev-tab.on{background:var(--ev-navy);color:#F7E2A8;border-color:var(--ev-navy)}
 .ev-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .ev-lbl{font-size:12px;color:#5A4A50;margin-bottom:6px}
-#evTpl{width:100%;resize:vertical;line-height:1.45;box-sizing:border-box}
-.ev-prev{margin:0;padding:12px;background:#FBF6EE;border-radius:12px;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:14px;line-height:1.5;border:1px solid var(--ev-line);max-height:340px;overflow:auto}
+#evTpl{width:100%;resize:vertical;line-height:1.45;box-sizing:border-box;min-height:420px}
+.ev-prev{margin:0;padding:12px;background:#FBF6EE;border-radius:12px;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:14px;line-height:1.5;border:1px solid var(--ev-line);max-height:620px;overflow:auto}
 .ev-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .ev-add{display:grid;grid-template-columns:2fr 1.4fr 1fr auto;gap:8px;margin-bottom:8px}
 @media(max-width:640px){.ev-add{grid-template-columns:1fr 1fr}.ev-add .btn{grid-column:1/-1}}
@@ -2032,6 +2032,27 @@ function inr(n,dec){ return '₹' + Number(n).toLocaleString('en-IN', dec ? {min
 function gstOf(a){ return Math.round(a*CFG.gst)/100; }
 function totalOf(a){ return Math.round(a*(100+CFG.gst))/100; }
 function tok(){ try { return sessionStorage.getItem(SAAS_TOKEN_KEY) || ''; } catch(e){ return ''; } }
+/* Quiet usage report: only three numbers (guests, events, messages sent today). Never names, numbers or message text. */
+window.vlUsage = (function(){
+  function day(){ var d=new Date(Date.now()+19800000); return d.toISOString().slice(0,10); }
+  function sentKey(){ return 'vl-sent-'+day(); }
+  function sent(){ try{ localStorage.setItem(sentKey(), String((parseInt(localStorage.getItem(sentKey())||'0',10)||0)+1)); }catch(e){} }
+  function counts(){
+    var g=0, ev=0;
+    try{ g=(typeof guests!=='undefined'&&guests&&guests.length)||0; }catch(e){}
+    try{ if(window.vlEvCounts){ var c=window.vlEvCounts(); g+=c.guests; ev=c.events; } }catch(e){}
+    var st=0; try{ st=parseInt(localStorage.getItem(sentKey())||'0',10)||0; }catch(e){}
+    return {guests:g, events:ev, sentToday:st};
+  }
+  function ping(){
+    try{
+      if(!tok()||document.hidden) return;
+      fetch(SAAS_WORKER+'/usage',{method:'POST',headers:{'Authorization':'Bearer '+tok(),'Content-Type':'application/json'},body:JSON.stringify(counts())}).catch(function(){});
+    }catch(e){}
+  }
+  setTimeout(ping,25000); setInterval(ping,10*60*1000);
+  return {sent:sent, ping:ping, counts:counts};
+})();
 function mail(){ try { return sessionStorage.getItem(SAAS_EMAIL_KEY) || ''; } catch(e){ return ''; } }
 function isCustomer(){ var t = tok(), e = mail(); return !!t && !!e && !vlIsOwnerEmail(e); }
 function fmtDate(iso){ try { return new Date(iso).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}); } catch(e){ return ''; } }
@@ -10879,7 +10900,59 @@ document.getElementById('btnOpenSheet').onclick = ()=>{
   if(sheetId) window.open(`https://docs.google.com/spreadsheets/d/${sheetId}/edit`, '_blank', 'noopener');
 };
 
-async function sheetsApi(path, options={}){
+/* Keeps the Google connection alive during a long session: refreshes the pass quietly before it runs out,
+   retries once when Google says it has expired, and shows a "tap to reconnect" bar if it cannot do it quietly. */
+var vlSess = (function(){
+  var client=null, inflight=null, bar=null;
+  function mk(){
+    if(client) return client;
+    if(!(window.google&&google.accounts&&google.accounts.oauth2&&typeof GOOGLE_CLIENT_ID!=='undefined')) return null;
+    client = google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID, scope:SHEETS_SCOPE, callback:function(){} });
+    return client;
+  }
+  function hide(){ if(bar){ bar.remove(); bar=null; } }
+  function show(){
+    if(bar) return;
+    bar=document.createElement('div');
+    bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#5B1A2B;color:#F7E2A8;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:center;font:600 14px system-ui,sans-serif;box-shadow:0 -2px 12px rgba(0,0,0,.25)';
+    bar.innerHTML='<span>Your Google connection timed out. Your work is safe.</span>';
+    var b=document.createElement('button'); b.textContent='Tap to reconnect';
+    b.style.cssText='background:#E3B341;color:#4a1020;border:0;border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer';
+    b.onclick=function(){ refresh(true); };
+    bar.appendChild(b); document.body.appendChild(bar);
+  }
+  function refresh(userTap){
+    if(inflight) return inflight;
+    var c=mk(); if(!c){ return Promise.resolve(false); }
+    inflight=new Promise(function(done){
+      var t=setTimeout(function(){ inflight=null; if(!userTap) show(); done(false); }, userTap?60000:9000);
+      c.callback=function(r){
+        clearTimeout(t); inflight=null;
+        if(!r||r.error||!r.access_token){ if(!userTap) show(); done(false); return; }
+        googleAccessToken=r.access_token; hide();
+        try{ storageSet('google-token-cache', JSON.stringify({token:r.access_token, expiresAt:Date.now()+(r.expires_in||3500)*1000, email:(window.googleUserEmail||null)})); }catch(e){}
+        window._vlExp=Date.now()+(r.expires_in||3500)*1000;
+        done(true);
+      };
+      try{ c.requestAccessToken({prompt:''}); }catch(e){ clearTimeout(t); inflight=null; if(!userTap) show(); done(false); }
+    });
+    return inflight;
+  }
+  setInterval(async function(){
+    try{
+      if(!googleAccessToken||document.hidden) return;
+      var c=await storageGet('google-token-cache'); if(!c) return;
+      var j=JSON.parse(c); if(j&&j.expiresAt&&j.expiresAt-Date.now()<6*60*1000) refresh(false);
+    }catch(e){}
+  },60000);
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden||!googleAccessToken) return;
+    storageGet('google-token-cache').then(function(c){ try{ var j=JSON.parse(c); if(j&&j.expiresAt&&j.expiresAt-Date.now()<6*60*1000) refresh(false); }catch(e){} });
+  });
+  return {refresh:refresh};
+})();
+
+async function sheetsApi(path, options={}, _retried){
   const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets${path}`, {
     ...options,
     headers:{
@@ -10888,6 +10961,10 @@ async function sheetsApi(path, options={}){
       ...(options.headers||{})
     }
   });
+  if(res.status===401 && !_retried){
+    var ok=await vlSess.refresh(false);
+    if(ok) return sheetsApi(path, options, true);
+  }
   if(!res.ok){
     const err = await res.json().catch(()=>({}));
     throw new Error(err.error && err.error.message ? err.error.message : `Sheets API error ${res.status}`);
@@ -22937,11 +23014,15 @@ window.renderRsvpTracker = function() {
       hi:'🙏 प्रिय {guest},\n\nहमारे {event} में शामिल होने के लिए आपका हृदय से धन्यवाद। आपकी उपस्थिति और आशीर्वाद हमारे लिए बहुत अनमोल रहे। {tyline}\n\nप्रेम और आभार सहित,\n{host}',
       gu:'🙏 પ્રિય {guest},\n\nઅમારા {event}માં સામેલ થવા બદલ આપનો હૃદયપૂર્વક આભાર. આપની ઉપસ્થિતિ અને આશીર્વાદ અમારા માટે ખૂબ અમૂલ્ય રહ્યા. {tyline}\n\nપ્રેમ અને આભાર સહિત,\n{host}'},
     miss:{
-      en:'🙏 Dear {guest},\n\nWe missed you at our {event}, but we are thankful for your good wishes. We hope to celebrate with you soon.\n\nWith love,\n{host}',
-      hi:'🙏 प्रिय {guest},\n\nहमें अपने {event} में आपकी कमी महसूस हुई, पर आपकी शुभकामनाओं के लिए हम आभारी हैं। आशा है जल्द ही आपके साथ उत्सव मनाएंगे।\n\nप्रेम सहित,\n{host}',
-      gu:'🙏 પ્રિય {guest},\n\nઅમારા {event}માં અમે આપને યાદ કર્યા, પણ આપની શુભેચ્છાઓ માટે આભારી છીએ. આશા છે કે ટૂંક સમયમાં આપની સાથે ઉજવણી કરીશું.\n\nપ્રેમ સહિત,\n{host}'}
+      en:"🙏 Dear {guest},\n\nWe missed you at our {event}! It would have been even more special with you there, but we are truly thankful for your love and good wishes. 💛\n\nWe hope to celebrate with you very soon.\n\nWith love,\n{host}",
+      hi:"🙏 प्रिय {guest},\n\nहमारे {event} में हमें आपकी बहुत कमी महसूस हुई! आपके साथ यह दिन और भी खास होता, फिर भी आपकी शुभकामनाओं और स्नेह के लिए हम हृदय से आभारी हैं। 💛\n\nआशा है, जल्द ही आपके साथ खुशियाँ बाँट सकेंगे।\n\nस्नेह सहित,\n{host}",
+      gu:"🙏 પ્રિય {guest},\n\nઅમારા {event}માં અમે આપને ખૂબ યાદ કર્યા! આપની હાજરીથી આ દિવસ વધુ ખાસ બન્યો હોત, છતાં આપના પ્રેમ અને શુભેચ્છાઓ બદલ અમે હૃદયપૂર્વક આભારી છીએ. 💛\n\nઆશા છે કે ટૂંક સમયમાં આપની સાથે ખુશીઓ વહેંચી શકીશું.\n\nસ્નેહ સહિત,\n{host}"}
   };
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  /* a full, separate invitation and thank-you for every kind of event (English, Hindi, Gujarati) */
+  var SKT={"engagement": {"inv": {"en": "🌸 Dear {guest},\n\nWith hearts full of joy and gratitude, we are delighted to share that a beautiful new chapter is about to begin in our family. 💍✨\n\nYou have always been part of our happiest moments, so having you with us to celebrate this engagement and bless the start of this journey would mean the world to us.\n\n💍 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nYour love and good wishes are the most precious gift we could ask for. Please join us and make this day truly unforgettable. 🙏\n\nWith love and warm regards,\n{host}", "hi": "🌸 प्रिय {guest},\n\nअत्यंत हर्ष और आभार के साथ हम आपको बताना चाहते हैं कि हमारे परिवार में एक सुंदर नए अध्याय की शुरुआत होने जा रही है। 💍✨\n\nआप सदा से हमारी खुशियों का हिस्सा रहे हैं, इसलिए हमारी सगाई के इस शुभ अवसर पर आपकी उपस्थिति और आशीर्वाद हमारे लिए बहुत मायने रखेंगे।\n\n💍 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nआपका स्नेह और शुभकामनाएँ ही हमारे लिए सबसे अनमोल उपहार हैं। कृपया पधारकर इस दिन को यादगार बनाइए। 🙏\n\nसस्नेह,\n{host}", "gu": "🌸 પ્રિય {guest},\n\nઅત્યંત આનંદ અને આભાર સાથે અમે આપને જણાવવા માગીએ છીએ કે અમારા પરિવારમાં એક સુંદર નવા અધ્યાયની શરૂઆત થવા જઈ રહી છે. 💍✨\n\nઆપ હંમેશાં અમારી ખુશીઓનો હિસ્સો રહ્યા છો, તેથી અમારી સગાઈના આ શુભ પ્રસંગે આપની ઉપસ્થિતિ અને આશીર્વાદ અમારા માટે ખૂબ મહત્ત્વના છે.\n\n💍 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nઆપનો પ્રેમ અને શુભેચ્છાઓ જ અમારા માટે સૌથી અમૂલ્ય ભેટ છે. કૃપા કરીને પધારીને આ દિવસને યાદગાર બનાવશો. 🙏\n\nસ્નેહ સહિત,\n{host}"}, "ty": {"en": "🙏 Dear {guest},\n\nThank you from the bottom of our hearts for being with us on our special day. Your presence, blessings and warm wishes made our engagement even more beautiful, and we will treasure these memories forever. 💍✨\n\nWe feel so fortunate to have people like you in our lives.\n\nWith love and gratitude,\n{host}", "hi": "🙏 प्रिय {guest},\n\nहमारे इस खास दिन पर साथ रहने के लिए हम हृदय की गहराइयों से आपका धन्यवाद करते हैं। आपकी उपस्थिति, आशीर्वाद और शुभकामनाओं ने हमारी सगाई को और भी सुंदर बना दिया, और ये यादें हमारे लिए सदा अनमोल रहेंगी। 💍✨\n\nहम खुद को भाग्यशाली मानते हैं कि हमारे जीवन में आप जैसे अपने हैं।\n\nप्रेम और आभार सहित,\n{host}", "gu": "🙏 પ્રિય {guest},\n\nઅમારા આ ખાસ દિવસે સાથે રહેવા બદલ અમે હૃદયપૂર્વક આપનો આભાર માનીએ છીએ. આપની ઉપસ્થિતિ, આશીર્વાદ અને શુભેચ્છાઓએ અમારી સગાઈને વધુ સુંદર બનાવી, અને આ યાદો અમારા માટે સદા અમૂલ્ય રહેશે. 💍✨\n\nઅમે પોતાને ભાગ્યશાળી માનીએ છીએ કે અમારા જીવનમાં આપ જેવા સ્વજનો છે.\n\nપ્રેમ અને આભાર સહિત,\n{host}"}}, "babyshower": {"inv": {"en": "🌸 Dear {guest},\n\nWith hearts overflowing with happiness, we are thrilled to share some wonderful news with you: our family is welcoming a little blessing! 👶💛\n\nYou are so dear to us, and we would love for you to be part of this special moment. Please join us for the baby shower (godh bharai) and shower the mother-to-be and the little one with your love, blessings and good wishes.\n\n👶 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nYour presence and blessings will make our joy complete. We would be so happy to see you. 🙏🌼\n\nWith love and gratitude,\n{host}", "hi": "🌸 प्रिय {guest},\n\nहमारा हृदय खुशियों से भरा है, क्योंकि हम आपके साथ एक सुंदर समाचार साझा करना चाहते हैं: हमारे घर नन्हे मेहमान के आने की खुशखबरी है! 👶💛\n\nआप हमें बहुत प्रिय हैं, इसलिए चाहते हैं कि इस विशेष पल में आप भी साथ हों। कृपया गोद भराई समारोह में पधारकर होने वाली माँ और नन्हे मेहमान को अपना स्नेह, आशीर्वाद और शुभकामनाएँ दीजिए।\n\n👶 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nआपकी उपस्थिति और आशीर्वाद से हमारी खुशी पूरी हो जाएगी। हमें आपका इंतज़ार रहेगा। 🙏🌼\n\nस्नेह और आभार सहित,\n{host}", "gu": "🌸 પ્રિય {guest},\n\nઅમારું હૃદય ખુશીઓથી છલકાય છે, કારણ કે અમે આપની સાથે એક સુંદર સમાચાર વહેંચવા માગીએ છીએ: અમારા ઘરે નાના મહેમાનના આગમનની ખુશખબર છે! 👶💛\n\nઆપ અમને ખૂબ પ્રિય છો, તેથી ઇચ્છીએ છીએ કે આ ખાસ પળમાં આપ પણ સાથે રહો. કૃપા કરીને શ્રીમંત પ્રસંગે પધારીને થનારી માતા અને નાના મહેમાનને આપનો પ્રેમ, આશીર્વાદ અને શુભેચ્છાઓ આપશો.\n\n👶 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nઆપની ઉપસ્થિતિ અને આશીર્વાદથી અમારો આનંદ પૂર્ણ થશે. અમે આપની રાહ જોઈશું. 🙏🌼\n\nપ્રેમ અને આભાર સહિત,\n{host}"}, "ty": {"en": "🙏 Dear {guest},\n\nThank you so much for celebrating with us and for showering the little one and the mother-to-be with so much love and blessings. 👶💛 Your presence and good wishes made the day so special, and we are truly grateful.\n\nWe look forward to sharing more happy moments with you soon.\n\nWith love and gratitude,\n{host}", "hi": "🙏 प्रिय {guest},\n\nहमारे साथ खुशी मनाने और होने वाली माँ व नन्हे मेहमान को इतना स्नेह और आशीर्वाद देने के लिए आपका बहुत-बहुत धन्यवाद। 👶💛 आपकी उपस्थिति और शुभकामनाओं ने यह दिन बहुत खास बना दिया, हम हृदय से आभारी हैं।\n\nआशा है जल्द ही आपके साथ और भी खुशियाँ बाँटेंगे।\n\nप्रेम और आभार सहित,\n{host}", "gu": "🙏 પ્રિય {guest},\n\nઅમારી સાથે ખુશી ઉજવવા અને થનારી માતા તથા નાના મહેમાનને આટલો પ્રેમ અને આશીર્વાદ આપવા બદલ આપનો ખૂબ ખૂબ આભાર. 👶💛 આપની ઉપસ્થિતિ અને શુભેચ્છાઓએ આ દિવસને ખૂબ ખાસ બનાવ્યો, અમે હૃદયપૂર્વક આભારી છીએ.\n\nઆશા છે કે ટૂંક સમયમાં આપની સાથે વધુ ખુશીઓ વહેંચીશું.\n\nપ્રેમ અને આભાર સહિત,\n{host}"}}, "housewarming": {"inv": {"en": "🏡 Dear {guest},\n\nBy the grace of God and the blessings of our elders, our dream of a new home has come true, and we are so happy to share this joy with you. ✨\n\nA house becomes a home with the love and blessings of those we hold dear. We warmly invite you to our house warming (griha pravesh) ceremony, to bless our new home and be with us as we step in.\n\n🏡 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nPlease come with your family and be our honoured guests. Your presence will make our new home truly auspicious. 🙏🪔\n\nWith love and warm regards,\n{host}", "hi": "🏡 प्रिय {guest},\n\nईश्वर की कृपा और बड़ों के आशीर्वाद से हमारे नए घर का सपना पूरा हुआ है, और इस खुशी को हम आपके साथ बाँटना चाहते हैं। ✨\n\nअपनों के स्नेह और आशीर्वाद से ही मकान घर बनता है। हम आपको अपने गृह प्रवेश समारोह में सादर आमंत्रित करते हैं, ताकि आप हमारे नए घर को आशीर्वाद दें और इस शुभ क्षण में हमारे साथ रहें।\n\n🏡 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nकृपया परिवार सहित पधारकर हमारा मान बढ़ाइए। आपकी उपस्थिति से हमारा नया घर सचमुच मंगलमय हो जाएगा। 🙏🪔\n\nसस्नेह,\n{host}", "gu": "🏡 પ્રિય {guest},\n\nઈશ્વરની કૃપા અને વડીલોના આશીર્વાદથી અમારા નવા ઘરનું સ્વપ્ન પૂર્ણ થયું છે, અને આ ખુશી અમે આપની સાથે વહેંચવા માગીએ છીએ. ✨\n\nસ્વજનોના સ્નેહ અને આશીર્વાદથી જ મકાન ઘર બને છે. અમે આપને અમારા ગૃહ પ્રવેશ પ્રસંગે સપ્રેમ આમંત્રણ આપીએ છીએ, જેથી આપ અમારા નવા ઘરને આશીર્વાદ આપો અને આ શુભ ક્ષણે અમારી સાથે રહો.\n\n🏡 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nકૃપા કરીને પરિવાર સાથે પધારીને અમારું માન વધારશો. આપની ઉપસ્થિતિથી અમારું નવું ઘર ખરેખર મંગલમય બનશે. 🙏🪔\n\nસ્નેહ સહિત,\n{host}"}, "ty": {"en": "🙏 Dear {guest},\n\nThank you for blessing our new home with your presence. 🏡✨ Your love and good wishes have made our home feel warmer and more auspicious than we could have imagined.\n\nOur doors are always open for you. Please do visit us again, and often!\n\nWith love and gratitude,\n{host}", "hi": "🙏 प्रिय {guest},\n\nअपनी उपस्थिति से हमारे नए घर को आशीर्वाद देने के लिए आपका धन्यवाद। 🏡✨ आपके स्नेह और शुभकामनाओं से हमारा घर और भी मंगलमय और आत्मीय हो गया।\n\nहमारे द्वार आपके लिए सदा खुले हैं, कृपया फिर पधारिएगा!\n\nप्रेम और आभार सहित,\n{host}", "gu": "🙏 પ્રિય {guest},\n\nઆપની ઉપસ્થિતિથી અમારા નવા ઘરને આશીર્વાદ આપવા બદલ આભાર. 🏡✨ આપના સ્નેહ અને શુભેચ્છાઓથી અમારું ઘર વધુ મંગલમય અને હૂંફાળું બન્યું છે.\n\nઅમારા દ્વાર આપના માટે સદા ખુલ્લા છે, કૃપા કરીને ફરી પધારજો!\n\nપ્રેમ અને આભાર સહિત,\n{host}"}}, "birthday": {"inv": {"en": "🎈 Dear {guest},\n\nAnother year, another beautiful reason to celebrate, and a celebration is never complete without the people we love most! 🎂💛\n\nIt would make us so happy to have you with us for the birthday celebration. Your smile, your blessings and your company will make this day truly special.\n\n🎂 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nPlease come and join the fun, and let us celebrate together! 🎉\n\nWith lots of love,\n{host}", "hi": "🎈 प्रिय {guest},\n\nएक और साल, जश्न मनाने का एक और खूबसूरत मौका, और जश्न अपनों के बिना अधूरा होता है! 🎂💛\n\nजन्मदिन के इस उत्सव में आपका साथ पाकर हमें बहुत खुशी होगी। आपकी मुस्कान, आशीर्वाद और साथ इस दिन को सचमुच खास बना देंगे।\n\n🎂 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nकृपया पधारिए और हमारे साथ इस खुशी में शामिल होइए! 🎉\n\nढेर सारे प्यार के साथ,\n{host}", "gu": "🎈 પ્રિય {guest},\n\nવધુ એક વર્ષ, ઉજવણીનું વધુ એક સુંદર કારણ, અને સ્વજનો વિના ઉજવણી અધૂરી છે! 🎂💛\n\nજન્મદિવસની આ ઉજવણીમાં આપનો સાથ મળે તો અમને ખૂબ આનંદ થશે. આપનું સ્મિત, આશીર્વાદ અને સાથ આ દિવસને ખરેખર ખાસ બનાવશે.\n\n🎂 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nકૃપા કરીને પધારો અને અમારી સાથે આ ખુશીમાં જોડાઓ! 🎉\n\nખૂબ પ્રેમ સાથે,\n{host}"}, "ty": {"en": "🙏 Dear {guest},\n\nThank you for making the birthday so special with your presence, your wishes and your love. 🎂💛 Every smile and every blessing made the day unforgettable.\n\nWe are so lucky to celebrate with people like you.\n\nWith lots of love,\n{host}", "hi": "🙏 प्रिय {guest},\n\nअपनी उपस्थिति, शुभकामनाओं और प्यार से जन्मदिन को इतना खास बनाने के लिए आपका धन्यवाद। 🎂💛 आपकी हर मुस्कान और हर आशीर्वाद ने इस दिन को यादगार बना दिया।\n\nहम भाग्यशाली हैं कि आप जैसे अपनों के साथ खुशियाँ मना पाए।\n\nढेर सारे प्यार के साथ,\n{host}", "gu": "🙏 પ્રિય {guest},\n\nઆપની ઉપસ્થિતિ, શુભેચ્છાઓ અને પ્રેમથી જન્મદિવસને આટલો ખાસ બનાવવા બદલ આભાર. 🎂💛 આપના દરેક સ્મિત અને દરેક આશીર્વાદે આ દિવસને યાદગાર બનાવ્યો.\n\nઅમે ભાગ્યશાળી છીએ કે આપ જેવા સ્વજનો સાથે ખુશીઓ ઉજવી શક્યા.\n\nખૂબ પ્રેમ સાથે,\n{host}"}}, "anniversary": {"inv": {"en": "💐 Dear {guest},\n\nYears of togetherness, countless memories and so many blessings along the way. As we celebrate another beautiful milestone, our hearts are full of gratitude for the family and friends who have stood with us at every step. ✨\n\nIt is your love and support that has made this journey so special, and we would be truly honoured to have you with us for our anniversary celebration.\n\n💐 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nPlease join us and share this happy day with us. 🙏\n\nWith love and gratitude,\n{host}", "hi": "💐 प्रिय {guest},\n\nसाथ बिताए बरसों, अनगिनत यादों और ढेर सारे आशीर्वादों के बाद हम एक और सुंदर पड़ाव पर पहुँचे हैं। हर कदम पर साथ रहने वाले अपने परिवार और मित्रों के प्रति हमारा हृदय कृतज्ञता से भरा है। ✨\n\nआपके स्नेह और सहयोग से ही यह सफ़र इतना खास बना है, इसलिए वर्षगांठ के इस उत्सव में आपकी उपस्थिति हमारे लिए सम्मान की बात होगी।\n\n💐 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nकृपया पधारकर इस खुशी के दिन में हमारा साथ दीजिए। 🙏\n\nस्नेह और आभार सहित,\n{host}", "gu": "💐 પ્રિય {guest},\n\nવર્ષોના સાથ, અગણિત યાદો અને ઘણા આશીર્વાદો પછી અમે વધુ એક સુંદર પડાવ પર પહોંચ્યા છીએ. દરેક પગલે અમારી સાથે રહેનાર સ્વજનો અને મિત્રો પ્રત્યે અમારું હૃદય કૃતજ્ઞતાથી ભરેલું છે. ✨\n\nઆપના પ્રેમ અને સહકારથી જ આ સફર આટલી ખાસ બની છે, તેથી લગ્ન વર્ષગાંઠની આ ઉજવણીમાં આપની ઉપસ્થિતિ અમારા માટે સન્માનની વાત હશે.\n\n💐 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nકૃપા કરીને પધારીને આ ખુશીના દિવસે અમારો સાથ આપશો. 🙏\n\nપ્રેમ અને આભાર સહિત,\n{host}"}, "ty": {"en": "🙏 Dear {guest},\n\nThank you for celebrating our anniversary with us. 💐 Your presence, love and good wishes made this milestone even more meaningful, and we are deeply grateful for your support through all these years.\n\nWith love and gratitude,\n{host}", "hi": "🙏 प्रिय {guest},\n\nहमारी वर्षगांठ की खुशी में शामिल होने के लिए आपका हृदय से धन्यवाद। 💐 आपकी उपस्थिति, स्नेह और शुभकामनाओं ने इस पड़ाव को और भी अर्थपूर्ण बना दिया, और इन सभी वर्षों में आपके साथ के लिए हम गहराई से आभारी हैं।\n\nप्रेम और आभार सहित,\n{host}", "gu": "🙏 પ્રિય {guest},\n\nઅમારી વર્ષગાંઠની ખુશીમાં સામેલ થવા બદલ હૃદયપૂર્વક આભાર. 💐 આપની ઉપસ્થિતિ, સ્નેહ અને શુભેચ્છાઓએ આ પડાવને વધુ અર્થપૂર્ણ બનાવ્યો, અને આટલાં વર્ષો આપના સાથ માટે અમે ખૂબ આભારી છીએ.\n\nપ્રેમ અને આભાર સહિત,\n{host}"}}, "puja": {"inv": {"en": "🪔 Dear {guest},\n\nWith folded hands and a heart full of devotion, we invite you to a puja at our home, to seek the blessings of the Almighty for the happiness, health and peace of our family. 🙏✨\n\nPrayer becomes even more sacred when shared with loved ones, and we would be so happy to have you and your family with us.\n\n🪔 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nYour presence will make the puja more auspicious. We look forward to welcoming you. 🌼\n\nWith warm regards and blessings,\n{host}", "hi": "🪔 प्रिय {guest},\n\nहाथ जोड़कर और श्रद्धा से भरे हृदय के साथ, हम आपको अपने घर पर होने वाली पूजा में आमंत्रित करते हैं, ताकि परिवार के सुख, स्वास्थ्य और शांति के लिए ईश्वर का आशीर्वाद ले सकें। 🙏✨\n\nप्रार्थना अपनों के साथ और भी पावन हो जाती है, इसलिए आपके और आपके परिवार के आने से हमें बहुत खुशी होगी।\n\n🪔 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nआपकी उपस्थिति से पूजा और भी मंगलमय होगी। हमें आपकी प्रतीक्षा रहेगी। 🌼\n\nसादर और सस्नेह,\n{host}", "gu": "🪔 પ્રિય {guest},\n\nબે હાથ જોડીને અને શ્રદ્ધાથી ભરેલા હૃદયથી અમે આપને અમારા ઘરે થનારી પૂજામાં આમંત્રણ આપીએ છીએ, જેથી પરિવારના સુખ, સ્વાસ્થ્ય અને શાંતિ માટે ઈશ્વરના આશીર્વાદ લઈ શકીએ. 🙏✨\n\nપ્રાર્થના સ્વજનો સાથે વધુ પવિત્ર બને છે, તેથી આપ અને આપના પરિવારના આગમનથી અમને ખૂબ આનંદ થશે.\n\n🪔 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nઆપની ઉપસ્થિતિથી પૂજા વધુ મંગલમય બનશે. અમે આપની પ્રતીક્ષા કરીશું. 🌼\n\nઆદર અને સ્નેહ સહિત,\n{host}"}, "ty": {"en": "🙏 Dear {guest},\n\nThank you for joining us for the puja and for your prayers and blessings. 🪔 Your presence made the day more auspicious and peaceful for our family.\n\nMay the Almighty bless you and your family with good health, happiness and peace.\n\nWith folded hands,\n{host}", "hi": "🙏 प्रिय {guest},\n\nपूजा में पधारने तथा अपनी प्रार्थनाओं और आशीर्वाद के लिए आपका धन्यवाद। 🪔 आपकी उपस्थिति से हमारे परिवार के लिए यह दिन और भी मंगलमय और शांतिमय रहा।\n\nईश्वर आपको और आपके परिवार को सुख, स्वास्थ्य और शांति प्रदान करें।\n\nहाथ जोड़कर,\n{host}", "gu": "🙏 પ્રિય {guest},\n\nપૂજામાં પધારવા તથા આપની પ્રાર્થનાઓ અને આશીર્વાદ બદલ આભાર. 🪔 આપની ઉપસ્થિતિથી અમારા પરિવાર માટે આ દિવસ વધુ મંગલમય અને શાંતિમય રહ્યો.\n\nઈશ્વર આપને અને આપના પરિવારને સુખ, સ્વાસ્થ્ય અને શાંતિ આપે.\n\nહાથ જોડીને,\n{host}"}}, "custom": {"inv": {"en": "🌸 Dear {guest},\n\nWith joy and blessings, we warmly invite you to {intro}, and it would mean so much to us to celebrate it with you. ✨\n\n🎉 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nYour presence will make the occasion complete. Please let us know if you can join us. 🙏\n\nWith love,\n{host}", "hi": "🌸 प्रिय {guest},\n\nहर्ष और आशीर्वाद के साथ हम आपको {intro} में सादर आमंत्रित करते हैं, और आपके साथ यह खुशी मनाना हमारे लिए बहुत मायने रखता है। ✨\n\n🎉 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nआपकी उपस्थिति से यह अवसर पूर्ण होगा। कृपया बताइए कि आप आ सकेंगे। 🙏\n\nसस्नेह,\n{host}", "gu": "🌸 પ્રિય {guest},\n\nઆનંદ અને આશીર્વાદ સાથે અમે આપને {intro}માં સપ્રેમ આમંત્રણ આપીએ છીએ, અને આપની સાથે આ ખુશી ઉજવવી અમારા માટે ખૂબ મહત્ત્વની છે. ✨\n\n🎉 {names}\n📅 {date}\n🕔 {time}\n📍 {venue}\n{note}\n\nઆપની ઉપસ્થિતિથી આ પ્રસંગ પૂર્ણ થશે. કૃપા કરીને જણાવશો કે આપ આવી શકશો. 🙏\n\nસ્નેહ સહિત,\n{host}"}, "ty": {"en": "🙏 Dear {guest},\n\nThank you so much for being part of our {event}. Your presence and blessings meant the world to us. ✨ {tyline}\n\nWith love and gratitude,\n{host}", "hi": "🙏 प्रिय {guest},\n\nहमारे {event} में शामिल होने के लिए आपका हृदय से धन्यवाद। आपकी उपस्थिति और आशीर्वाद हमारे लिए बहुत अनमोल रहे। ✨ {tyline}\n\nप्रेम और आभार सहित,\n{host}", "gu": "🙏 પ્રિય {guest},\n\nઅમારા {event}માં સામેલ થવા બદલ આપનો હૃદયપૂર્વક આભાર. આપની ઉપસ્થિતિ અને આશીર્વાદ અમારા માટે ખૂબ અમૂલ્ય રહ્યા. ✨ {tyline}\n\nપ્રેમ અને આભાર સહિત,\n{host}"}}};
+  function defTpl(e,k,l){ var t=e&&SKT[e.type]&&SKT[e.type][k]&&SKT[e.type][k][l]; return t||SK[k][l]; }
+  window.vlEvCounts=function(){ var g=0,n=0; try{ if(S&&S.events){ n=S.events.length; S.events.forEach(function(e){ g+=(e.g||[]).length; }); } }catch(x){} return {guests:g,events:n}; };
   function sid(){ try{ return (typeof googleAccessToken!=='undefined'&&googleAccessToken&&typeof sheetId!=='undefined'&&sheetId)?String(sheetId):''; }catch(e){ return ''; } }
   function viewer(){ return document.body.classList.contains('role-viewer'); }
   function toast(m){ try{ showToast(m); }catch(e){} }
@@ -23005,7 +23086,7 @@ window.renderRsvpTracker = function() {
     var loc=l==='hi'?'hi-IN':(l==='gu'?'gu-IN':'en-IN');
     try{ return d.toLocaleTimeString(loc,{hour:'numeric',minute:'2-digit',hour12:true}); }catch(e){ return t; }
   }
-  function tplText(e,k,l){ var t=e.tpl&&e.tpl[k]&&e.tpl[k][l]; return (typeof t==='string'&&t)?t:SK[k][l]; }
+  function tplText(e,k,l){ var t=e.tpl&&e.tpl[k]&&e.tpl[k][l]; return (typeof t==='string'&&t)?t:defTpl(e,k,l); }
   function fill(text,e,g,l,k){
     var T=TYPES[e.type]||TYPES.custom;
     var ev=(e.title&&e.title.trim())||T.name[l]||T.name.en;
@@ -23081,7 +23162,7 @@ window.renderRsvpTracker = function() {
     var url=waUrl(e,g,k);
     var w=null; try{ w=window.open(url,'_blank','noopener'); }catch(x){}
     if(!w){ try{ location.href=url; }catch(x2){} }
-    g[k==='inv'?'s':'t']=1; queueSave(); render(); badges();
+    g[k==='inv'?'s':'t']=1; try{ window.vlUsage&&window.vlUsage.sent(); }catch(x3){} queueSave(); render(); badges();
   }
   function sendNext(k){
     if(!can()) return; if(lockedSend()) return; var e=curEv(); if(!e) return;
@@ -23102,7 +23183,7 @@ window.renderRsvpTracker = function() {
     if(!can()) return; var e=curEv(); if(!e) return; if(!e.tpl) e.tpl={};
     var key=kind; if(!e.tpl[key]) e.tpl[key]={};
     var t=String(text).slice(0,1500);
-    if(t===SK[key][tlang]) delete e.tpl[key][tlang]; else e.tpl[key][tlang]=t;
+    if(t===defTpl(e,key,tlang)) delete e.tpl[key][tlang]; else e.tpl[key][tlang]=t;
     queueSave(); render();
   }
   function resetTpl(){ if(!can()) return; var e=curEv(); if(e&&e.tpl&&e.tpl[kind]) delete e.tpl[kind][tlang]; queueSave(); render(); }
