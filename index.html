@@ -1813,6 +1813,12 @@ body.role-eventmanager #mobNavPrint,body.role-eventmanager #mobTabSeat,body.role
 .ev-types{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .ev-type{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border:1.5px solid var(--ev-line);border-radius:12px;background:var(--ev-bg);color:var(--ev-a);font-weight:700;font-size:13px;cursor:pointer;min-height:84px}
 .ev-type span{font-size:26px}
+.ev-slim{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 10px;margin:0 0 4px;scrollbar-width:thin}
+.ev-slim-l{font-size:12px;font-weight:700;color:var(--ev-a);white-space:nowrap;opacity:.85}
+.ev-sl{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:7px 12px;border:1.5px solid var(--ev-line);border-radius:999px;background:var(--ev-bg);color:var(--ev-a);font-weight:700;font-size:12.5px;cursor:pointer;flex:0 0 auto}
+.ev-sl span{font-size:16px;line-height:1}
+.ev-sl:hover,.ev-sl:active{border-color:var(--ev-a);background:#fff}
+.ev-sl-lock{opacity:.8}
 .ev-type:hover,.ev-type:active{border-color:var(--ev-a);background:#fff}
 .ev-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
 .ev-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5A4A50;min-width:0}
@@ -2075,7 +2081,7 @@ window.vlGuestFull = function(){
   if(Date.now()-_vlFullAt<2500) return; _vlFullAt=Date.now();
   var c=window.vlGuestCap();
   try{ showToast('Your plan covers up to '+c+' guests. Upgrade your plan to add more.'); }catch(e){}
-  setTimeout(function(){ try{ if(window.vlPlansOpen) window.vlPlansOpen('wedding'); }catch(e){} },900);
+  setTimeout(function(){ try{ if(window.vlPlansOpen) window.vlPlansOpen('wedding','Your plan covers up to '+c+' guests in one list. Choose a bigger plan to add more guests. Nothing you have already added is removed.'); }catch(e){} },900);
 };
 function mail(){ try { return sessionStorage.getItem(SAAS_EMAIL_KEY) || ''; } catch(e){ return ''; } }
 function isCustomer(){ var t = tok(), e = mail(); return !!t && !!e && !vlIsOwnerEmail(e); }
@@ -2092,6 +2098,7 @@ function top(){ return '<div class="vlp-top"><div class="vlp-brand">' + esc(CFG.
 function screenPick(notice){
   var fam = st.product !== 'wedding';
   var h = top() + '<div class="vlp-h">' + (fam ? 'Unlock ' + esc(PN[st.product] || 'this event') : 'Choose your plan') + '</div><div class="vlp-sub">' + (fam ? 'One payment unlocks sending invitations and thank-you messages for this event. Prices are plus GST.' : 'Pick the plan that matches your guest list. Every plan is valid for 1 year. Prices are plus GST.') + '</div>';
+  if (st.reason) notice = '<b>' + esc(st.reason) + '</b>' + (notice ? '<br><br>' + notice : '');
   if (notice) h += '<div class="vlp-note">' + notice + '</div>';
   PLANS.forEach(function(p){
     h += '<button class="vlp-plan" onclick="vlpChoose(\'' + esc(p.id) + '\')"><div><div class="vlp-pn">' + esc(p.name) + '</div><div class="vlp-pd">Valid for ' + monthsTxt(p) + '</div></div><div class="vlp-price">' + inr(p.amount) + '<small>+ GST</small></div></button>';
@@ -2175,7 +2182,8 @@ window.vlpCheck = function(btn){
   }).catch(function(){ btn.disabled = false; m.textContent = 'Could not connect. Please try again.'; });
 };
 
-window.vlPlansOpen = function(product){
+window.vlPlansOpen = function(product, reason){
+  st.reason = (typeof reason === 'string') ? reason : '';
   st.product = (typeof product === 'string' && PN[product]) ? product : 'wedding'; st.plan = null;
   var o = $('vlPlansOverlay'); o.style.display = 'block'; document.body.style.overflow = 'hidden';
   show('<div class="vlp-center">Loading…</div>');
@@ -23295,6 +23303,18 @@ window.renderRsvpTracker = function() {
       return '<button type="button" class="ev-type" data-ev="create" data-v="'+k+'"><span>'+TYPES[k].ic+'</span>'+esc(TYPES[k].en)+'</button>';
     }).join('');
   }
+  function slimChips(){
+    var VP=window.vlProd;
+    return ORDER.map(function(k){
+      var T=TYPES[k]; if(!T) return '';
+      var short=(k==='custom')?'Other':T.en;
+      if(VP&&!VP.canUse(k)){
+        if(k==='custom') return '';
+        return '<button type="button" class="ev-sl ev-sl-lock" data-ev="lockedtype" data-v="'+k+'" title="'+esc(T.en)+'"><span>'+T.ic+'</span>'+esc(short)+' 🔒</button>';
+      }
+      return '<button type="button" class="ev-sl" data-ev="create" data-v="'+k+'" title="Add a new '+esc(T.en)+'"><span>'+T.ic+'</span>'+esc(short)+'</button>';
+    }).join('');
+  }
   var limAt=0;
   function lockedSend(){ var e=curEv(), VP=window.vlProd; if(VP&&e&&VP.isTrial(e.type)){ toast('Sending is locked during the free trial. Unlock to send to your guests.'); VP.unlock(e.type); return true; } return false; }
   function lockedTypeAct(type){ var VP=window.vlProd; if(!VP) return; if(!VP.entOf(type)) VP.startTrial(type); else VP.unlock(type); }
@@ -23318,7 +23338,8 @@ window.renderRsvpTracker = function() {
     var e=curEv();
     h+='<div class="ev">';
     h+='<div class="ev-top"><div class="ev-sel">'+(S.events.length?'<select id="evSel">'+S.events.map(function(x){ return '<option value="'+esc(x.id)+'"'+(e&&x.id===e.id?' selected':'')+'>'+esc(((TYPES[x.type]||TYPES.custom).ic)+' '+(x.title||(TYPES[x.type]||TYPES.custom).name.en))+'</option>'; }).join('')+'</select>':'')+'</div>'
-      +'<button type="button" class="btn btn-primary" data-ev="new">+ New event</button><span class="ev-save" id="evSave">'+esc(saveMsg)+'</span></div>';
+      +(S.events.length&&!creating&&e?'':'<button type="button" class="btn btn-primary" data-ev="new">+ New event</button>')+'<span class="ev-save" id="evSave">'+esc(saveMsg)+'</span></div>';
+    if(S.events.length&&!creating&&e) h+='<div class="ev-slim"><span class="ev-slim-l">Add another event:</span>'+slimChips()+'</div>';
     if(creating||!e){
       h+='<div class="ev-card"><div class="ev-h">What are you celebrating?</div><div class="ev-types">'+typeChips()+'</div>'+(S.events.length?'<button type="button" class="btn btn-ghost" data-ev="cancelnew" style="margin-top:8px">Cancel</button>':'')+'</div></div>';
       root.innerHTML=h; return;
