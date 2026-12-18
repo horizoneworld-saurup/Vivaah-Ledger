@@ -1845,6 +1845,9 @@ body.role-eventmanager #mobNavPrint,body.role-eventmanager #mobTabSeat,body.role
 .ev-rs{padding:6px 8px;border:1px solid var(--ev-line);border-radius:9px;font-size:13px;background:#fff}
 .ev-rs.y{border-color:#2e7d32;color:#2e7d32}.ev-rs.n{border-color:#a32d2d;color:#a32d2d}.ev-rs.m{border-color:#b8860b;color:#8a6508}
 .ev-pn{width:74px;padding:6px 8px;border:1px solid var(--ev-line);border-radius:9px;font-size:13px;background:#fff}
+.ev-gm{flex-basis:100%;font-size:12.5px;color:#5A4A50;background:#fff8e6;border-radius:8px;padding:5px 9px;margin-top:2px}
+.ev-tl{font-size:12.5px;margin:8px 0 2px;padding:8px 10px;border-radius:9px;background:#f4f8f1;color:#3d5a33}
+.ev-tl.warn{background:#fdf1ec;color:#8a3b1c}
 .ev-rsv{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 2px;padding:10px 12px;background:#fff8e6;border:1px solid var(--ev-line);border-radius:10px;font-size:13px}
 .ev-cardbox{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:8px}
 .ev-cardbox .nm{font-size:13px;word-break:break-all}
@@ -23017,6 +23020,8 @@ window.renderRsvpTracker = function() {
   var CC=null, ccFor=null, ccTimer=null, ccDirty=false, cseq=0, picking=false, pickSel={}, pickQ='';
   var S=null, loadedFor=null, loadState='idle', saveTimer=null, dirty=false, saveMsg='', cur='', creating=false, kind='inv', tlang='en', delArm='', batch={inv:0,ty:0}, seq=0, sigLast='';
   var LANGS=[['en','English'],['hi','हिन्दी'],['gu','ગુજરાતી']];
+  /* tap-a-link replies: reply tokens and guest messages are cached on this device only (re-fetchable), never in the sheet */
+  var PASS=null, TL={}, RM={}, tlBusy={}, tlErr={}, tlNext={}, tlTimer=null, pullBusy={}, tlRetried={};
   var TYPES={
     engagement:{ic:'💍',en:'Engagement',name:{en:'Engagement Ceremony',hi:'सगाई समारोह',gu:'સગાઈ સમારંભ'},
       intro:{en:'the engagement ceremony',hi:'सगाई समारोह',gu:'સગાઈ સમારંભ'},
@@ -23119,6 +23124,7 @@ window.renderRsvpTracker = function() {
       if(valid(loc)&&(!pick||(loc.updated||0)>(pick.updated||0))){ pick=loc; dirty=true; }
       S=pick?pick:blank(); loadState='ok';
       S.events.forEach(function(e){ (e.g||[]).forEach(function(g){ var n=parseInt(String(g.i).replace(/\D/g,''),10); if(n>seq) seq=n; }); });
+      if((S.sq|0)>seq) seq=S.sq|0;
       if(dirty) queueSave();
       loadContacts(id).then(function(){ if(sid()===id) render(); });
       return true;
@@ -23167,7 +23173,9 @@ window.renderRsvpTracker = function() {
       out.push(r);
     });
     var res=out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
-    if(k==='inv'&&e&&e.rr!==0&&e.g&&e.g.length) res+='\n\n'+({
+    var lk=(k==='inv'&&e&&e.rr!==0&&e.g&&e.g.length)?tlLink(e,g):'';
+    if(lk) res+='\n\n'+({hi:'कृपया यहाँ टैप करके उत्तर दें (हाँ / शायद / नहीं):',gu:'કૃપા કરીને અહીં ટેપ કરીને જવાબ આપો (હા / કદાચ / ના):'}[l]||'Please tap here to reply (Yes / Maybe / No):')+'\n'+lk;
+    else if(k==='inv'&&e&&e.rr!==0&&e.g&&e.g.length) res+='\n\n'+({
       hi:'कृपया उत्तर दें:\n1 - हाँ, हम आएँगे\n2 - शायद\n3 - क्षमा करें, नहीं आ पाएँगे\nसाथ में कितने लोग आएँगे, यह भी बताइए।',
       gu:'કૃપા કરીને જવાબ આપો:\n1 - હા, અમે આવીશું\n2 - કદાચ\n3 - માફ કરશો, નહીં આવી શકીએ\nસાથે કેટલા લોકો આવશે તે પણ જણાવશો.'
     }[l]||'Please reply:\n1 - Yes, we will come\n2 - Maybe\n3 - Sorry, we cannot make it\nAnd do tell us how many people will come.');
@@ -23210,7 +23218,7 @@ window.renderRsvpTracker = function() {
     if(window.vlProd&&window.vlProd.isTrial(e.type)&&e.g.length>=5){ if(Date.now()-limAt>2500){ limAt=Date.now(); toast('Free trial: up to 5 guests. Unlock to add more.'); } return false; }
     if(e.g.length>=400){ toast('Up to 400 guests per event.'); return false; }
     var ph=String(p||'').replace(/[^\d+]/g,'').slice(0,16);
-    e.g.push({i:'g'+(++seq),n:n,p:ph,l:langOk(l||e.lang),s:0,t:0,c:c===0?0:1});
+    e.g.push({i:'g'+(++seq),n:n,p:ph,l:langOk(l||e.lang),s:0,t:0,c:c===0?0:1}); S.sq=seq;
     try{ addContact(n,ph,l||e.lang); }catch(x){}
     return true;
   }
@@ -23235,6 +23243,10 @@ window.renderRsvpTracker = function() {
   function guestOf(gid){ var e=curEv(); if(!e) return null; for(var i=0;i<e.g.length;i++){ if(e.g[i].i===gid) return e.g[i]; } return null; }
   function send(gid,k){
     if(!can()) return; if(lockedSend()) return; var e=curEv(), g=guestOf(gid); if(!e||!g) return;
+    if(k==='inv'&&e.rr!==0&&tlOn(e)&&!tlLink(e,g)&&!(window.vlProd&&window.vlProd.isTrial(e.type))){
+      if(!tlErr[e.k||'']&&tlRoleOk()){ tlNext[e.k||'']=0; tlSync(e); toast('Preparing reply links… tap again in a few seconds.'); return; }
+      toast('Reply links are not available right now, so this invitation asks the family to reply 1, 2 or 3.');
+    }
     var url=waUrl(e,g,k);
     var w=null; try{ w=window.open(url,'_blank','noopener'); }catch(x){}
     if(!w){ try{ location.href=url; }catch(x2){} }
@@ -23296,6 +23308,7 @@ window.renderRsvpTracker = function() {
   function delEvent(){
     if(!can()) return; var e=curEv(); if(!e) return;
     if(delArm!==e.id){ delArm=e.id; render(); return; }
+    if(e.k) tlForget(e.k);
     S.events=S.events.filter(function(x){ return x.id!==e.id; }); delArm=''; cur=S.events[0]?S.events[0].id:''; queueSave(); render(); badges();
   }
 
@@ -23356,6 +23369,124 @@ window.renderRsvpTracker = function() {
     CC.forEach(function(c){ if(!pickSel[c.i]) return; var k=cKey(c.n,c.p), dup=e.g.some(function(g){ return cKey(g.n,g.p)===k; }); if(!dup&&addGuest(c.n,c.p,c.l)) add++; });
     pickSel={}; if(add){ picking=false; } toast(add?('Added '+add+' families from your contacts.'):'Tick at least one family first.'); queueSave(); render(); badges();
   }
+  /* ---------- tap-a-link replies (vivaah-saas worker, /evt/*) ----------
+     The event gets a random id (e.k). The worker signs one token per family for that event; the link carries it.
+     Only this account (with its signed pass) can read the replies. Answers are applied once each, in order of arrival:
+     e.ap is the time of the newest answer already applied, so a change made by hand afterwards is kept until the family answers again. */
+  var TL_ORIGINS=['https://vivaah-ledger.pages.dev','https://vivaah-ledger.rmsfincoresolutions.com'];
+  function rid(){ var b=new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode.apply(null,b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+  function tlOn(e){ return !!e&&e.rr!==0&&e.tl!==0; }
+  function tlRoleOk(){ var m=/role-(\w+)/.exec(document.body.className||''); var r=m?m[1]:''; return r!=='viewer'&&r!=='eventmanager'; }
+  function appBase(){ var o=location.origin; return TL_ORIGINS.indexOf(o)>=0?o:TL_ORIGINS[1]; }
+  async function getPass(){
+    if(PASS&&PASS.who===tplWho()&&PASS.exp*1000-Date.now()>120000) return PASS.p;
+    var h=tplAuth(); if(!h) return null;
+    var r=await fetch(SAAS_WORKER+'/pass',{method:'POST',headers:h}); var j=null; try{ j=await r.json(); }catch(x){}
+    if(!j||!j.ok||!j.pass) return null;
+    PASS={p:j.pass,exp:j.exp,who:tplWho()}; return PASS.p;
+  }
+  function tlCache(e){
+    if(!e||!e.k) return null;
+    if(!TL[e.k]){ var c=null; try{ c=JSON.parse(localStorage.getItem('vs-evtk-'+e.k)||'null'); }catch(x){} TL[e.k]=(c&&c.t&&typeof c.t==='object')?c:{t:{},sig:''}; }
+    return TL[e.k];
+  }
+  function tlPut(e){ try{ localStorage.setItem('vs-evtk-'+e.k,JSON.stringify(TL[e.k])); }catch(x){} }
+  function tlInfo(e){ return {type:e.type,title:e.title||'',host:e.host||'',names:e.names||'',date:e.date||'',time:e.time||'',venue:e.venue||'',note:e.note||'',card:cardUrl(e)}; }
+  function tlSig(e){ return JSON.stringify(tlInfo(e)); }
+  function tlNeed(e){ var c=tlCache(e); if(!c||c.sig!==tlSig(e)) return true; return e.g.some(function(g){ return !c.t[g.i]; }); }
+  function tlLink(e,g){
+    if(!tlOn(e)||!e.k||!g||!g.i) return '';
+    var c=tlCache(e), tk=c&&c.t[g.i]; if(!tk) return '';
+    return appBase()+'/r.html?e='+e.k+'&g='+g.i+'&t='+tk+'&l='+langOk(g.l||e.lang)+'&n='+encodeURIComponent(String(g.n||'').slice(0,40));
+  }
+  function tlMsgs(e){ if(!RM[e.k]){ var c=null; try{ c=JSON.parse(localStorage.getItem('vs-evtm-'+e.k)||'null'); }catch(x){} RM[e.k]=(c&&typeof c==='object')?c:{}; } return RM[e.k]; }
+  function tlStatus(e){
+    if(!tlOn(e)) return '';
+    if(window.vlProd&&window.vlProd.isTrial(e.type)) return '<div class="ev-tl">Reply links are made when you unlock sending.</div>';
+    if(!e.g.length) return '<div class="ev-tl">Reply links are made as you add families.</div>';
+    if(!tlRoleOk()) return '';
+    var k=e.k||'', c=tlCache(e), ready=c?e.g.filter(function(g){ return c.t[g.i]; }).length:0, err=tlErr[k];
+    if(err){
+      var why=err==='signin'?'Please sign in again to make reply links.':(err==='net'?'Could not reach the server. Check your internet.':err);
+      return '<div class="ev-tl warn">'+esc(why)+' Until then, invitations use the 1 / 2 / 3 reply line. <button type="button" class="btn btn-ghost" data-ev="tlretry">Try again</button></div>';
+    }
+    var h='<div class="ev-tl">'+(ready===e.g.length?'✓ Reply links ready for all '+ready+(ready===1?' family':' families'):'Preparing reply links… ('+ready+' of '+e.g.length+')')
+      +(c&&c.until?' · replies close after '+esc(fmtDate(c.until,'en'))+'':'')+'</div>';
+    if(e.k) h+='<div class="ev-row"><button type="button" class="btn btn-ghost" data-ev="tlcheck">Check for new replies now</button></div>';
+    return h;
+  }
+  function tlAfterRender(e){
+    if(!e||!tlOn(e)||!tlRoleOk()||!S||loadState!=='ok'||viewer()) return;
+    if(window.vlProd&&window.vlProd.isTrial(e.type)) return;
+    if(e.g.length&&(!e.k||tlNeed(e))&&!tlBusy[e.k||'']&&!tlErr[e.k||'']&&Date.now()>=(tlNext[e.k||'']||0)){ clearTimeout(tlTimer); tlTimer=setTimeout(function(){ var c2=curEv(); if(c2&&c2.id===e.id) tlSync(c2); },1200); }
+    if(e.k) setTimeout(function(){ var c3=curEv(); if(c3&&c3.id===e.id) tlPull(c3,false); },300);
+  }
+  async function tlSync(e){
+    if(!tlOn(e)||!S||loadState!=='ok'||!tlRoleOk()||viewer()||!e.g.length) return;
+    if(window.vlProd&&window.vlProd.isTrial(e.type)) return;
+    if(!e.k){ e.k=rid(); queueSave(); }
+    var k=e.k, id=sid(); if(tlBusy[k]||!tlNeed(e)) return;
+    tlBusy[k]=1; tlNext[k]=Date.now()+60000;
+    var sig=tlSig(e), gids=e.g.map(function(g){ return g.i; });
+    try{
+      var p=await getPass(); if(!p) throw new Error('signin');
+      var r=await fetch(SAAS_WORKER+'/evt/link',{method:'POST',headers:{'X-Vl-Pass':p,'Content-Type':'text/plain'},body:JSON.stringify({e:k,d:tlInfo(e),g:gids})});
+      var j=null; try{ j=await r.json(); }catch(x){}
+      if(r.status===401){ PASS=null; throw new Error('signin'); }
+      if(r.status===403&&j&&/another account/.test(j.error||'')&&!tlRetried[k]){
+        // this event's id is registered to a different account (for example a sheet copied from someone else): give it a fresh id
+        tlRetried[k]=1; tlBusy[k]=0; delete TL[k]; e.k=rid(); queueSave(); return tlSync(e);
+      }
+      if(!j||!j.ok) throw new Error(r.status===403?((j&&j.error)||'This event type is not active on your account.'):'net');
+      if(sid()!==id||e.k!==k) return;
+      var c=tlCache(e); Object.keys(j.tokens||{}).forEach(function(gg){ c.t[gg]=j.tokens[gg]; }); c.sig=sig; c.until=j.until||''; tlPut(e);
+      tlErr[k]=''; tlNext[k]=0;
+    }catch(x){ tlErr[k]=String((x&&x.message)||'net'); }
+    finally{ tlBusy[k]=0; }
+    render();
+  }
+  async function tlPull(e,force){
+    if(!tlOn(e)||!e.k||!S||loadState!=='ok'||!tlRoleOk()||viewer()) return;
+    var k=e.k, key='vs-evtp-'+k, last=0; try{ last=+localStorage.getItem(key)||0; }catch(x){}
+    if(pullBusy[k]) return;
+    if(Date.now()-last<(force?60000:600000)){ if(force) toast('Replies were checked a moment ago. Try again in a minute.'); return; }
+    pullBusy[k]=1; try{ localStorage.setItem(key,String(Date.now())); }catch(x){}
+    var id=sid();
+    try{
+      var p=await getPass(); if(!p) throw new Error('signin');
+      var r=await fetch(SAAS_WORKER+'/evt/replies?e='+encodeURIComponent(k),{headers:{'X-Vl-Pass':p}});
+      var j=null; try{ j=await r.json(); }catch(x){}
+      if(!j||!j.ok) throw new Error('net');
+      if(sid()!==id) return;
+      var e2=evOf(e.id); if(!e2||e2.k!==k) return;
+      var n=tlMerge(e2,j.replies||[]);
+      if(force) toast(n?(n+(n===1?' new reply.':' new replies.')):'No new replies yet.');
+      if(n) badges();
+    }catch(x){ if(force) toast('Could not check replies. Check your internet and try again.'); }
+    finally{ pullBusy[k]=0; }
+    render();
+  }
+  function tlMerge(e,list){
+    var ap=e.ap||0, top=ap, n=0, msgs=tlMsgs(e), byId={};
+    e.g.forEach(function(g){ byId[g.i]=g; });
+    list.slice().sort(function(a,b){ return (a.at||0)-(b.at||0); }).forEach(function(x){
+      var g=byId[x.g]; if(!g||['y','m','n'].indexOf(x.r)<0) return;
+      if(x.m) msgs[x.g]=String(x.m).slice(0,160); else delete msgs[x.g];
+      if(!((x.at||0)>ap)) return;
+      var was=g.r; g.r=x.r;
+      if(x.r==='y'){ var a=parseInt(x.a,10); if(a>0) g.a=Math.min(a,50); else delete g.a; } else delete g.a;
+      if(x.r==='n') g.c=0; else if(was==='n') g.c=1;
+      if(x.at>top) top=x.at; n++;
+    });
+    try{ localStorage.setItem('vs-evtm-'+e.k,JSON.stringify(msgs)); }catch(x){}
+    if(n){ e.ap=top; queueSave(); }
+    return n;
+  }
+  async function tlForget(k){
+    try{ localStorage.removeItem('vs-evtk-'+k); localStorage.removeItem('vs-evtm-'+k); localStorage.removeItem('vs-evtp-'+k); }catch(x){}
+    delete TL[k]; delete RM[k];
+    try{ var p=await getPass(); if(p) await fetch(SAAS_WORKER+'/evt/delete',{method:'POST',headers:{'X-Vl-Pass':p,'Content-Type':'text/plain'},body:JSON.stringify({e:k})}); }catch(x){}
+  }
   /* ---------- drawing ---------- */
   function badges(){
     var a=$('vsEvtB1'), b=$('vsEvtB2'); if(!a) return;
@@ -23402,7 +23533,7 @@ window.renderRsvpTracker = function() {
     S.tests[e.type]=1; queueSave();
     var w=null; try{ w=window.open(url,'_blank','noopener'); }catch(x){} if(!w){ try{ location.href=url; }catch(x2){} }
   }
-  function sync(){ var id=sid(); if(loadedFor&&loadedFor!==id){ SKT={}; tplState='idle'; tplTry=0; resetC(); S=null; loadedFor=null; loadState='idle'; dirty=false; clearTimeout(saveTimer); cur=''; creating=false; sigLast=''; batch={inv:0,ty:0}; delArm=''; saveMsg=''; } }
+  function sync(){ var id=sid(); if(loadedFor&&loadedFor!==id){ PASS=null; TL={}; RM={}; tlErr={}; tlNext={}; SKT={}; tplState='idle'; tplTry=0; resetC(); S=null; loadedFor=null; loadState='idle'; dirty=false; clearTimeout(saveTimer); cur=''; creating=false; sigLast=''; batch={inv:0,ty:0}; delArm=''; saveMsg=''; } }
   function render(){
     var root=$('vsEvtApp'); if(!root) return; sync();
     if(tplState==='idle') loadTpl();
@@ -23437,10 +23568,15 @@ window.renderRsvpTracker = function() {
       +'<div class="ev-two"><div><div class="ev-lbl">Ready-made wording '+(edited?'(edited by you)':'')+'. You can change it; words in { } are filled in for each family.</div>'
       +'<textarea id="evTpl" data-keep="1" rows="11">'+esc(tx)+'</textarea>'
       +'<div class="ev-row"><button type="button" class="btn btn-ghost" data-ev="savetpl">Save wording</button><button type="button" class="btn btn-ghost" data-ev="resettpl">Back to ready-made</button></div></div>'
-      +'<div><div class="ev-lbl">Preview for '+esc(sample.n)+'</div><pre class="ev-prev">'+esc(fill(tx,e,{n:sample.n},tlang,kind))+'</pre>'
+      +'<div><div class="ev-lbl">Preview for '+esc(sample.n)+'</div><pre class="ev-prev">'+esc(fill(tx,e,e.g[0]?sample:{n:sample.n},tlang,kind))+'</pre>'
       +'<div class="ev-row"><button type="button" class="btn btn-ghost" data-ev="copy">Copy this message</button></div></div></div></div>';
     /* invitation card */
-    h+='<div class="ev-card"><div class="ev-h">📲 Ask guests to reply</div><div class="ev-hint">Adds a short line to the invitation: guests reply on WhatsApp with 1 (Yes), 2 (Maybe) or 3 (No), and how many will come. You then mark their answer against their name below.</div><label class="ev-ck"><input type="checkbox" data-ev="rrtog"'+(e.rr===0?'':' checked')+'> Add the reply line to the invitation</label></div>';
+    h+='<div class="ev-card"><div class="ev-h">📲 Ask guests to reply</div>'
+      +(tlOn(e)?'<div class="ev-hint">Each family gets its own reply link in the invitation. They tap it, choose Yes, Maybe or No, say how many will come and can add a short message. Answers appear against their names below by themselves (checked every 10 minutes while this page is open). Replies close the day after the event.</div>'
+              :'<div class="ev-hint">Adds a short line to the invitation: guests reply on WhatsApp with 1 (Yes), 2 (Maybe) or 3 (No), and how many will come. You then mark their answer against their name below.</div>')
+      +'<label class="ev-ck"><input type="checkbox" data-ev="rrtog"'+(e.rr===0?'':' checked')+'> Add the reply line to the invitation</label>'
+      +(e.rr===0?'':'<label class="ev-ck"><input type="checkbox" data-ev="tltog"'+(e.tl===0?'':' checked')+'> Use a tap-to-reply link (recommended). Untick to use the 1 / 2 / 3 reply line instead.</label>'+tlStatus(e))
+      +'</div>';
     h+='<div class="ev-card"><div class="ev-h">🖼️ Invitation card (optional)</div>'
       +'<div class="ev-hint">Add your own card (a picture or PDF). It is saved in your own Google Drive, and its link is added to the invitation message. To let your guests open it, the link is set so anyone who has the link can view it. Please do not upload anything private.</div>'
       +'<div class="ev-cardbox">'+(cardUrl(e)?'<span class="nm">'+esc((e.card&&e.card.n)||'Invitation card')+'</span><a class="btn btn-ghost" href="'+esc(cardUrl(e))+'" target="_blank" rel="noopener">Open</a><button type="button" class="btn btn-ghost" data-ev="cardpick">Replace card</button><button type="button" class="btn btn-ghost" data-ev="cardrm">Remove from message</button>':'<button type="button" class="btn btn-ghost" data-ev="cardpick">Choose card (picture or PDF)</button>')
@@ -23461,6 +23597,7 @@ window.renderRsvpTracker = function() {
         +'<div><b>Thank-yous:</b> '+ty+' of '+e.g.length+' sent'+(batch.ty?' · this batch '+batch.ty+'/50':'')+'</div><button type="button" class="btn btn-gold" data-ev="nextty">'+lockT+'Send next thank-you</button>'
         +'<button type="button" class="btn btn-ghost" data-ev="newbatch">Start next 50</button></div>'
         +'<div class="ev-hint">WhatsApp opens with the message ready; tap Send there. Send about 50 at a time, then wait a few minutes before the next 50.</div>';
+      var gmsg=(e.k&&tlOn(e))?tlMsgs(e):{};
       h+='<div class="ev-list">'+e.g.map(function(g){
         return '<div class="ev-g"><div class="ev-gn"><input data-evg="n" data-g="'+esc(g.i)+'" value="'+esc(g.n)+'" maxlength="60"><input data-evg="p" data-g="'+esc(g.i)+'" value="'+esc(g.p)+'" placeholder="number" inputmode="tel" maxlength="16"></div>'
           +'<div class="ev-gc"><select data-evg="l" data-g="'+esc(g.i)+'">'+LANGS.map(function(l){ return '<option value="'+l[0]+'"'+(langOk(g.l)===l[0]?' selected':'')+'>'+l[1]+'</option>'; }).join('')+'</select>'
@@ -23469,12 +23606,14 @@ window.renderRsvpTracker = function() {
           +'<label class="ev-ck"><input type="checkbox" data-evg="c" data-g="'+esc(g.i)+'"'+(notCame(g)?'':' checked')+'> came</label>'
           +'<button type="button" class="btn btn-ghost ev-sbtn'+(g.s?' done':'')+'" data-ev="sendinv" data-g="'+esc(g.i)+'">'+(g.s?'✓ ':lockT)+'Invite</button>'
           +'<button type="button" class="btn btn-ghost ev-sbtn'+(g.t?' done':'')+'" data-ev="sendty" data-g="'+esc(g.i)+'">'+(g.t?'✓ ':lockT)+'Thank-you</button>'
-          +'<button type="button" class="btn btn-ghost ev-x" data-ev="delg" data-g="'+esc(g.i)+'" aria-label="Remove">✕</button></div></div>';
+          +'<button type="button" class="btn btn-ghost ev-x" data-ev="delg" data-g="'+esc(g.i)+'" aria-label="Remove">✕</button></div>'
+          +(gmsg[g.i]?'<div class="ev-gm">💬 '+esc(gmsg[g.i])+'</div>':'')+'</div>';
       }).join('')+'</div>';
     } else h+='<div class="ev-hint">Add families one by one, paste a list, or import from your guest list.</div>';
     h+='</div>';
     h+='<div class="ev-del"><button type="button" class="btn btn-ghost" data-ev="delevent">'+(delArm===e.id?'Tap again to delete this event':'Delete this event')+'</button></div></div>';
     root.innerHTML=h;
+    tlAfterRender(e);
   }
   function fld(label,f,v,type,ph){ return '<label class="ev-f"><span>'+esc(label)+'</span><input type="'+type+'" data-evf="'+f+'" value="'+esc(v||'')+'" placeholder="'+esc(ph||'')+'"></label>'; }
   /* ---------- events (one delegated set) ---------- */
@@ -23504,6 +23643,9 @@ window.renderRsvpTracker = function() {
     else if(a==='nextinv') sendNext('inv'); else if(a==='nextty') sendNext('ty');
     else if(a==='newbatch'){ batch={inv:0,ty:0}; render(); toast('Ready for the next 50.'); }
     else if(a==='delg') delGuest(gid); else if(a==='delevent') delEvent();
+    else if(a==='tltog'){ if(!can()) return; var et=curEv(); if(et){ if(t.checked) delete et.tl; else et.tl=0; queueSave(); render(); } }
+    else if(a==='tlcheck'){ var ep=curEv(); if(ep) tlPull(ep,true); }
+    else if(a==='tlretry'){ var eq=curEv(); if(eq){ tlErr[eq.k||'']=''; tlNext[eq.k||'']=0; tlSync(eq); render(); } }
     else if(a==='rrtog'){ if(!can()) return; var er=curEv(); if(er){ if(t.checked) delete er.rr; else er.rr=0; queueSave(); render(); } }
     else if(a==='cardpick'){ if(!can()) return; var fi=$('evCardIn'); if(fi){ fi.value=''; fi.click(); } }
     else if(a==='cardrm'){ if(!can()) return; var ec=curEv(); if(ec){ ec.card=null; queueSave(); render(); toast('Card link removed from the message. The file stays in your Drive.'); } }
