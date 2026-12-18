@@ -23167,13 +23167,18 @@ window.renderRsvpTracker = function() {
       out.push(r);
     });
     var res=out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+    if(k==='inv'&&e&&e.rr!==0&&e.g&&e.g.length) res+='\n\n'+({
+      hi:'कृपया उत्तर दें:\n1 - हाँ, हम आएँगे\n2 - शायद\n3 - क्षमा करें, नहीं आ पाएँगे\nसाथ में कितने लोग आएँगे, यह भी बताइए।',
+      gu:'કૃપા કરીને જવાબ આપો:\n1 - હા, અમે આવીશું\n2 - કદાચ\n3 - માફ કરશો, નહીં આવી શકીએ\nસાથે કેટલા લોકો આવશે તે પણ જણાવશો.'
+    }[l]||'Please reply:\n1 - Yes, we will come\n2 - Maybe\n3 - Sorry, we cannot make it\nAnd do tell us how many people will come.');
     if(k==='inv'&&cu&&!/\{card\}/.test(String(text))) res+='\n\n'+({hi:'निमंत्रण कार्ड',gu:'આમંત્રણ કાર્ડ'}[l]||'Invitation card')+': '+cu;
     return res;
   }
   function cardUrl(e){ var u=e&&e.card&&e.card.u; return (typeof u==='string'&&/^https:\/\/(drive|docs)\.google\.com\//.test(u))?u:''; }
+  function notCame(g){ return g.c===0; }
   function msgFor(e,g,k){
     var l=langOk(g.l||e.lang), key=k;
-    if(k==='ty'&&g.c===0) key='miss';
+    if(k==='ty'&&notCame(g)) key='miss';
     var text=(key==='miss')?((e.tpl&&e.tpl.miss&&e.tpl.miss[l])||SK.miss[l]):tplText(e,key,l);
     return fill(text,e,g,l,key);
   }
@@ -23275,7 +23280,7 @@ window.renderRsvpTracker = function() {
     if(!can()) return; var g=guestOf(gid); if(!g) return;
     if(f==='l') g.l=langOk(v); else if(f==='c') g.c=v?1:0; else if(f==='n') g.n=String(v).trim().slice(0,60)||g.n; else if(f==='p') g.p=String(v).replace(/[^\d+]/g,'').slice(0,16);
     else if(f==='s'||f==='t') g[f]=v?1:0;
-    else if(f==='r'){ if(v==='y'||v==='n'||v==='m') g.r=v; else delete g.r; if(v!=='y') delete g.a; }
+    else if(f==='r'){ var was=g.r; if(v==='y'||v==='n'||v==='m') g.r=v; else delete g.r; if(v!=='y') delete g.a; if(g.r==='n') g.c=0; else if(was==='n') g.c=1; }
     else if(f==='a'){ var an=parseInt(v,10); if(an>0) g.a=Math.min(an,50); else delete g.a; }
     queueSave(); render();
   }
@@ -23435,6 +23440,7 @@ window.renderRsvpTracker = function() {
       +'<div><div class="ev-lbl">Preview for '+esc(sample.n)+'</div><pre class="ev-prev">'+esc(fill(tx,e,{n:sample.n},tlang,kind))+'</pre>'
       +'<div class="ev-row"><button type="button" class="btn btn-ghost" data-ev="copy">Copy this message</button></div></div></div></div>';
     /* invitation card */
+    h+='<div class="ev-card"><div class="ev-h">📲 Ask guests to reply</div><div class="ev-hint">Adds a short line to the invitation: guests reply on WhatsApp with 1 (Yes), 2 (Maybe) or 3 (No), and how many will come. You then mark their answer against their name below.</div><label class="ev-ck"><input type="checkbox" data-ev="rrtog"'+(e.rr===0?'':' checked')+'> Add the reply line to the invitation</label></div>';
     h+='<div class="ev-card"><div class="ev-h">🖼️ Invitation card (optional)</div>'
       +'<div class="ev-hint">Add your own card (a picture or PDF). It is saved in your own Google Drive, and its link is added to the invitation message. To let your guests open it, the link is set so anyone who has the link can view it. Please do not upload anything private.</div>'
       +'<div class="ev-cardbox">'+(cardUrl(e)?'<span class="nm">'+esc((e.card&&e.card.n)||'Invitation card')+'</span><a class="btn btn-ghost" href="'+esc(cardUrl(e))+'" target="_blank" rel="noopener">Open</a><button type="button" class="btn btn-ghost" data-ev="cardpick">Replace card</button><button type="button" class="btn btn-ghost" data-ev="cardrm">Remove from message</button>':'<button type="button" class="btn btn-ghost" data-ev="cardpick">Choose card (picture or PDF)</button>')
@@ -23460,7 +23466,7 @@ window.renderRsvpTracker = function() {
           +'<div class="ev-gc"><select data-evg="l" data-g="'+esc(g.i)+'">'+LANGS.map(function(l){ return '<option value="'+l[0]+'"'+(langOk(g.l)===l[0]?' selected':'')+'>'+l[1]+'</option>'; }).join('')+'</select>'
           +'<select class="ev-rs '+esc(g.r||'')+'" data-evg="r" data-g="'+esc(g.i)+'" aria-label="RSVP"><option value="">RSVP: waiting</option><option value="y"'+(g.r==='y'?' selected':'')+'>Yes</option><option value="m"'+(g.r==='m'?' selected':'')+'>Maybe</option><option value="n"'+(g.r==='n'?' selected':'')+'>No</option></select>'
           +(g.r==='y'?'<input class="ev-pn" type="number" min="1" max="50" inputmode="numeric" data-evg="a" data-g="'+esc(g.i)+'" value="'+(g.a?esc(String(g.a)):'')+'" placeholder="people" aria-label="People coming">':'')
-          +'<label class="ev-ck"><input type="checkbox" data-evg="c" data-g="'+esc(g.i)+'"'+(g.c===0?'':' checked')+'> came</label>'
+          +'<label class="ev-ck"><input type="checkbox" data-evg="c" data-g="'+esc(g.i)+'"'+(notCame(g)?'':' checked')+'> came</label>'
           +'<button type="button" class="btn btn-ghost ev-sbtn'+(g.s?' done':'')+'" data-ev="sendinv" data-g="'+esc(g.i)+'">'+(g.s?'✓ ':lockT)+'Invite</button>'
           +'<button type="button" class="btn btn-ghost ev-sbtn'+(g.t?' done':'')+'" data-ev="sendty" data-g="'+esc(g.i)+'">'+(g.t?'✓ ':lockT)+'Thank-you</button>'
           +'<button type="button" class="btn btn-ghost ev-x" data-ev="delg" data-g="'+esc(g.i)+'" aria-label="Remove">✕</button></div></div>';
@@ -23498,6 +23504,7 @@ window.renderRsvpTracker = function() {
     else if(a==='nextinv') sendNext('inv'); else if(a==='nextty') sendNext('ty');
     else if(a==='newbatch'){ batch={inv:0,ty:0}; render(); toast('Ready for the next 50.'); }
     else if(a==='delg') delGuest(gid); else if(a==='delevent') delEvent();
+    else if(a==='rrtog'){ if(!can()) return; var er=curEv(); if(er){ if(t.checked) delete er.rr; else er.rr=0; queueSave(); render(); } }
     else if(a==='cardpick'){ if(!can()) return; var fi=$('evCardIn'); if(fi){ fi.value=''; fi.click(); } }
     else if(a==='cardrm'){ if(!can()) return; var ec=curEv(); if(ec){ ec.card=null; queueSave(); render(); toast('Card link removed from the message. The file stays in your Drive.'); } }
     else if(a==='retry'){ loadState='idle'; ensureLoaded().then(render); }
