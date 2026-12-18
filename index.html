@@ -1842,6 +1842,12 @@ body.role-eventmanager #mobNavPrint,body.role-eventmanager #mobTabSeat,body.role
 .ev-gn{display:flex;gap:6px;flex:1 1 220px;min-width:0}
 .ev-gn input{flex:1;min-width:0;width:100%;box-sizing:border-box}
 .ev-gc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ev-rs{padding:6px 8px;border:1px solid var(--ev-line);border-radius:9px;font-size:13px;background:#fff}
+.ev-rs.y{border-color:#2e7d32;color:#2e7d32}.ev-rs.n{border-color:#a32d2d;color:#a32d2d}.ev-rs.m{border-color:#b8860b;color:#8a6508}
+.ev-pn{width:74px;padding:6px 8px;border:1px solid var(--ev-line);border-radius:9px;font-size:13px;background:#fff}
+.ev-rsv{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 2px;padding:10px 12px;background:#fff8e6;border:1px solid var(--ev-line);border-radius:10px;font-size:13px}
+.ev-cardbox{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:8px}
+.ev-cardbox .nm{font-size:13px;word-break:break-all}
 .ev-ck{font-size:12px;display:flex;gap:4px;align-items:center;color:#5A4A50}
 .ev-sbtn{padding:7px 12px;font-size:12.5px;min-height:38px}
 .ev-sbtn.done{background:var(--ev-grey);color:#3E0F1C;border-color:var(--ev-grey)}
@@ -23151,7 +23157,8 @@ window.renderRsvpTracker = function() {
   function fill(text,e,g,l,k){
     var T=TYPES[e.type]||TYPES.custom;
     var ev=(e.title&&e.title.trim())||T.name[l]||T.name.en;
-    var map={guest:(g&&g.n)||'',host:e.host||'',intro:T.intro[l]||T.intro.en,event:ev,names:e.names||'',date:fmtDate(e.date,l),time:fmtTime(e.time,l),venue:e.venue||'',note:e.note||'',tyline:T.ty[l]||T.ty.en};
+    var cu=cardUrl(e);
+    var map={card:cu,guest:(g&&g.n)||'',host:e.host||'',intro:T.intro[l]||T.intro.en,event:ev,names:e.names||'',date:fmtDate(e.date,l),time:fmtTime(e.time,l),venue:e.venue||'',note:e.note||'',tyline:T.ty[l]||T.ty.en};
     var out=[];
     String(text).split('\n').forEach(function(line){
       var empty=false;
@@ -23159,8 +23166,11 @@ window.renderRsvpTracker = function() {
       if(empty&&r.replace(/[\s\u{1F300}-\u{1FAFF}☀-➿—-]/gu,'')==='') return;
       out.push(r);
     });
-    return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+    var res=out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+    if(k==='inv'&&cu&&!/\{card\}/.test(String(text))) res+='\n\n'+({hi:'निमंत्रण कार्ड',gu:'આમંત્રણ કાર્ડ'}[l]||'Invitation card')+': '+cu;
+    return res;
   }
+  function cardUrl(e){ var u=e&&e.card&&e.card.u; return (typeof u==='string'&&/^https:\/\/(drive|docs)\.google\.com\//.test(u))?u:''; }
   function msgFor(e,g,k){
     var l=langOk(g.l||e.lang), key=k;
     if(k==='ty'&&g.c===0) key='miss';
@@ -23233,10 +23243,40 @@ window.renderRsvpTracker = function() {
     if(!g){ toast('Everyone is done.'); return; }
     batch[k]++; send(g.i,k);
   }
+  var cardBusy=false;
+  async function driveFetch(url,opt,_r){
+    opt=opt||{}; var hd=Object.assign({},opt.headers||{},{'Authorization':'Bearer '+googleAccessToken});
+    var r=await fetch(url,{method:opt.method,headers:hd,body:opt.body});
+    if(r.status===401&&!_r){ var ok=false; try{ ok=await vlSess.refresh(false); }catch(x){} if(ok) return driveFetch(url,opt,true); }
+    return r;
+  }
+  async function uploadCard(file){
+    if(!can()) return; var e=curEv(); if(!e||cardBusy) return;
+    var okT=['image/png','image/jpeg','image/webp','application/pdf'];
+    if(okT.indexOf(file.type)<0){ toast('Please choose a picture (PNG, JPG, WEBP) or a PDF.'); return; }
+    if(file.size>5*1024*1024){ toast('That file is over 5 MB. Please choose a smaller one.'); return; }
+    var id=sid(), eid=e.id; cardBusy=true; render();
+    try{
+      var nm=('Invitation card - '+((e.title&&e.title.trim())||'event')).slice(0,80), b='vlb'+Date.now().toString(36);
+      var body=new Blob(['--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:nm,mimeType:file.type})+'\r\n--'+b+'\r\nContent-Type: '+file.type+'\r\n\r\n',file,'\r\n--'+b+'--']);
+      var r=await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:body});
+      if(!r.ok) throw new Error('upload');
+      var f=await r.json();
+      if(sid()!==id){ cardBusy=false; return; }
+      var shared=true;
+      try{ var pr=await driveFetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(f.id)+'/permissions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:'reader',type:'anyone'})}); shared=pr.ok; }catch(x){ shared=false; }
+      var ev2=null; if(S&&S.events) S.events.forEach(function(x){ if(x.id===eid) ev2=x; });
+      if(ev2){ ev2.card={id:String(f.id).slice(0,80),n:String(f.name||nm).slice(0,80),u:f.webViewLink||('https://drive.google.com/file/d/'+f.id+'/view')}; queueSave(); }
+      toast(shared?'Card saved to your Drive and added to the invitation.':'Card saved, but the link could not be made public. Open it in Drive and set "Anyone with the link can view".');
+    }catch(x){ toast('Could not upload the card. Check your connection and try again.'); }
+    cardBusy=false; render();
+  }
   function setGuest(gid,f,v){
     if(!can()) return; var g=guestOf(gid); if(!g) return;
     if(f==='l') g.l=langOk(v); else if(f==='c') g.c=v?1:0; else if(f==='n') g.n=String(v).trim().slice(0,60)||g.n; else if(f==='p') g.p=String(v).replace(/[^\d+]/g,'').slice(0,16);
     else if(f==='s'||f==='t') g[f]=v?1:0;
+    else if(f==='r'){ if(v==='y'||v==='n'||v==='m') g.r=v; else delete g.r; if(v!=='y') delete g.a; }
+    else if(f==='a'){ var an=parseInt(v,10); if(an>0) g.a=Math.min(an,50); else delete g.a; }
     queueSave(); render();
   }
   function delGuest(gid){ if(!can()) return; var e=curEv(); e.g=e.g.filter(function(g){ return g.i!==gid; }); queueSave(); render(); badges(); }
@@ -23394,6 +23434,12 @@ window.renderRsvpTracker = function() {
       +'<div class="ev-row"><button type="button" class="btn btn-ghost" data-ev="savetpl">Save wording</button><button type="button" class="btn btn-ghost" data-ev="resettpl">Back to ready-made</button></div></div>'
       +'<div><div class="ev-lbl">Preview for '+esc(sample.n)+'</div><pre class="ev-prev">'+esc(fill(tx,e,{n:sample.n},tlang,kind))+'</pre>'
       +'<div class="ev-row"><button type="button" class="btn btn-ghost" data-ev="copy">Copy this message</button></div></div></div></div>';
+    /* invitation card */
+    h+='<div class="ev-card"><div class="ev-h">🖼️ Invitation card (optional)</div>'
+      +'<div class="ev-hint">Add your own card (a picture or PDF). It is saved in your own Google Drive, and its link is added to the invitation message. To let your guests open it, the link is set so anyone who has the link can view it. Please do not upload anything private.</div>'
+      +'<div class="ev-cardbox">'+(cardUrl(e)?'<span class="nm">'+esc((e.card&&e.card.n)||'Invitation card')+'</span><a class="btn btn-ghost" href="'+esc(cardUrl(e))+'" target="_blank" rel="noopener">Open</a><button type="button" class="btn btn-ghost" data-ev="cardpick">Replace card</button><button type="button" class="btn btn-ghost" data-ev="cardrm">Remove from message</button>':'<button type="button" class="btn btn-ghost" data-ev="cardpick">Choose card (picture or PDF)</button>')
+      +'<input type="file" id="evCardIn" accept="image/png,image/jpeg,image/webp,application/pdf" style="display:none"></div>'
+      +(cardBusy?'<div class="ev-hint">Uploading…</div>':'')+'</div>';
     /* guests */
     var VPr=window.vlProd, trialNow=!!(VPr&&VPr.isTrial(e.type)), lockT=trialNow?'🔒 ':'';
     if(trialNow){ h+='<div class="ev-trial"><b>Free trial: '+esc(VPr.nameOf(e.type))+'.</b> Set everything up, see the finished messages and add up to 5 guests. Sending to your guests unlocks when you buy this event.<div class="ev-row"><button type="button" class="btn btn-gold" data-ev="unlockbtn">Unlock sending</button><input id="evTestNo" data-keep="1" placeholder="Your own WhatsApp number" inputmode="tel" maxlength="16"><button type="button" class="btn btn-ghost" data-ev="testsend">Send one test to my number</button></div></div>'; }
@@ -23403,6 +23449,8 @@ window.renderRsvpTracker = function() {
       +'<div class="ev-row"><button type="button" class="btn btn-ghost" data-ev="import">Import from my guest list</button><button type="button" class="btn btn-ghost" data-ev="paste">Paste many…</button>'+pickBtn()+'</div>'+pickPanel(e)
       +'<div id="evPasteBox" style="display:none"><textarea id="evPaste" data-keep="1" rows="5" placeholder="One family per line:\nMehta Family, 98XXXXXXXX\nPatel Family, 97XXXXXXXX"></textarea><button type="button" class="btn btn-primary" data-ev="pastego">Add all</button></div>';
     if(e.g.length){
+      var ry=0,rp=0,rn=0,rm=0,rw=0; e.g.forEach(function(g){ if(g.r==='y'){ ry++; rp+=(g.a||1); } else if(g.r==='n') rn++; else if(g.r==='m') rm++; else rw++; });
+      h+='<div class="ev-rsv"><b>RSVP:</b><span>Yes '+ry+' '+(ry===1?'family':'families')+' ('+rp+' '+(rp===1?'person':'people')+')</span><span>Maybe '+rm+'</span><span>No '+rn+'</span><span>Waiting '+rw+'</span></div>';
       h+='<div class="ev-bar"><div><b>Invitations:</b> '+inv+' of '+e.g.length+' sent'+(batch.inv?' · this batch '+batch.inv+'/50':'')+'</div><button type="button" class="btn btn-gold" data-ev="nextinv">'+lockT+'Send next invitation</button>'
         +'<div><b>Thank-yous:</b> '+ty+' of '+e.g.length+' sent'+(batch.ty?' · this batch '+batch.ty+'/50':'')+'</div><button type="button" class="btn btn-gold" data-ev="nextty">'+lockT+'Send next thank-you</button>'
         +'<button type="button" class="btn btn-ghost" data-ev="newbatch">Start next 50</button></div>'
@@ -23410,6 +23458,8 @@ window.renderRsvpTracker = function() {
       h+='<div class="ev-list">'+e.g.map(function(g){
         return '<div class="ev-g"><div class="ev-gn"><input data-evg="n" data-g="'+esc(g.i)+'" value="'+esc(g.n)+'" maxlength="60"><input data-evg="p" data-g="'+esc(g.i)+'" value="'+esc(g.p)+'" placeholder="number" inputmode="tel" maxlength="16"></div>'
           +'<div class="ev-gc"><select data-evg="l" data-g="'+esc(g.i)+'">'+LANGS.map(function(l){ return '<option value="'+l[0]+'"'+(langOk(g.l)===l[0]?' selected':'')+'>'+l[1]+'</option>'; }).join('')+'</select>'
+          +'<select class="ev-rs '+esc(g.r||'')+'" data-evg="r" data-g="'+esc(g.i)+'" aria-label="RSVP"><option value="">RSVP: waiting</option><option value="y"'+(g.r==='y'?' selected':'')+'>Yes</option><option value="m"'+(g.r==='m'?' selected':'')+'>Maybe</option><option value="n"'+(g.r==='n'?' selected':'')+'>No</option></select>'
+          +(g.r==='y'?'<input class="ev-pn" type="number" min="1" max="50" inputmode="numeric" data-evg="a" data-g="'+esc(g.i)+'" value="'+(g.a?esc(String(g.a)):'')+'" placeholder="people" aria-label="People coming">':'')
           +'<label class="ev-ck"><input type="checkbox" data-evg="c" data-g="'+esc(g.i)+'"'+(g.c===0?'':' checked')+'> came</label>'
           +'<button type="button" class="btn btn-ghost ev-sbtn'+(g.s?' done':'')+'" data-ev="sendinv" data-g="'+esc(g.i)+'">'+(g.s?'✓ ':lockT)+'Invite</button>'
           +'<button type="button" class="btn btn-ghost ev-sbtn'+(g.t?' done':'')+'" data-ev="sendty" data-g="'+esc(g.i)+'">'+(g.t?'✓ ':lockT)+'Thank-you</button>'
@@ -23448,11 +23498,14 @@ window.renderRsvpTracker = function() {
     else if(a==='nextinv') sendNext('inv'); else if(a==='nextty') sendNext('ty');
     else if(a==='newbatch'){ batch={inv:0,ty:0}; render(); toast('Ready for the next 50.'); }
     else if(a==='delg') delGuest(gid); else if(a==='delevent') delEvent();
+    else if(a==='cardpick'){ if(!can()) return; var fi=$('evCardIn'); if(fi){ fi.value=''; fi.click(); } }
+    else if(a==='cardrm'){ if(!can()) return; var ec=curEv(); if(ec){ ec.card=null; queueSave(); render(); toast('Card link removed from the message. The file stays in your Drive.'); } }
     else if(a==='retry'){ loadState='idle'; ensureLoaded().then(render); }
   });
   document.addEventListener('change',function(ev){
     var t=ev.target; if(!t||!t.closest||!t.closest('#vsEvtApp')) return;
     if(t.id==='evSel'){ cur=t.value; delArm=''; render(); return; }
+    if(t.id==='evCardIn'){ if(t.files&&t.files[0]) uploadCard(t.files[0]); return; }
     var f=t.getAttribute('data-evf'); if(f){ setField(f,t.value); return; }
     if(t.getAttribute('data-evc')){ var cid=t.getAttribute('data-c'); if(t.checked) pickSel[cid]=1; else delete pickSel[cid]; return; }
     var g=t.getAttribute('data-evg'); if(g){ setGuest(t.getAttribute('data-g'),g,t.type==='checkbox'?t.checked:t.value); }
