@@ -1077,6 +1077,31 @@
   .lock-remember{font-size:12px;color:var(--ink-soft);margin-bottom:10px;}
   .lock-remember input{accent-color:var(--maroon);cursor:pointer;}
   .lock-error{font-size:12.5px;font-weight:600;color:var(--rust);min-height:18px;}
+  /* PIN screen fits short windows (laptops, browser with a bookmarks bar): shrink spacing, logo and keys by height,
+     and let it scroll rather than cut off the top if a window is shorter still */
+  .lock-overlay { overflow-y:auto; align-items:flex-start; }
+  .lock-overlay .lock-box { margin:auto; }
+  @media (max-height: 780px) {
+    .lock-box { padding:20px 26px 16px !important; }
+    .lock-logo { margin-bottom:6px !important; }
+    .lock-logo img { width:130px !important; margin-bottom:2px !important; }
+    .lock-sub { margin-bottom:12px !important; }
+    .lock-role-tabs { margin-bottom:14px !important; }
+    .lock-pin-dots { margin-bottom:14px !important; }
+    .lock-keypad { gap:8px !important; margin-bottom:10px !important; }
+    .lock-keypad .key-btn { padding:10px 0 !important; }
+  }
+  @media (max-height: 640px) {
+    .lock-overlay { padding:10px !important; }
+    .lock-box { padding:14px 22px 10px !important; }
+    .lock-logo img { width:92px !important; }
+    .lock-sub { margin-bottom:8px !important; }
+    .lock-role-tabs { margin-bottom:10px !important; }
+    .lock-tab { padding:6px 4px !important; }
+    .lock-pin-dots { margin-bottom:10px !important; }
+    .lock-keypad { gap:6px !important; margin-bottom:8px !important; }
+    .lock-keypad .key-btn { padding:7px 0 !important; font-size:18px !important; }
+  }
 
   /* --- Event timeline --- */
   .event-timeline-card{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--card-shadow);padding:22px 24px;margin-bottom:30px;}
@@ -4381,6 +4406,17 @@ Object.defineProperty(window, 'currentUserEmail', {
   configurable: true
 });
 let platformVendors = [...PLATFORM_VENDORS]; // runtime-editable copy
+// Paid vendors are managed in the admin console and served by the vivaah-saas worker; the built-in list is used only until that answers.
+(async function vlLoadPlatformVendors(){
+  try{
+    const r = await fetch('https://vivaah-saas.rms-d21.workers.dev/platform-vendors');
+    const d = await r.json();
+    if (d && Array.isArray(d.vendors)) {
+      platformVendors = d.vendors.filter(function(v){ return v && v.name && (!v.logo || /^(data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+|https:\/\/[^\s"'<>]+)$/.test(v.logo)); });
+      if (typeof renderTicker === 'function') { try{ renderTicker(); }catch(e){} }
+    }
+  }catch(e){}
+})();
 let editingPvId = null;
 let pendingPvLogo = undefined;
 var eventTimeline = {}; // {[eventName]: {date, startTime, venue, brideDressCode, groomDressCode, cateringVendorId, menuData, menuFileName, menuFileType, _open}}
