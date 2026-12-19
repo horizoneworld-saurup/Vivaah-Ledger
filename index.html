@@ -4606,13 +4606,15 @@ function setRole(role){
     var el=document.getElementById(id); if(el) el.style.display=isEM?'none':'';
   });
   // Owner Panel only for master owner emails
-  var isMasterOwner = isOwner && (
-    googleUserEmail === 'horizoneworld@gmail.com' ||
-    googleUserEmail === 'rmsfincoresolutions@gmail.com' ||
-    googleUserEmail === 'saurabh@horizoneworld.com'
-  );
-  document.querySelectorAll('.owner-only').forEach(el=>el.style.display = isMasterOwner ? '' : 'none');
+  vlShowOwnerButtons();
   applyRoleRestrictions();
+}
+// The Owner Panel button shows for the Owner role on a platform-owner account. Runs again when Google sign-in
+// finishes, because the owner often unlocks with the PIN before Google has connected.
+function vlShowOwnerButtons(){
+  var _em = ''; try{ _em = vlIsOwnerEmail(googleUserEmail) ? googleUserEmail : vlOwner(); }catch(e){}
+  var isMasterOwner = currentRole === 'owner' && vlIsOwnerEmail(_em);
+  document.querySelectorAll('.owner-only').forEach(el=>el.style.display = isMasterOwner ? '' : 'none');
 }
 
 function applyRoleRestrictions(){
@@ -11149,6 +11151,7 @@ async function findOrCreateSheet(){
 }
 
 async function onSignedIn(){
+  try{ vlShowOwnerButtons(); }catch(e){}
   // Check setup for new couples and load branding
   setTimeout(function() {
     if (googleUserEmail) {
