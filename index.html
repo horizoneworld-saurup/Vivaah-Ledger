@@ -872,6 +872,26 @@
     padding:3px 10px; font-size:11px; color:#856404; font-weight:600;
     cursor:pointer; margin-left:6px; vertical-align:middle;
   }
+  .as-tabs{ display:flex; gap:6px; margin:0 0 14px; border-bottom:1px solid var(--line); padding-bottom:10px; }
+  .as-tab{ padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:#fff; font-size:12.5px; font-weight:600; color:var(--ink-soft); cursor:pointer; }
+  .as-tab.active{ background:var(--maroon); color:#fff; border-color:var(--maroon); }
+  .fam-top{ display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center; font-size:12.5px; color:var(--ink-soft); margin-bottom:12px; }
+  .fam-count{ background:#EEF4FF; color:#1E4FA3; padding:4px 10px; border-radius:8px; font-weight:600; white-space:nowrap; }
+  .fam-count.full{ background:#FDECEA; color:#B3261E; }
+  .fam-form{ background:var(--ivory-deep); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:14px; }
+  .fam-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; }
+  .fam-grid input,.fam-grid select{ padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-size:13px; background:#fff; min-width:0; }
+  .fam-act{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:11.5px; color:var(--ink-soft); }
+  .fam-err{ color:var(--rust); font-size:12.5px; margin-top:6px; min-height:16px; }
+  .fam-full{ background:#FDECEA; color:#B3261E; border-radius:10px; padding:10px 12px; font-size:12.5px; margin-bottom:14px; }
+  .fam-empty{ text-align:center; padding:16px; color:var(--ink-soft); font-size:13px; }
+  .fam-row{ display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,.9fr) minmax(0,1fr); gap:6px 10px; align-items:center; padding:10px 0; border-top:1px solid var(--line); font-size:13px; }
+  .fam-who b{ display:block; color:var(--ink); } .fam-who small,.fam-status small{ display:block; color:var(--ink-soft); font-size:11.5px; word-break:break-all; }
+  .fam-st{ font-weight:600; font-size:12.5px; } .fam-st.ok{ color:#2E7D32; } .fam-st.inv{ color:#B26A00; } .fam-st.wait{ color:var(--ink-soft); }
+  .fam-btns{ grid-column:1 / -1; display:flex; gap:6px; flex-wrap:wrap; }
+  .fam-btns select,.fam-btns button{ padding:5px 9px; border:1px solid var(--line); border-radius:7px; background:#fff; font-size:12px; cursor:pointer; color:var(--ink); }
+  .fam-btns .danger{ color:var(--rust); border-color:#F0C6BC; }
+  .fam-banner{ position:fixed; left:50%; transform:translateX(-50%); bottom:10px; z-index:900; background:#1E4FA3; color:#fff; font-size:12px; padding:6px 14px; border-radius:20px; box-shadow:0 4px 14px rgba(0,0,0,.2); max-width:92vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
   .vlr{ margin:0 0 14px; padding:12px 14px; background:linear-gradient(135deg,#FFF8E1,#FFFDF5); border:1px solid #F0D98C; border-radius:12px; }
   .vlr-head{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:10px; font-weight:700; color:var(--maroon-dark); font-size:14px; }
   .vlr-head small{ font-weight:400; color:var(--ink-soft); font-size:11.5px; }
@@ -1960,6 +1980,11 @@ body.vp-nowed #mobTopTabs .mob-top-tab:not(#mobTabEvt),body.vp-nowed #mobApp .mo
         </div>
         <button onclick="saasDoLogin()" id="saasLoginBtn" style="width:100%;padding:13px;border-radius:10px;border:none;background:linear-gradient(135deg,#D9B25C,#C9A84C);color:#3E0F1C;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:0.03em;">Sign In →</button>
         <div id="saasLoginErr" style="color:#ff7070;font-size:13px;margin-top:12px;text-align:center;min-height:18px;"></div>
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.12);text-align:center;">
+          <button type="button" id="vlFamJoinBtn" onclick="vlFamJoin()" style="width:100%;padding:11px;border-radius:10px;border:1px solid rgba(212,162,76,0.5);background:transparent;color:#E9C97A;font-size:14px;font-weight:600;cursor:pointer;">👪 Invited by family? Sign in with Google</button>
+          <div id="vlFamJoinMsg" style="color:#ffb3b3;font-size:12.5px;margin-top:8px;min-height:16px;"></div>
+          <div id="vlFamChoose" style="display:none;margin-top:6px;"></div>
+        </div>
       </div>
 
       <!-- Signup form -->
@@ -2728,6 +2753,7 @@ function saasEnterApp() {
 }
 
 function saasDoLogout() {
+  try { sessionStorage.removeItem('vl-relative'); } catch(e) {}
   sessionStorage.removeItem(SAAS_TOKEN_KEY);
   try { localStorage.removeItem('vl-tpl-v1'); } catch(e) {}
   sessionStorage.removeItem(SAAS_EMAIL_KEY);
@@ -2756,6 +2782,7 @@ async function saasInit() {
       try { vlPlansExpired(data.subscription); } catch(e) {}
     }
     // If !data.ok token is invalid — keep auth screen visible
+    if (!data.ok) { try { if (sessionStorage.getItem('vl-relative')) { sessionStorage.clear(); var _m = document.getElementById('vlFamJoinMsg'); if (_m) _m.textContent = 'Your access has ended: the family removed you, or changed your role. If they invited you again, sign in once more.'; } } catch(e) {} }
   } catch(e) {
     // Network error — let them in with cached token (offline grace)
     saasEnterApp();
@@ -2874,13 +2901,19 @@ saasInit();
 
 <!-- ========== ADMIN SETTINGS MODAL ========== -->
 <div class="modal-overlay" id="adminSettingsOverlay">
-  <div class="modal" style="max-width:380px;">
-    <h3>Admin settings — Change PINs</h3>
+  <div class="modal" id="adminSettingsModal" style="max-width:380px;">
+    <h3>Admin settings</h3>
+    <div class="as-tabs" id="asTabs">
+      <button type="button" class="as-tab active" data-as-tab="pins">🔒 PINs</button>
+      <button type="button" class="as-tab" data-as-tab="family">👪 Family &amp; helpers</button>
+    </div>
+    <div id="asPaneFamily" style="display:none;"></div>
+    <div id="asPanePins">
     <p style="font-size:12.5px; color:var(--ink-soft); margin:0 0 8px;">Leave blank to keep the current PIN. PINs are now <strong>per user</strong> — each person sets their own.</p>
     <div style="background:#E8F5E9;border-radius:8px;padding:8px 12px;font-size:12px;color:#2E7D32;margin-bottom:14px;" id="pinChangeUserInfo">
       Setting PIN for: <strong id="pinChangeEmail">your account</strong>
     </div>
-    <div class="field">
+    <div class="field" id="fldOwnerPin">
       <label>🔑 Owner PIN (4 digits)</label>
       <input type="password" id="newOwnerPin" maxlength="4" placeholder="••••" inputmode="numeric">
     </div>
@@ -2906,6 +2939,7 @@ saasInit();
     <div class="modal-actions">
       <button class="btn btn-ghost" id="adminSettingsCancelBtn">Cancel</button>
       <button class="btn btn-primary" id="adminSettingsSaveBtn">Save PINs</button>
+    </div>
     </div>
   </div>
 </div>
@@ -7974,6 +8008,205 @@ async function submitCommunityReview() {
   }
 }
 
+
+/* ══ FAMILY & HELPERS ══════════════════════════════════════════════════════════
+   The account holder invites relatives (⚙ Admin → Family & helpers). The invite is their approval.
+   The relative signs in with Google ("Invited by family?") and opens the family's account in the role given. */
+var VL_FAM_ROLES = { editor: 'Editor', admin: 'Admin (view people only)', viewer: 'Viewer', eventmanager: 'Event manager' };
+function vlRelative(){ try{ var r = JSON.parse(sessionStorage.getItem('vl-relative') || 'null'); return r && r.email ? r : null; }catch(e){ return null; } }
+function vlFamTok(){ try{ return sessionStorage.getItem('vivaah_saas_token') || ''; }catch(e){ return ''; } }
+async function vlFamApi(path, body){
+  var r = await fetch(SAAS_WORKER + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + vlFamTok() }, body: body ? JSON.stringify(body) : undefined });
+  var d = {}; try{ d = await r.json(); }catch(e){}
+  if (!r.ok && !d.error) d.error = 'Something went wrong. Please try again.';
+  return d;
+}
+// share / unshare the family's Google Sheet with a helper (viewers can only read)
+async function vlFamShare(email, role){
+  try{
+    var sid = (typeof sheetId !== 'undefined' && sheetId) || await storageGet('wedding-sheet-id');
+    if (!sid || !googleAccessToken) return 'nogoogle';
+    var H = { 'Authorization': 'Bearer ' + googleAccessToken, 'Content-Type': 'application/json' };
+    var base = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(sid) + '/permissions';
+    var lr = await fetch(base + '?fields=permissions(id,emailAddress,role)', { headers: H });
+    var cur = null; if (lr.ok) { var ld = await lr.json(); cur = (ld.permissions || []).find(function(p){ return String(p.emailAddress||'').toLowerCase() === email; }); }
+    if (!role) { if (cur && cur.role !== 'owner') { var dr = await fetch(base + '/' + cur.id, { method: 'DELETE', headers: H }); return dr.ok ? 'ok' : 'fail'; } return 'ok'; }
+    var want = role === 'viewer' ? 'reader' : 'writer';
+    if (cur) { if (cur.role === want || cur.role === 'owner') return 'ok'; var pr = await fetch(base + '/' + cur.id, { method: 'PATCH', headers: H, body: JSON.stringify({ role: want }) }); return pr.ok ? 'ok' : 'fail'; }
+    var cr = await fetch(base + '?sendNotificationEmail=false', { method: 'POST', headers: H, body: JSON.stringify({ type: 'user', role: want, emailAddress: email }) });
+    return cr.ok ? 'ok' : 'fail';
+  }catch(e){ return 'fail'; }
+}
+function vlFamShareNote(res, email){
+  if (res === 'ok') return '';
+  if (res === 'nogoogle') return ' Connect Google Sheets in the app, then press ↻ Share sheet so ' + email + ' can see your data.';
+  return ' The Google Sheet could not be shared automatically: open your sheet in Google Sheets and share it with ' + email + '.';
+}
+function vlAsTab(t){
+  document.querySelectorAll('#asTabs .as-tab').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-as-tab') === t); });
+  document.getElementById('asPanePins').style.display = t === 'pins' ? '' : 'none';
+  document.getElementById('asPaneFamily').style.display = t === 'family' ? '' : 'none';
+  document.getElementById('adminSettingsModal').style.maxWidth = t === 'family' ? '640px' : '380px';
+  if (t === 'family') vlFamLoad();
+}
+document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-as-tab]'); if (b) vlAsTab(b.getAttribute('data-as-tab')); });
+function vlAsOpen(){
+  var own = vlIsOwnerEmail(vlOwner()), rel = vlRelative(), paid = !!vlFamTok();
+  var f = document.getElementById('fldOwnerPin'); if (f) f.style.display = own ? '' : 'none';   // customers have no Owner role
+  var tabs = document.getElementById('asTabs'); if (tabs) tabs.style.display = (paid && !own) ? '' : 'none';
+  if (rel) { document.querySelector('[data-as-tab="pins"]').style.display = 'none'; vlAsTab('family'); }
+  else { document.querySelector('[data-as-tab="pins"]').style.display = ''; vlAsTab('pins'); }
+}
+var _vlFam = null;
+async function vlFamLoad(){
+  var box = document.getElementById('asPaneFamily'); if (!box) return;
+  box.innerHTML = '<div style="padding:18px;text-align:center;color:var(--ink-soft);">Loading…</div>';
+  var d = await vlFamApi('/family');
+  if (!d.ok) { box.innerHTML = '<div style="padding:14px;color:var(--rust);font-size:13px;">' + escapeHtml(d.error || 'Could not load') + '</div>'; return; }
+  _vlFam = d; vlFamRender();
+}
+function vlFamRender(){
+  var d = _vlFam, box = document.getElementById('asPaneFamily'); if (!d || !box) return;
+  var full = d.used >= d.limit, ro = !!d.viewOnly, fmt = function(iso){ try{ return new Date(iso).toLocaleDateString('en-IN', { day:'numeric', month:'short' }); }catch(e){ return ''; } };
+  var h = '<div class="fam-top"><span>' + (ro ? 'People helping this family' : 'Invite relatives to help. They sign in with their own Google account; no PIN or password is shared.') + '</span>' +
+    '<span class="fam-count' + (full ? ' full' : '') + '">' + d.used + ' of ' + d.limit + ' used' + (d.plan ? ' · ' + escapeHtml(d.plan) : '') + '</span></div>';
+  if (!ro) {
+    h += full ? '<div class="fam-full">Your plan allows ' + d.limit + ' helpers. Remove someone, or choose a bigger plan to add more.</div>' :
+      '<div class="fam-form"><div class="fam-grid">' +
+      '<input id="famName" maxlength="60" placeholder="Name (e.g. Rakesh Mama)">' +
+      '<input id="famEmail" type="email" maxlength="120" placeholder="Their Google (Gmail) address">' +
+      '<select id="famRole">' + Object.keys(VL_FAM_ROLES).map(function(k){ return '<option value="' + k + '">' + VL_FAM_ROLES[k] + '</option>'; }).join('') + '</select>' +
+      '<input id="famPhone" inputmode="tel" maxlength="15" placeholder="WhatsApp number (optional)"></div>' +
+      '<div class="fam-act"><button type="button" class="btn btn-primary" id="famInviteBtn" onclick="vlFamInvite()">📩 Send invite</button>' +
+      '<span>An email goes to them' + (d.approvalOn ? ' after Vivaah approves' : '') + '. With a WhatsApp number, a message opens ready to send.</span></div>' +
+      '<div id="famErr" class="fam-err"></div></div>';
+  }
+  if (!d.members.length) h += '<div class="fam-empty">Nobody invited yet.</div>';
+  else h += '<div class="fam-list">' + d.members.map(function(m){
+    var st = m.status === 'joined' ? '<span class="fam-st ok">✓ Joined</span><small>' + (m.lastSeen ? 'Last used ' + fmt(m.lastSeen) : '') + '</small>'
+      : m.status === 'pending' ? '<span class="fam-st wait">⏳ Waiting for Vivaah</span><small>Approval needed</small>'
+      : '<span class="fam-st inv">✉ Invited</span><small>Not signed in yet</small>';
+    var acts = ro ? '' : '<div class="fam-btns">' +
+      '<select data-fam-role="' + escapeHtml(m.email) + '">' + Object.keys(VL_FAM_ROLES).map(function(k){ return '<option value="' + k + '"' + (k === m.role ? ' selected' : '') + '>' + VL_FAM_ROLES[k].replace(' (view people only)', '') + '</option>'; }).join('') + '</select>' +
+      (m.status === 'invited' ? '<button type="button" data-fam-resend="' + escapeHtml(m.email) + '">Resend</button>' : '') +
+      '<button type="button" data-fam-share="' + escapeHtml(m.email) + '" title="Share the Google Sheet again">↻ Share sheet</button>' +
+      '<button type="button" class="danger" data-fam-remove="' + escapeHtml(m.email) + '">' + (m.status === 'joined' ? 'Remove' : 'Cancel') + '</button></div>';
+    return '<div class="fam-row"><div class="fam-who"><b>' + escapeHtml(m.name || m.email) + '</b><small>' + escapeHtml(m.email) + '</small></div>' +
+      '<div class="fam-role">' + escapeHtml(VL_FAM_ROLES[m.role] || m.role) + '</div><div class="fam-status">' + st + '</div>' + acts + '</div>';
+  }).join('') + '</div>';
+  box.innerHTML = h;
+}
+async function vlFamInvite(){
+  var err = document.getElementById('famErr'); err.textContent = '';
+  var name = document.getElementById('famName').value.trim(), email = document.getElementById('famEmail').value.trim().toLowerCase(),
+      role = document.getElementById('famRole').value, phone = document.getElementById('famPhone').value.replace(/[^\d]/g, '');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Please enter their email address'; return; }
+  if (phone && phone.length < 10) { err.textContent = 'Please check the WhatsApp number'; return; }
+  var btn = document.getElementById('famInviteBtn'); btn.disabled = true; btn.textContent = 'Sending…';
+  var sid = (typeof sheetId !== 'undefined' && sheetId) || await storageGet('wedding-sheet-id') || '';
+  var d = await vlFamApi('/family/invite', { name: name, email: email, role: role, phone: phone, sheetId: sid });
+  btn.disabled = false; btn.textContent = '📩 Send invite';
+  if (!d.ok) { err.textContent = d.error; return; }
+  var note = '';
+  if (d.member.status === 'invited') {
+    note = vlFamShareNote(await vlFamShare(email, role), email);
+    if (phone) {
+      var fam = (window._coupleNames || document.title || 'our family').replace(/ — Vivaah Suite$/, '');
+      var msg = 'Namaste ' + (name || '') + '! 🌸\n\nWe have added you to help plan our event on Vivaah.\n\nOpen ' + location.origin + ', tap "Invited by family? Sign in with Google" and sign in with ' + email + '.\n\nNo password needed.';
+      var num = phone.length === 10 ? '91' + phone : phone;
+      window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+    }
+  }
+  showToast(d.member.status === 'pending' ? 'Saved. Vivaah will approve it, then the invite goes out.' + note : (d.mailed ? '✓ Invite sent to ' + email + '.' : '✓ Saved. The email could not be sent, so please tell them yourself.') + note);
+  vlFamLoad();
+}
+document.addEventListener('click', async function(e){
+  var t = e.target.closest && e.target.closest('[data-fam-remove],[data-fam-resend],[data-fam-share]'); if (!t) return;
+  if (t.hasAttribute('data-fam-remove')) {
+    var em = t.getAttribute('data-fam-remove');
+    if (!confirm('Remove ' + em + '? They lose access straight away.')) return;
+    var d = await vlFamApi('/family/remove', { email: em });
+    if (!d.ok) { showToast(d.error); return; }
+    var sh = await vlFamShare(em, null);
+    showToast('Removed.' + (sh === 'ok' ? '' : ' Also remove ' + em + ' from the sharing settings of your Google Sheet.'));
+    vlFamLoad();
+  } else if (t.hasAttribute('data-fam-resend')) {
+    var d2 = await vlFamApi('/family/resend', { email: t.getAttribute('data-fam-resend') });
+    showToast(d2.ok ? (d2.mailed ? '✓ Sent again' : 'Could not send the email right now') : d2.error);
+  } else {
+    var em3 = t.getAttribute('data-fam-share'), m3 = (_vlFam.members || []).find(function(x){ return x.email === em3; });
+    var r3 = await vlFamShare(em3, m3 ? m3.role : 'viewer');
+    showToast(r3 === 'ok' ? '✓ Your Google Sheet is shared with ' + em3 : vlFamShareNote(r3, em3).trim());
+  }
+});
+document.addEventListener('change', async function(e){
+  var s = e.target.closest && e.target.closest('[data-fam-role]'); if (!s) return;
+  var em = s.getAttribute('data-fam-role'), d = await vlFamApi('/family/role', { email: em, role: s.value });
+  if (!d.ok) { showToast(d.error); vlFamLoad(); return; }
+  var sh = await vlFamShare(em, s.value);
+  showToast('✓ Role changed. They will be asked to sign in again.' + vlFamShareNote(sh, em));
+  vlFamLoad();
+});
+
+// ── relative: "Invited by family? Sign in with Google" ──
+var _vlFamG = null;
+function vlFamJoin(){
+  var msg = document.getElementById('vlFamJoinMsg'); msg.textContent = '';
+  try{
+    if (!window.google || !google.accounts || !google.accounts.oauth2) { msg.textContent = 'Google sign-in is still loading. Please try again in a moment.'; return; }
+    google.accounts.oauth2.initTokenClient({ client_id: GOOGLE_CLIENT_ID, scope: SHEETS_SCOPE + ' openid email', callback: function(resp){
+      if (!resp || !resp.access_token) { msg.textContent = 'Google sign-in was cancelled.'; return; }
+      _vlFamG = { token: resp.access_token, exp: Date.now() + ((resp.expires_in || 3500) * 1000) };
+      vlFamJoinWith('');
+    } }).requestAccessToken({ prompt: 'select_account' });
+  }catch(e){ msg.textContent = 'Google sign-in could not start. Please try again.'; }
+}
+async function vlFamJoinWith(tenant){
+  var msg = document.getElementById('vlFamJoinMsg'), ch = document.getElementById('vlFamChoose');
+  msg.style.color = '#E9C97A'; msg.textContent = 'Checking your invite…';
+  try{
+    var r = await fetch(SAAS_WORKER + '/family/join', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Google-Token': _vlFamG.token }, body: JSON.stringify(tenant ? { tenant: tenant } : {}) });
+    var d = await r.json();
+    msg.style.color = '#ffb3b3';
+    if (!d.ok) { msg.textContent = d.error || 'Could not sign in.'; return; }
+    if (d.choose) {   // invited by more than one family
+      msg.style.color = '#E9C97A'; msg.textContent = 'Which family would you like to open?';
+      ch.style.display = ''; ch.innerHTML = d.choose.map(function(o){ return '<button type="button" data-fam-pick="' + escapeHtml(o.tenant) + '" style="display:block;width:100%;margin-top:6px;padding:9px;border-radius:8px;border:1px solid rgba(212,162,76,0.5);background:transparent;color:#fff;cursor:pointer;">' + escapeHtml(o.name) + ' · ' + escapeHtml(VL_FAM_ROLES[o.role] || o.role) + '</button>'; }).join('');
+      return;
+    }
+    // open the family's account in the role given
+    var prevOwner = ''; try{ prevOwner = localStorage.getItem('vl-active-owner') || ''; }catch(e){}
+    if (prevOwner !== d.tenant) { try{ localStorage.clear(); }catch(e){} }
+    try{
+      localStorage.setItem('vl-active-owner', d.tenant);
+      localStorage.setItem('vivaah-approved-email', d.tenant);
+      localStorage.setItem('vl-setup-done-' + d.tenant, '1');
+      sessionStorage.setItem(SAAS_TOKEN_KEY, d.token); sessionStorage.setItem(SAAS_EMAIL_KEY, d.tenant);
+      sessionStorage.setItem('vivaah-role', d.role); sessionStorage.setItem('vivaah-session-email', d.tenant);
+      sessionStorage.setItem('vl-relative', JSON.stringify({ email: d.relative, role: d.role, name: d.name || '', family: d.familyName || '', tenant: d.tenant, sheetId: d.sheetId || '', gtok: _vlFamG.token, gexp: _vlFamG.exp }));
+    }catch(e){}
+    msg.style.color = '#9be29b'; msg.textContent = 'Welcome! Opening ' + (d.familyName || 'the family') + '…';
+    setTimeout(function(){ location.reload(); }, 400);
+  }catch(e){ msg.style.color = '#ffb3b3'; msg.textContent = 'Could not connect. Check your internet.'; }
+}
+document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-fam-pick]'); if (b) vlFamJoinWith(b.getAttribute('data-fam-pick')); });
+// after the page reloads, the helper's own Google sign-in is handed to the normal Google Sheets connection
+async function vlRelSeedGoogle(){
+  var rel = vlRelative(); if (!rel || !rel.gtok) return;
+  if (rel.gexp > Date.now() + 30000) await storageSet('google-token-cache', JSON.stringify({ token: rel.gtok, expiresAt: rel.gexp, email: rel.email }));
+  delete rel.gtok; delete rel.gexp; try{ sessionStorage.setItem('vl-relative', JSON.stringify(rel)); }catch(e){}
+}
+// helpers never see plan or payment buttons; they see whose event they are helping with
+(function(){
+  var rel = vlRelative(); if (!rel) return;
+  var st = document.createElement('style');
+  st.textContent = '#vlPlanPill,#vlExpRenewBtn,[onclick*="vlPlansOpen"],#btnOwnerPanel{display:none!important}';
+  document.head.appendChild(st);
+  window.addEventListener('load', function(){
+    try{ var b = document.createElement('div'); b.className = 'fam-banner'; b.textContent = '👪 Helping ' + (rel.family || 'the family') + ' · ' + (VL_FAM_ROLES[rel.role] || rel.role).replace(' (view people only)', '') + ' · signed in as ' + rel.email; document.body.appendChild(b); }catch(e){}
+  });
+})();
+
 // Recommended vendors (approved community ratings) for every customer: ONE call, kept on this device for 15 minutes.
 var _vlRecommended = [];
 async function loadCommunityRatings(force) {
@@ -10952,6 +11185,7 @@ function initGoogleAuth(){
 }
 
 async function tryRestoreGoogleSession(){
+  try{ await vlRelSeedGoogle(); }catch(e){}
   try{
     const cached = await storageGet('google-token-cache');
     if(cached){
@@ -11248,7 +11482,7 @@ async function onSignedIn(){
   try{ vlShowOwnerButtons(); }catch(e){}
   // Check setup for new couples and load branding
   setTimeout(function() {
-    if (googleUserEmail) {
+    if (googleUserEmail && !vlRelative()) {
       checkAndShowSetup(googleUserEmail);
       loadCoupleBranding(googleUserEmail);
     }
@@ -11256,7 +11490,16 @@ async function onSignedIn(){
   setSyncStatus('saving','Connecting…');
   try{
     let cachedId = await storageGet('wedding-sheet-id');
-    if (!cachedId && currentRole && currentRole !== 'owner' && currentRole !== 'admin') {
+    var _rel = vlRelative();
+    if (_rel) {
+      // a family helper uses the family's sheet (shared with them when they were invited) and never creates one
+      cachedId = _rel.sheetId || '';
+      if (!cachedId) {
+        try { var _sr = await fetch('https://vivaah-auth.rms-d21.workers.dev/get-sheet-id?ownerEmail=' + encodeURIComponent(_rel.tenant)); var _sd = await _sr.json(); if (_sd && _sd.sheetId) cachedId = _sd.sheetId; } catch(e) {}
+      }
+      if (!cachedId) { setSyncStatus(null, ''); showToast('The family\'s Google Sheet is not linked yet. Ask them to open ⚙ Admin → Family & helpers once.'); return; }
+    }
+    if (!cachedId && !_rel && currentRole && currentRole !== 'owner' && currentRole !== 'admin') {
       // Non-owner role: try to fetch the owner's sheet ID from KV using vivaah-approved-email
       var _ownerEmail = localStorage.getItem('vivaah-approved-email') || '';
       if (_ownerEmail) {
@@ -11270,7 +11513,7 @@ async function onSignedIn(){
     sheetId = cachedId || await findOrCreateSheet();
     await storageSet('wedding-sheet-id', sheetId);
     // Save sheet ID to KV so non-owner roles on other devices can find it
-    if (googleUserEmail) {
+    if (googleUserEmail && !_rel) {
       fetch('https://vivaah-auth.rms-d21.workers.dev/save-sheet-id', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ownerEmail: googleUserEmail, sheetId: sheetId })
@@ -13710,6 +13953,7 @@ document.getElementById('btnAdminSettings').onclick=()=>{
   const emailEl = document.getElementById('pinChangeEmail');
   if(emailEl) emailEl.textContent = currentUserEmail || 'your account';
   document.getElementById('adminSettingsOverlay').classList.add('show');
+  try{ vlAsOpen(); }catch(e){}
 };
 document.getElementById('adminSettingsCancelBtn').onclick=()=>document.getElementById('adminSettingsOverlay').classList.remove('show');
 document.getElementById('adminSettingsOverlay').addEventListener('click',e=>{if(e.target.id==='adminSettingsOverlay')document.getElementById('adminSettingsOverlay').classList.remove('show');});
