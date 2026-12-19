@@ -4471,9 +4471,9 @@ async function vlServerPinCheck(role, pin){
       body: JSON.stringify({ email: vlOwner(), role: role, pin: String(pin||'') }) });
     clearTimeout(t);
     if (r.status === 404 || r.status >= 500) return null;          // worker not updated yet, or down
+    if (r.status === 400 || r.status === 401) return null;         // account not known here / no Vivaah login on this device: use the old way
     const d = await r.json().catch(function(){ return {}; });
     if (r.status === 429 && d.error) { try{ showToast(d.error); }catch(e){} return false; }
-    if (r.status === 401) { try{ showToast('Please sign in to your Vivaah account again, then enter your PIN.'); }catch(e){} return false; }
     if (d && d.ok === true) { vlSavePass(d); return true; }
     if (d && d.error === 'no_pin') return null;   // PINs never reached the server: use this phone's copy as before
     return d && d.ok === false ? false : null;
@@ -4484,7 +4484,9 @@ function vlPinCacheKey(role){ return 'vl-pinc-' + String(vlOwner()||'').replace(
 async function checkPin(role, pin){
   const hash = await sha256(pin);
   if (!vlIsOwnerEmail(vlOwner())) {
-    const _cs = await vlServerPinCheck(role, pin);
+    const _own = String(vlOwner() || '');
+    // the worker can only decide when the app knows which customer account this is; otherwise use the old way below
+    const _cs = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(_own) ? await vlServerPinCheck(role, pin) : null;
     if (_cs === true) { try{ await storageSet(vlPinCacheKey(role), hash); }catch(e){} return true; }   // remembered for unlocking offline
     if (_cs === false) return false;
     // no internet: this phone's own copy of a PIN it has unlocked with before
