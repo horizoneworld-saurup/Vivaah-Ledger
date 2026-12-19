@@ -872,6 +872,21 @@
     padding:3px 10px; font-size:11px; color:#856404; font-weight:600;
     cursor:pointer; margin-left:6px; vertical-align:middle;
   }
+  .vlr{ margin:0 0 14px; padding:12px 14px; background:linear-gradient(135deg,#FFF8E1,#FFFDF5); border:1px solid #F0D98C; border-radius:12px; }
+  .vlr-head{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:10px; font-weight:700; color:var(--maroon-dark); font-size:14px; }
+  .vlr-head small{ font-weight:400; color:var(--ink-soft); font-size:11.5px; }
+  .vlr-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; }
+  .vlr-card{ background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:3px; }
+  .vlr-name{ font-weight:700; color:var(--ink); font-size:13.5px; }
+  .vlr-meta{ font-size:11.5px; color:var(--ink-soft); }
+  .vlr-meta a{ color:var(--maroon); text-decoration:none; }
+  .vlr-stars{ font-size:12.5px; color:#F9A825; }
+  .vlr-stars span{ color:#E0E0E0; } .vlr-stars b{ color:var(--ink); }
+  .vlr-rev{ font-size:11.5px; color:var(--ink-soft); line-height:1.4; }
+  .vlr-add{ margin-top:6px; align-self:flex-start; background:var(--maroon); color:#fff; border:none; border-radius:8px; padding:6px 10px; font-size:12px; font-weight:600; cursor:pointer; }
+  .vlr-have{ margin-top:6px; font-size:11.5px; color:#2E7D32; font-weight:600; }
+  .vlr-more{ margin-top:10px; background:none; border:1px solid var(--line); border-radius:8px; padding:5px 12px; font-size:12px; cursor:pointer; color:var(--maroon); }
+  body.role-viewer .vlr-add, body.role-eventmanager .vlr-add{ display:none; }
   .community-badge:hover{ background:linear-gradient(135deg,#FFF0C0,#FFE082); }
   .submit-review-overlay{
     position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:1200;
@@ -2317,6 +2332,14 @@ const SAAS_EMAIL_KEY = 'vivaah_saas_email';
 /* ── Per-customer isolation helpers ───────────────────────────────────────── */
 var VL_PLATFORM_OWNERS = ['horizoneworld@gmail.com','rmsfincoresolutions@gmail.com','saurabh@horizoneworld.com'];
 function vlIsOwnerEmail(e){ return VL_PLATFORM_OWNERS.indexOf(String(e||'').trim().toLowerCase()) >= 0; }
+/* Single gate: a customer signed in with their Vivaah email + password needs no separate email approval.
+   Their plan (managed under Customers in the admin console) decides whether they can use the app. */
+function vlPaidLogin(email){
+  try{
+    var em = String(email||'').trim().toLowerCase(), t = sessionStorage.getItem('vivaah_saas_token') || '', s = String(sessionStorage.getItem('vivaah_saas_email') || '').trim().toLowerCase();
+    return !!(em && t && s === em);
+  }catch(e){ return false; }
+}
 /* ── Proof of who is asking (vivaah-auth v8) ──
    The worker no longer believes a typed email. Each call that reads or changes this account's data carries:
    the 30-day sign-in pass the worker gave this device when its PIN was accepted, the Vivaah login, and the Google sign-in.
@@ -3072,7 +3095,7 @@ saasInit();
       <div class="topbar-row2">
         <button class="btn btn-ghost admin-only" id="btnAdminSettings" title="Admin settings" style="font-size:11.5px;padding:5px 10px;">⚙ Admin</button>
         <button class="btn btn-ghost admin-only" id="btnMusicStyle" title="Wedding song and banner style" style="font-size:11.5px;padding:5px 10px;display:none;">&#127925; Song &amp; style</button>
-        <button class="btn btn-ghost owner-only" id="btnOwnerPanel" style="background:#F0E8FF;border-color:#C4A0E8;color:#5C1A8A;font-size:11.5px;padding:5px 10px;">🔑 Owner</button>
+        <button class="btn btn-ghost owner-only" id="btnOwnerPanel" title="Opens the admin console in a new tab" style="background:#F0E8FF;border-color:#C4A0E8;color:#5C1A8A;font-size:11.5px;padding:5px 10px;">🔑 Admin console</button>
         <button class="btn btn-primary" id="btnAddVendor" style="font-size:12px;padding:6px 12px;">+ Add vendor</button>
         <button class="btn btn-ghost" id="btnPlanDesk" onclick="vlPlansOpen()" title="Your plan and renewal" style="display:none;border-color:rgba(184,134,11,0.55);font-size:11.5px;padding:5px 10px;">💳 Plan</button>
         <button class="btn btn-ghost" id="btnSignOutRole" style="border-color:rgba(92,26,43,0.4);font-size:11.5px;padding:5px 10px;">↩ Sign out</button>
@@ -4104,6 +4127,7 @@ saasInit();
       </select>
       <span class="sec-filter-count" id="vendorFilterCount"></span>
     </div>
+    <div id="vlRecommended" class="vlr" style="display:none;"></div>
     <table id="ledgerTable">
       <thead>
         <tr>
@@ -7922,7 +7946,7 @@ async function submitCommunityReview() {
   if (btn) { btn.textContent = '🌸 Submitting...'; btn.disabled = true; }
 
   try {
-    var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/submit-review', {
+    var resp = await fetch('https://vivaah-saas.rms-d21.workers.dev/community/review', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify({
@@ -7937,9 +7961,8 @@ async function submitCommunityReview() {
     });
     var data = await resp.json();
     if (data.success) {
-      showToast('🌸 Thank you! Rating submitted to Vivaah community.');
+      showToast('🌸 Thank you! Your rating will appear for everyone once Vivaah approves it.');
       closeSubmitReview();
-      setTimeout(function(){ loadCommunityRatings(); }, 1000);
     } else {
       showToast('Could not submit: ' + (data.error || 'Please try again'));
     }
@@ -7951,38 +7974,68 @@ async function submitCommunityReview() {
   }
 }
 
-// Load community ratings for all vendors (runs on page load)
+// Recommended vendors (approved community ratings) for every customer: ONE call, kept on this device for 15 minutes.
+var _vlRecommended = [];
 async function loadCommunityRatings(force) {
-  if (!vendors || vendors.length === 0) return;
-  /* KV saver: each vendor lookup is a KV "list" op (free limit 1,000/day). Cache every answer
-     (including "no reviews") on this device for 24h so a page load costs 0 calls normally.
-     Speed: 4 lookups at a time, 6 s limit each (a stalled call is skipped, never cached). */
-  var TTL = 24*3600*1000, cache = {};
-  try { cache = JSON.parse(localStorage.getItem('vl-community-ratings') || '{}') || {}; } catch(e) { cache = {}; }
-  var dirty = false, todo = [];
-  vendors.forEach(function(v){
-    var c = cache[v.name], data = null;
-    if (!force && c && (Date.now() - (c.ts||0)) < TTL) data = c.data; else todo.push(v);
-    if (data && data.found && data.approvedCount > 0) { v._communityRating = data.avgRating; v._communityCount = data.approvedCount; _communityRatings[v.name] = data; }
-  });
-  var idx = 0;
-  async function worker(){
-    while (idx < todo.length) {
-      var v = todo[idx++], ac = new AbortController(), tm = setTimeout(function(){ ac.abort(); }, 6000);
-      try {
-        var resp = await fetch('https://vivaah-auth.rms-d21.workers.dev/get-reviews?vendor=' + encodeURIComponent(v.name), { signal: ac.signal });
-        var data = await resp.json();
-        cache[v.name] = { ts: Date.now(), data: (data && data.found && data.approvedCount > 0) ? data : null };
-        dirty = true;
-        if (data && data.found && data.approvedCount > 0) { v._communityRating = data.avgRating; v._communityCount = data.approvedCount; _communityRatings[v.name] = data; }
-      } catch(e) { /* skipped: retried on next load */ }
+  var KEY = 'vl-community-vendors', TTL = 15*60*1000, list = null;
+  try { var c = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!force && c && (Date.now() - (c.ts||0)) < TTL) list = c.vendors; } catch(e) {}
+  if (!list) {
+    try {
+      var ac = new AbortController(), tm = setTimeout(function(){ ac.abort(); }, 8000);
+      var r = await fetch('https://vivaah-saas.rms-d21.workers.dev/community/vendors' + (force ? '?t=' + Date.now() : ''), { signal: ac.signal });
       clearTimeout(tm);
-    }
+      var d = await r.json();
+      if (d && Array.isArray(d.vendors)) { list = d.vendors; try { localStorage.setItem(KEY, JSON.stringify({ ts: Date.now(), vendors: list })); } catch(e) {} }
+    } catch(e) {}
   }
-  await Promise.all([worker(), worker(), worker(), worker()]);
-  if (dirty) { try { localStorage.setItem('vl-community-ratings', JSON.stringify(cache)); } catch(e) {} }
-  render();
+  if (!list) return;
+  _vlRecommended = list.filter(function(v){ return v && v.name; });
+  var byName = {};
+  _vlRecommended.forEach(function(v){ byName[String(v.name).trim().toLowerCase()] = v; });
+  _communityRatings = {};
+  (vendors || []).forEach(function(v){
+    var rv = byName[String(v.name||'').trim().toLowerCase()];
+    if (rv) { v._communityRating = rv.avgRating; v._communityCount = rv.approvedCount; _communityRatings[v.name] = rv; }
+    else { delete v._communityRating; delete v._communityCount; }
+  });
+  try { render(); } catch(e) {}
+  vlRenderRecommended();
 }
+function vlRenderRecommended(){
+  var box = document.getElementById('vlRecommended'); if (!box) return;
+  if (!_vlRecommended.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  var mine = {}; (vendors || []).forEach(function(v){ mine[String(v.name||'').trim().toLowerCase()] = true; });
+  var open = box.getAttribute('data-open') === '1';
+  var list = open ? _vlRecommended : _vlRecommended.slice(0, 6);
+  box.style.display = '';
+  box.innerHTML = '<div class="vlr-head"><span>⭐ Recommended by Vivaah</span><small>Vendors other Vivaah families rated highly</small></div>' +
+    '<div class="vlr-grid">' + list.map(function(v, i){
+      var n = Math.round(Number(v.avgRating)||0), have = mine[String(v.name).trim().toLowerCase()];
+      var tel = String(v.phone||'').replace(/[^\d+]/g, '');
+      var rv = (v.reviews || []).filter(function(r){ return r.review; })[0];
+      return '<div class="vlr-card">' +
+        '<div class="vlr-name">' + escapeHtml(v.name) + '</div>' +
+        '<div class="vlr-meta">' + escapeHtml(v.category || 'Vendor') + (tel ? ' · <a href="tel:' + escapeHtml(tel) + '">' + escapeHtml(v.phone) + '</a>' : '') + '</div>' +
+        '<div class="vlr-stars">' + '★'.repeat(n) + '<span>' + '★'.repeat(Math.max(0, 5 - n)) + '</span> <b>' + (Number(v.avgRating)||0).toFixed(1) + '</b> (' + (v.approvedCount||0) + ')</div>' +
+        (rv ? '<div class="vlr-rev">“' + escapeHtml(rv.review.length > 110 ? rv.review.slice(0, 107) + '…' : rv.review) + '”' + (rv.weddingMonth ? ' <i>— ' + escapeHtml(rv.weddingMonth) + '</i>' : '') + '</div>' : '') +
+        (have ? '<div class="vlr-have">✓ In your vendors</div>' : '<button type="button" class="vlr-add" data-vlr="' + i + '">+ Add to my vendors</button>') +
+      '</div>';
+    }).join('') + '</div>' +
+    (_vlRecommended.length > 6 ? '<button type="button" class="vlr-more" data-vlr-more="1">' + (open ? 'Show fewer' : 'Show all ' + _vlRecommended.length) + '</button>' : '');
+}
+document.addEventListener('click', function(e){
+  var more = e.target.closest && e.target.closest('[data-vlr-more]');
+  if (more) { var bx = document.getElementById('vlRecommended'); bx.setAttribute('data-open', bx.getAttribute('data-open') === '1' ? '0' : '1'); vlRenderRecommended(); return; }
+  var add = e.target.closest && e.target.closest('[data-vlr]');
+  if (!add) return;
+  var open = (document.getElementById('vlRecommended').getAttribute('data-open') === '1');
+  var v = (open ? _vlRecommended : _vlRecommended.slice(0, 6))[+add.getAttribute('data-vlr')]; if (!v) return;
+  openVendorModal(null);
+  document.getElementById('vName').value = v.name || '';
+  document.getElementById('vCategory').value = v.category || '';
+  document.getElementById('vPhone').value = v.phone || '';
+  setTimeout(function(){ var q = document.getElementById('vQuoted'); if (q) q.focus(); }, 80);
+});
 window.loadCommunityRatings = loadCommunityRatings;
 
 function showCommunityRating(vendorName) {
@@ -8180,9 +8233,12 @@ async function checkAndShowSetup(email) {
     var d = await r.json();
     if (!(d.setup || d.setupDone)) {
       // Check if approved
-      var r2 = await fetch('https://vivaah-auth.rms-d21.workers.dev/check-status?email=' + encodeURIComponent(email));
-      var d2 = await r2.json();
-      if (d2.status === 'approved') {
+      var _ok = vlPaidLogin(email);
+      if (!_ok) {
+        var r2 = await fetch('https://vivaah-auth.rms-d21.workers.dev/check-status', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email: email }) });
+        var d2 = await r2.json(); _ok = d2.status === 'approved';
+      }
+      if (_ok) {
         // Hide lock overlay, show setup screen
         var lock = document.getElementById('lockOverlay');
         if (lock) lock.classList.add('hidden');
@@ -10191,6 +10247,8 @@ async function initAuth(){
         if(_sd && _sd.setup === true){ try{ localStorage.setItem(_sdKey,'1'); }catch(e){} }
       }
     }catch(e){ /* offline: carry on to PIN */ }
+    // paid / trial customer signed in on this device: their plan is the only gate
+    if(vlPaidLogin(approvedEmail)){ showLockStep('pin'); return; }
     // KV saver: approved on this device and re-verified within the last 24h - go straight to PIN
     var _verAt = 0; try{ _verAt = Number(localStorage.getItem('vl-approved-verified-at'))||0; }catch(e){}
     if(_verAt && (Date.now()-_verAt) < 24*3600*1000){ showLockStep('pin'); return; }
@@ -11382,7 +11440,7 @@ async function onSignedIn(){
     loadCommunityRatings();
     // Show admin review section for owner only
     var adminSec = document.getElementById('adminReviewSection');
-    if (adminSec) adminSec.style.display = (currentRole === 'owner') ? 'block' : 'none';
+    if (adminSec) adminSec.style.display = 'none';   // reviews are approved in the admin console now
     renderInvTable();
     renderNotes();
     renderReminders();
@@ -12332,6 +12390,7 @@ document.getElementById('vendorSaveBtn').onclick = ()=>{
   }
   closeVendorModal();
   saveData(); render();
+  try{ vlRenderRecommended(); }catch(e){}
   showToast('Vendor saved');
 };
 
@@ -13571,10 +13630,11 @@ document.getElementById('voiceFab').onclick = ()=>{
 /* ================================================================
    OWNER PANEL & PLATFORM VENDOR MANAGEMENT
    ================================================================ */
+// Owner tools (customers, access, reviews, paid vendors) live in the admin console
+// The console is its own site (GitHub repo vivaah-admin). Change this one line if its address is different.
+var VL_ADMIN_CONSOLE_URL = 'https://vivaah-admin.pages.dev/';
 document.getElementById('btnOwnerPanel').onclick = ()=>{
-  document.getElementById('ownerPinDisplay').textContent = '•••• (private)';
-  renderPlatformVendorList();
-  document.getElementById('ownerPanelOverlay').classList.add('show');
+  window.open(VL_ADMIN_CONSOLE_URL, '_blank', 'noopener');
 };
 document.getElementById('ownerPanelCancelBtn').onclick = ()=>document.getElementById('ownerPanelOverlay').classList.remove('show');
 document.getElementById('ownerPanelOverlay').addEventListener('click', e=>{ if(e.target.id==='ownerPanelOverlay') document.getElementById('ownerPanelOverlay').classList.remove('show'); });
