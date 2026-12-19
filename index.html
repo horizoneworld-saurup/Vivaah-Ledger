@@ -2292,6 +2292,41 @@ const SAAS_EMAIL_KEY = 'vivaah_saas_email';
 /* ── Per-customer isolation helpers ───────────────────────────────────────── */
 var VL_PLATFORM_OWNERS = ['horizoneworld@gmail.com','rmsfincoresolutions@gmail.com','saurabh@horizoneworld.com'];
 function vlIsOwnerEmail(e){ return VL_PLATFORM_OWNERS.indexOf(String(e||'').trim().toLowerCase()) >= 0; }
+/* ── Proof of who is asking (vivaah-auth v8) ──
+   The worker no longer believes a typed email. Each call that reads or changes this account's data carries:
+   the 30-day sign-in pass the worker gave this device when its PIN was accepted, the Vivaah login, and the Google sign-in.
+   Guest pages (RSVP links) send nothing, as before. */
+var VL_AUTH_URL = 'https://vivaah-auth.rms-d21.workers.dev';
+var VL_AUTH_OPEN = /^\/(get-guest-data|guest-rsvp|rsvp-pixel|func-rsvp|get-func-rsvp|travel-rsvp|get-travel-rsvp|request-access|check-status|check-setup|register-owner|submit-review|get-reviews|approve|reject)$/;
+function vlAuthGroup(e){ e = String(e||'').trim().toLowerCase(); return vlIsOwnerEmail(e) ? '@owner' : 't:' + e; }
+function vlSavePass(d){ try{ if(d && d.token && d.g) localStorage.setItem('vl-auth-pass', JSON.stringify({ t:d.token, g:d.g, r:d.role||'', exp:d.exp||0 })); }catch(e){} }
+function vlAuthHeaders(){
+  var h = {}, own = '';
+  try{ own = vlOwner(); }catch(e){}
+  try{ var a = JSON.parse(localStorage.getItem('vl-auth-pass') || 'null'); if(a && a.t && a.exp > Date.now() && own && a.g === vlAuthGroup(own)) h['X-Vl-Auth'] = a.t; }catch(e){}
+  try{ var st = sessionStorage.getItem('vivaah_saas_token'); if(st) h['X-Vl-Session'] = st; }catch(e){}
+  try{ if(typeof googleAccessToken !== 'undefined' && googleAccessToken) h['X-Google-Token'] = googleAccessToken; }catch(e){}
+  return h;
+}
+(function(){
+  if(window.__vlAuthFetch) return; window.__vlAuthFetch = true;
+  var orig = window.fetch.bind(window);
+  window.fetch = function(input, init){
+    try{
+      var u = typeof input === 'string' ? input : (input && input.url) || '';
+      if(u.indexOf(VL_AUTH_URL + '/') === 0 && !VL_AUTH_OPEN.test(new URL(u).pathname)){
+        var h = vlAuthHeaders(), keys = Object.keys(h);
+        if(keys.length){
+          init = Object.assign({}, init || {});
+          var hd = new Headers(init.headers || (typeof input !== 'string' && input.headers) || {});
+          keys.forEach(function(k){ hd.set(k, h[k]); });
+          init.headers = hd;
+        }
+      }
+    }catch(e){}
+    return orig(input, init);
+  };
+})();
 // the account whose data this screen shows: an owner Google account if signed in, otherwise the SaaS login
 function vlOwner(){
   var g = '', s = '';
@@ -4387,6 +4422,7 @@ async function vlOwnerServerUnlock(role, pin){
     const d = await r.json().catch(function(){ return {}; });
     if (d && d.error && d.error !== 'not_configured') { try{ showToast(d.error); }catch(e){} }
     if (d && d.error === 'not_configured') return null;
+    if (d && d.ok === true) vlSavePass(d);
     return d && d.ok === true;
   }catch(e){ return null; }   // null = worker unreachable / not set up
 }
@@ -4427,8 +4463,33 @@ async function getStoredHash(role){
   return '__server__';   // platform owner with no PIN saved on this device: ask the worker
 }
 
+/* Customer PINs are checked by the worker (vivaah-auth /pin-check). Returns true / false, or null when it cannot be reached. */
+async function vlServerPinCheck(role, pin){
+  try{
+    const ac = new AbortController(); const t = setTimeout(function(){ ac.abort(); }, 8000);
+    const r = await fetch(VL_AUTH_URL + '/pin-check', { method:'POST', headers:{'Content-Type':'application/json'}, signal: ac.signal,
+      body: JSON.stringify({ email: vlOwner(), role: role, pin: String(pin||'') }) });
+    clearTimeout(t);
+    if (r.status === 404 || r.status >= 500) return null;          // worker not updated yet, or down
+    const d = await r.json().catch(function(){ return {}; });
+    if (r.status === 429 && d.error) { try{ showToast(d.error); }catch(e){} return false; }
+    if (r.status === 401) { try{ showToast('Please sign in to your Vivaah account again, then enter your PIN.'); }catch(e){} return false; }
+    if (d && d.ok === true) { vlSavePass(d); return true; }
+    if (d && d.error === 'no_pin') return null;   // PINs never reached the server: use this phone's copy as before
+    return d && d.ok === false ? false : null;
+  }catch(e){ return null; }
+}
+function vlPinCacheKey(role){ return 'vl-pinc-' + String(vlOwner()||'').replace(/[^a-z0-9]/gi,'-') + '-' + role; }
+
 async function checkPin(role, pin){
   const hash = await sha256(pin);
+  if (!vlIsOwnerEmail(vlOwner())) {
+    const _cs = await vlServerPinCheck(role, pin);
+    if (_cs === true) { try{ await storageSet(vlPinCacheKey(role), hash); }catch(e){} return true; }   // remembered for unlocking offline
+    if (_cs === false) return false;
+    // no internet: this phone's own copy of a PIN it has unlocked with before
+    try{ const _c = await storageGet(vlPinCacheKey(role)); if (_c) return _c === hash; }catch(e){}
+  }
   // Platform owner accounts: the Cloudflare secrets are the single source of truth.
   // Old PINs saved on a device or in the cloud copy are ignored (only used if the worker cannot be reached).
   if (vlIsOwnerEmail(vlOwner())) {
@@ -4473,8 +4534,11 @@ async function tryUnlock(){
   if(lockSelectedRole === 'owner'){
     const storedOwnerHash = await storageGet('pin-hash-owner').catch(()=>null);
     let ok = false;
-    if(storedOwnerHash && vlIsOwnerEmail(vlOwner())){ ok = (await sha256(lockPinEntry)) === storedOwnerHash; }
-    else { ok = vlIsOwnerEmail(vlOwner()) && (await vlOwnerServerUnlock('owner', lockPinEntry)) === true; }
+    if(vlIsOwnerEmail(vlOwner())){
+      var _osv = await vlOwnerServerUnlock('owner', lockPinEntry);
+      if(_osv === true) ok = true;
+      else if(_osv === null && storedOwnerHash) ok = (await sha256(lockPinEntry)) === storedOwnerHash;   // no internet
+    }
     if(ok){
       setRole('owner');
       const remember = document.getElementById('lockRemember').checked;
