@@ -29,6 +29,51 @@
   }
 })();
 function vlAppHome(){ return window.VL_JASHN ? location.origin + '/app' : location.origin + '/'; }
+/* Arriving from the other address with a one-time hand-over code (#vlh=…): swap it for the same sign-in, then start clean. */
+(function(){
+  var m=/^#vlh=([0-9a-f]{40})$/.exec(location.hash||''); if(!m) return;
+  var clean=location.pathname+location.search;
+  try{ history.replaceState(null,'',clean); }catch(e){}
+  document.documentElement.style.visibility='hidden';
+  var done=function(){ document.documentElement.style.visibility=''; };
+  fetch('https://vivaah-saas.rms-d21.workers.dev/handoff/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:m[1]})})
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(j&&j.ok&&j.token&&j.email){
+        try{ sessionStorage.setItem('vivaah_saas_token',j.token); sessionStorage.setItem('vivaah_saas_email',j.email); localStorage.setItem('vl-active-owner',j.email); }catch(e){}
+        location.replace(clean); return;
+      }
+      done();
+    }).catch(done);
+})();
+/* Each address shows its own brand: a wedding account on Jashn opens Vivaah; a family-only account on Vivaah opens Jashn. */
+function vlBrandRoute(sub){
+  try{
+    if(window.__vlRouted) return;
+    var em=String(sessionStorage.getItem('vivaah_saas_email')||'').toLowerCase();
+    if(!em||(typeof vlIsOwnerEmail==='function'&&vlIsOwnerEmail(em))) return;
+    var ps=(sub&&sub.products)||{}, wed=!!(ps.wedding&&ps.wedding.ok), fam=false;
+    Object.keys(ps).forEach(function(k){ if(k!=='wedding'&&ps[k]&&ps[k].ok) fam=true; });
+    var to='';
+    if(window.VL_JASHN&&wed) to='https://vivaah-ledger.rmsfincoresolutions.com/';
+    else if(!window.VL_JASHN&&!wed&&fam&&/rmsfincoresolutions\.com$|pages\.dev$/.test(location.hostname)) to=window.VL_JASHN_APP;
+    if(!to) return;
+    window.__vlRouted=1;
+    var ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;font:600 16px Inter,Arial,sans-serif;text-align:center;padding:24px;'+(window.VL_JASHN?'background:#FFF8EE;color:#2B2D6E':'background:#FFF8EE;color:#2B2D6E');
+    ov.innerHTML=window.VL_JASHN?'<div style="font-size:34px">💍</div><div>Opening your wedding planner on Vivaah Suite…</div>':'<div style="font-size:34px">🎉</div><div>Opening your celebrations on Jashn by RMS…</div>';
+    document.body.appendChild(ov);
+    var t=sessionStorage.getItem('vivaah_saas_token')||'';
+    fetch('https://vivaah-saas.rms-d21.workers.dev/handoff',{method:'POST',headers:{'Authorization':'Bearer '+t}})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ location.replace(to+(j&&j.ok&&j.code?'#vlh='+j.code:'')); })
+      .catch(function(){ location.replace(to); });
+  }catch(e){}
+}
+document.addEventListener('DOMContentLoaded',function(){
+  var o=window.vlPlansAfterAuth;
+  window.vlPlansAfterAuth=function(sub){ var r; try{ r=o&&o.apply(this,arguments); }catch(e){} vlBrandRoute(sub); return r; };
+});
 function vlBrandName(){ return window.VL_JASHN ? 'Jashn by RMS' : 'Vivaah'; }
 if(window.VL_JASHN){ (function(){
   function fix(){ try{
@@ -1985,6 +2030,12 @@ html.vl-jashn #saasAuthOverlay>div>div:nth-child(4) a{color:#B0245A!important}
 html.vl-jashn .vp-chip{border:1.5px solid #E3DDF0;background:#fff;color:#2B2D6E}
 html.vl-jashn .vp-chip.on{background:#FDEFF4;border:2px solid #D6336C;color:#8A1C45}
 html.vl-jashn .vp-chip-note{color:#6B6D8C}
+html.vl-jashn .vp-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html.vl-jashn .vp-chip{justify-content:flex-start;width:100%;border-radius:12px;padding:9px 12px;min-height:44px;box-sizing:border-box}
+html.vl-jashn .vp-chip.on{padding:8.5px 11.5px}
+html.vl-jashn .vp-chip span{width:22px;text-align:center;flex:0 0 22px}
+html.vl-jashn #saasSignupFine{line-height:1.7}
+html.vl-jashn #saasSignupFine b{white-space:nowrap;font-weight:600}
 /* Jashn: the app's own colours */
 html.vl-jashn{--maroon:#2B2D6E;--maroon-dark:#1B1C3A;--ivory:#FFF8EE;--ivory-deep:#F4EEFA;--gold:#D6336C;--gold-light:#F2A93B;--ink:#1B1C3A;--ink-soft:#5B5D80;--line:#E3DDF0;--rust:#C53030}
 html.vl-jashn .ev{--ev-a:#2B2D6E;--ev-bg:#F4EEFA;--ev-line:#E3DDF0;--ev-navy:#2B2D6E;--ev-grey:#D6336C}
@@ -2218,7 +2269,7 @@ body.vp-nowed #mobTopTabs .mob-top-tab:not(#mobTabEvt),body.vp-nowed #mobApp .mo
     <button id="vlExpRenewBtn" onclick="vlPlansOpen()" style="display:inline-block;padding:14px 32px;border:none;border-radius:30px;background:linear-gradient(135deg,#D4A24C,#B5562F);color:#fff;font-size:15px;font-weight:700;letter-spacing:0.03em;cursor:pointer;">
       Choose plan and renew
     </button>
-    <div style="margin-top:14px;"><a href="https://wa.me/919913888611?text=Hi%2C%20I%20need%20help%20with%20my%20Vivaah%20Suite%20account" target="_blank" style="color:rgba(255,255,255,0.5);font-size:12px;text-decoration:underline;">Need help? WhatsApp us</a></div>
+    <div style="margin-top:14px;"><a href="https://api.whatsapp.com/send?phone=919913888611&text=Hi%2C%20I%20need%20help%20with%20my%20Vivaah%20Suite%20account" target="_blank" style="color:rgba(255,255,255,0.5);font-size:12px;text-decoration:underline;">Need help? WhatsApp us</a></div>
     <div style="margin-top:20px;">
       <button onclick="saasDoLogout()" style="background:transparent;border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.4);padding:8px 20px;border-radius:20px;font-size:12px;cursor:pointer;">Sign Out</button>
     </div>
@@ -2337,7 +2388,7 @@ function api(method, path, body){
   return fetch(SAAS_WORKER + path, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined })
     .then(function(r){ return r.json().catch(function(){ return { ok:false, error:'Unexpected reply from the server.' }; }); });
 }
-function waLink(text){ return 'https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent(text); }
+function waLink(text){ return 'https://api.whatsapp.com/send?phone=' + CFG.wa + '&text=' + encodeURIComponent(text); }
 function show(html){ $('vlpBody').innerHTML = html; $('vlPlansOverlay').scrollTop = 0; }
 function top(){ return '<div class="vlp-top"><div class="vlp-brand">' + esc(CFG.product) + '</div><button class="vlp-x" onclick="vlPlansClose()" aria-label="Close">&#10005;</button></div>'; }
 
@@ -6467,7 +6518,7 @@ function sendFuncRsvpLink(guestId) {
   var ph = (g.phone||'').replace(/\D/g,'');
   var knownPfx=['91','65','971','974','966','968','973','965','44','1','61','64','60','852','81','49','33','39','41','31','46','27','254'];
   var hasCode = ph.length>=10 && knownPfx.some(function(p){return ph.startsWith(p);});
-  window.location.href='https://wa.me/'+(hasCode?ph:'91'+ph)+'?text='+encodeURIComponent(msg);
+  window.location.href='https://api.whatsapp.com/send?phone='+(hasCode?ph:'91'+ph)+'&text='+encodeURIComponent(msg);
   if(typeof showToast==='function') showToast('📲 Per-function RSVP link sent!');
 }
 
@@ -6813,8 +6864,8 @@ function sendLogisticsWA(guestId) {
     + 'If you need anything, please feel free to call us.';
   var phone = (g.phone||'').replace(/\D/g,'');
   if (!phone) { showToast('No phone number for this guest'); return; }
-  var url = 'https://wa.me/' + (phone.startsWith('91')?'':phone.length===10?'91':'')+phone
-    + '?text=' + encodeURIComponent(msg);
+  var url = 'https://api.whatsapp.com/send?phone=' + (phone.startsWith('91')?'':phone.length===10?'91':'')+phone
+    + '&text=' + encodeURIComponent(msg);
   window.location.href = url;
 }
 
@@ -6884,8 +6935,8 @@ function sendBookingConfirmWA(guestId) {
   if (!phone) { showToast('No phone number for this guest'); return; }
 
   // Open WhatsApp — use location.href for Safari PWA compatibility (window.open crashes Safari standalone)
-  var url = 'https://wa.me/' + (phone.startsWith('91')?'':phone.length===10?'91':'')+phone
-    + '?text=' + encodeURIComponent(msg);
+  var url = 'https://api.whatsapp.com/send?phone=' + (phone.startsWith('91')?'':phone.length===10?'91':'')+phone
+    + '&text=' + encodeURIComponent(msg);
   window.location.href = url;
   showToast('📲 Booking confirmation sent to ' + (g.name||'guest'));
 
@@ -6921,8 +6972,8 @@ function sendTravelReminderWA(guestId) {
   if (!phone) { showToast('No phone number for this guest'); return; }
 
   // Open WhatsApp — use location.href for Safari PWA compatibility
-  var url = 'https://wa.me/' + (phone.startsWith('91')?'':phone.length===10?'91':'')+phone
-    + '?text=' + encodeURIComponent(msg);
+  var url = 'https://api.whatsapp.com/send?phone=' + (phone.startsWith('91')?'':phone.length===10?'91':'')+phone
+    + '&text=' + encodeURIComponent(msg);
   window.location.href = url;
   showToast('🔔 Travel reminder sent to ' + (g.name||'guest') + ' (' + sentDaysAgo + ' days since booking)');
 
@@ -7751,7 +7802,7 @@ function generateThankYouNotes() {
     var ph = (g.phone||'').replace(/\D/g,'');
     var knownPfx=['91','65','971','974','966','968','973','965','44','1','61','64','60','852','81','49','33','39','41','31','46','27','254'];
     var hasCode = ph.length>=10&&knownPfx.some(function(p){return ph.startsWith(p);});
-    var waLink = ph ? 'https://wa.me/'+(hasCode?ph:'91'+ph)+'?text='+encodeURIComponent(msg) : '';
+    var waLink = ph ? 'https://api.whatsapp.com/send?phone='+(hasCode?ph:'91'+ph)+'&text='+encodeURIComponent(msg) : '';
     if (waLink) window._tyWaLinks[type].push({name:g.name, url:waLink});
 
     var tagInfo = {
@@ -8837,10 +8888,10 @@ async function loadCoupleBranding(email) {
       };
       if (names) {
         var brandTitle = document.getElementById('brandTitle');
-        if (brandTitle) brandTitle.textContent = names + ' — Vivaah Suite';
-        document.title = names + ' — Vivaah Suite';
+        if (brandTitle) brandTitle.textContent = window.VL_JASHN ? names : names + ' — Vivaah Suite';
+        document.title = names + (window.VL_JASHN ? ' — Jashn by RMS' : ' — Vivaah Suite');
         var mobTitle = document.getElementById('mobTopTitle');
-        if (mobTitle) mobTitle.textContent = '🌸 ' + names;
+        if (mobTitle) mobTitle.textContent = (window.VL_JASHN ? '🎉 ' : '🌸 ') + names;
       }
       vlApplyCoupleToPage();
       vlSeedMarriageDate();
@@ -9522,7 +9573,7 @@ function waSend() {
   // If phone already has a known country code prefix (10+ digits), use as-is; else assume India +91
   const knownPrefixes = ['91','1','44','61','64','65','60','81','852','49','33','39','41','31','46','27','254','971','974','966','968','973','965'];
   const hasDialCode = phone.length >= 10 && knownPrefixes.some(p => phone.startsWith(p));
-  const waUrl = `https://wa.me/${hasDialCode ? phone : '91' + phone}?text=${encodeURIComponent(msg)}`;
+  const waUrl = `https://api.whatsapp.com/send?phone=${hasDialCode ? phone : '91' + phone}&text=${encodeURIComponent(msg)}`;
   window.open(waUrl, '_blank');
   document.getElementById('waModalOverlay').classList.remove('show');
   // Refresh guest list to update sent icons (💌→❤️, 📮→📮✓)
@@ -11421,7 +11472,9 @@ async function saveKankotriCards(){
   await storageSet('wedding-kankotri-cards', JSON.stringify(kankotriCards));
 }
 function applyBranding(){
-  document.getElementById('brandTitle').textContent = branding.title || 'Vivaah Suite';
+  // the family's names win over the plain product name, whichever of the two loads first
+  var _cn = (window.__vlCouple && window.__vlCouple.names) || '';
+  document.getElementById('brandTitle').textContent = branding.title || (_cn ? (window.VL_JASHN ? _cn : _cn + ' — Vivaah Suite') : 'Vivaah Suite');
   document.getElementById('brandTagline').textContent = branding.tagline || 'Wedding vendor budget & payment intelligence';
   document.title = window.VL_JASHN ? (branding.title ? branding.title + ' — Jashn by RMS' : 'Jashn by RMS — Family celebrations') : (branding.title || 'Vivaah Suite') + ' — Wedding Vendor Budget';
   const defaultLogo = document.getElementById('defaultLogo');
@@ -20697,7 +20750,7 @@ window.mobOpenGuest=function(id){
   var stdAction=hasMrg?'<button class="mob-dbtn" style="background:'+(g.stdSent?'#FFE4E8':'#FFF8E1')+';color:'+(g.stdSent?'#C62828':'#856404')+';border:1px solid '+(g.stdSent?'#C62828':'#D4A24C')+'" onclick="mobCloseGuest();if(typeof openStd===\'function\')openStd(\''+id+'\')">'+(g.stdSent?'❤️ STD Sent':'💌 STD')+'</button>':'';
   document.getElementById('mobGdActions').innerHTML=
     (ph?'<a href="tel:+'+ph+'" class="mob-dbtn mob-dbtn-call">📞 Call</a>':'')+
-    (ph?'<a href="https://wa.me/'+ph+'?text='+waMsg+'" target="_blank" class="mob-dbtn mob-dbtn-wa">💬 WhatsApp</a>':'')+
+    (ph?'<a href="https://api.whatsapp.com/send?phone='+ph+'&text='+waMsg+'" target="_blank" class="mob-dbtn mob-dbtn-wa">💬 WhatsApp</a>':'')+
     kankAction+
     stdAction+
     '<button class="mob-dbtn mob-dbtn-confirm" onclick="mobOpenConfirm(\''+id+'\')">✓ Confirm</button>'+
@@ -21084,7 +21137,7 @@ window.mobGenerateTY = function() {
     var ph = (g.phone||'').replace(/\D/g,'');
     var knownPfx=['91','65','971','974','966','968','973','965','44','1','61','64','60','852','81','49','33','39','41','31','46','27','254'];
     var hasCode = ph.length>=10&&knownPfx.some(function(p){return ph.startsWith(p);});
-    var waLink = ph ? 'https://wa.me/'+(hasCode?ph:'91'+ph)+'?text='+encodeURIComponent(msg) : '';
+    var waLink = ph ? 'https://api.whatsapp.com/send?phone='+(hasCode?ph:'91'+ph)+'&text='+encodeURIComponent(msg) : '';
     var tagInfo = {all:{c:'#1B5E20',bg:'#E8F5E9',l:'🎉 Attended All'},some:{c:'#E65100',bg:'#FFF3E0',l:'✨ Partial'},missed:{c:'#B71C1C',bg:'#FFEBEE',l:'💔 Missed You'},none:{c:'#555',bg:'#F5F5F5',l:'🙏 Couldn\'t Come'}};
     var ti = tagInfo[type]||tagInfo.none;
     var catOpts = ['all','some','missed','none'].map(function(c){return '<option value="'+c+'"'+(type===c?' selected':'')+'>'+tagInfo[c].l+'</option>';}).join('');
@@ -21175,7 +21228,7 @@ window.mobShowDash=function(){
   var _ma=document.getElementById('mobApp'); if(_ma) _ma.classList.remove('mob-inner');
   document.querySelectorAll('.mob-view').forEach(function(v){v.classList.remove('active');});
   document.getElementById('mobVDash').classList.add('active');
-  document.getElementById('mobTopTitle').textContent=(typeof branding!=='undefined'&&branding.title)||'🌸 Vivaah Suite';
+  document.getElementById('mobTopTitle').textContent=(typeof branding!=='undefined'&&branding.title)||((window.__vlCouple&&window.__vlCouple.names)?((window.VL_JASHN?'🎉 ':'🌸 ')+window.__vlCouple.names):'🌸 Vivaah Suite');
   document.getElementById('mobTopSub').textContent=(typeof branding!=='undefined'&&branding.tagline)||'Wedding Planner';
   document.getElementById('mobBtnBack').classList.remove('show');
   document.querySelectorAll('.mob-bnav-item').forEach(function(n){n.classList.remove('active');});
@@ -22059,7 +22112,7 @@ function mobOpenWAInvite(guestId) {
   var ph = (g.phone||'').replace(/\D/g,'');
   var knownPfx=['91','65','971','974','966','968','973','965','44','1','61','64','60','852','81','49','33','39','41','31','46','27','254'];
   var hasCode = ph.length>=10 && knownPfx.some(function(p){return ph.startsWith(p);});
-  window.location.href='https://wa.me/'+(hasCode?ph:'91'+ph)+'?text='+encodeURIComponent(msg);
+  window.location.href='https://api.whatsapp.com/send?phone='+(hasCode?ph:'91'+ph)+'&text='+encodeURIComponent(msg);
   g.waSent = true;
   g.invitationSent = true;
   if(typeof saveGuests==='function') saveGuests();
@@ -22094,7 +22147,7 @@ function mobResendRsvpLink(guestId) {
   var ph = (g.phone||'').replace(/\D/g,'');
   var knownPfx=['91','65','971','974','966','968','973','965','44','1','61','64','60','852','81','49','33','39','41','31','46','27','254'];
   var hasCode = ph.length>=10 && knownPfx.some(function(p){return ph.startsWith(p);});
-  window.location.href='https://wa.me/'+(hasCode?ph:'91'+ph)+'?text='+encodeURIComponent(msg);
+  window.location.href='https://api.whatsapp.com/send?phone='+(hasCode?ph:'91'+ph)+'&text='+encodeURIComponent(msg);
   if(typeof showToast==='function') showToast('📲 RSVP reminder sent!');
 }
 
@@ -23700,7 +23753,7 @@ window.renderRsvpTracker = function() {
     var shown=PR.filter(function(p){ return J ? p.id!=='wedding' : p.id==='wedding'; });
     box.innerHTML=shown.map(function(p){ return '<button type="button" class="vp-chip'+(cur===p.id?' on':'')+'" data-vpsel="'+p.id+'"><span>'+p.ic+'</span>'+esc(p.name.replace(' planner',''))+'</button>'; }).join('')
       +(J?'':'<a class="vp-chip vp-chip-out" href="'+esc(window.VL_JASHN_APP||'')+'?signup=engagement"><span>🎉</span>Family events on Jashn ›</a>');
-    var fine=$('saasSignupFine'); if(fine&&J&&!fine.getAttribute('data-j')){ fine.setAttribute('data-j','1'); fine.innerHTML='7-day free trial · No payment needed<br>Then one payment per event type, valid 3 months, from ₹499 + GST<br>You can buy any time from inside the app'; }
+    var fine=$('saasSignupFine'); if(fine&&J&&!fine.getAttribute('data-j')){ fine.setAttribute('data-j','1'); fine.innerHTML='7-day free trial · No payment needed<br>Then <b>from ₹499 + GST</b> per event type, for 3 months<br>Buy any time from inside the app'; }
     var pr=PR.filter(function(p){ return p.id===cur; })[0]||PR[0];
     var l1=$('saasLblPartner'), l2=$('saasLblDate'), i1=$('saasSignupPartner'), nm=$('saasSignupName');
     if(l1) l1.textContent=cur==='wedding'?'Partner Name':'Family / Host'; if(i1) i1.placeholder=pr.second;
@@ -23962,7 +24015,7 @@ window.renderRsvpTracker = function() {
     var has=ph.length>=10&&pf.some(function(p){ return ph.indexOf(p)===0; });
     return has?ph:'91'+ph;
   }
-  function waUrl(e,g,k){ var ph=phoneOf(g.p); return 'https://wa.me/'+ph+'?text='+encodeURIComponent(msgFor(e,g,k)); }
+  function waUrl(e,g,k){ var ph=phoneOf(g.p); return 'https://api.whatsapp.com/send?phone='+ph+'&text='+encodeURIComponent(msgFor(e,g,k)); }
   /* ---------- actions ---------- */
   function createEvent(type){
     if(!can()) return;
@@ -24010,8 +24063,11 @@ window.renderRsvpTracker = function() {
   function send(gid,k){
     if(!can()) return; if(lockedSend()) return; var e=curEv(), g=guestOf(gid); if(!e||!g) return;
     if(k==='inv'&&e.rr!==0&&tlOn(e)&&!tlLink(e,g)&&!(window.vlProd&&window.vlProd.isTrial(e.type))){
-      if(!tlErr[e.k||'']&&tlRoleOk()){ tlNext[e.k||'']=0; tlSync(e); toast('Preparing reply links… tap again in a few seconds.'); return; }
-      toast('Reply links are not available right now, so this invitation asks the family to reply 1, 2 or 3.');
+      // no reply link for this family yet: do not send an invitation without one
+      if(!tlErr[e.k||'']&&tlRoleOk()){ tlNext[e.k||'']=0; tlSync(e); toast('Reply links not ready yet. Preparing them… tap again in a few seconds.'); return false; }
+      var er=tlErr[e.k||''];
+      toast(er==='notactive'?'Reply links not ready yet: this event type is not on your account. Start its free trial or buy it from Plans.':(er==='signin'?'Reply links not ready yet. Please sign in again.':'Reply links not ready yet. Check your internet and tap Try again.'));
+      render(); return false;
     }
     var url=waUrl(e,g,k);
     var w=null; try{ w=window.open(url,'_blank','noopener'); }catch(x){}
@@ -24024,7 +24080,7 @@ window.renderRsvpTracker = function() {
     var f=k==='inv'?'s':'t', g=null;
     for(var i=0;i<e.g.length;i++){ if(!e.g[i][f]){ g=e.g[i]; break; } }
     if(!g){ toast('Everyone is done.'); return; }
-    batch[k]++; send(g.i,k);
+    if(send(g.i,k)!==false) batch[k]++;
   }
   var cardBusy=false;
   async function driveFetch(url,opt,_r){
@@ -24159,6 +24215,7 @@ window.renderRsvpTracker = function() {
   function tlPut(e){ try{ localStorage.setItem('vs-evtk-'+e.k,JSON.stringify(TL[e.k])); }catch(x){} }
   function tlInfo(e){ return {type:e.type,title:e.title||'',host:e.host||'',names:e.names||'',date:e.date||'',time:e.time||'',venue:e.venue||'',note:e.note||'',card:cardUrl(e)}; }
   function tlSig(e){ return JSON.stringify(tlInfo(e)); }
+  var tlFresh={};
   function tlNeed(e){ var c=tlCache(e); if(!c||c.sig!==tlSig(e)) return true; return e.g.some(function(g){ return !c.t[g.i]; }); }
   function tlLink(e,g){
     if(!tlOn(e)||!e.k||!g||!g.i) return '';
@@ -24173,8 +24230,9 @@ window.renderRsvpTracker = function() {
     if(!tlRoleOk()) return '';
     var k=e.k||'', c=tlCache(e), ready=c?e.g.filter(function(g){ return c.t[g.i]; }).length:0, err=tlErr[k];
     if(err){
-      var why=err==='signin'?'Please sign in again to make reply links.':(err==='net'?'Could not reach the server. Check your internet.':err);
-      return '<div class="ev-tl warn">'+esc(why)+' Until then, invitations use the 1 / 2 / 3 reply line. <button type="button" class="btn btn-ghost" data-ev="tlretry">Try again</button></div>';
+      var tn=(window.vlProd&&window.vlProd.nameOf&&window.vlProd.nameOf(e.type))||'this event type';
+      var why=err==='signin'?'Please sign in again to make reply links.':(err==='net'?'Could not reach the server. Check your internet.':(err==='notactive'?(tn+' is not on your account yet, so reply links cannot be made. Start its free trial or buy it from Plans.'):err));
+      return '<div class="ev-tl warn">'+esc(why)+' Invitations are sent only once reply links are ready. <button type="button" class="btn btn-ghost" data-ev="tlretry">Try again</button>'+(err==='notactive'?' <button type="button" class="btn btn-ghost" onclick="try{vlPlansOpen(\''+esc(e.type)+'\')}catch(x){}">See plans</button>':'')+'</div>';
     }
     var h='<div class="ev-tl">'+(ready===e.g.length?'✓ Reply links ready for all '+ready+(ready===1?' family':' families'):'Preparing reply links… ('+ready+' of '+e.g.length+')')
       +(c&&c.until?' · replies close after '+esc(fmtDate(c.until,'en'))+'':'')+'</div>';
@@ -24203,7 +24261,9 @@ window.renderRsvpTracker = function() {
         // this event's id is registered to a different account (for example a sheet copied from someone else): give it a fresh id
         tlRetried[k]=1; tlBusy[k]=0; delete TL[k]; e.k=rid(); queueSave(); return tlSync(e);
       }
-      if(!j||!j.ok) throw new Error(r.status===403?((j&&j.error)||'This event type is not active on your account.'):'net');
+      if(r.status===403&&j&&/not active/.test(j.error||'')&&!tlFresh[k]){ tlFresh[k]=1; PASS=null; tlBusy[k]=0; return tlSync(e); }
+      if(!j||!j.ok) throw new Error(r.status===403?(/not active/.test((j&&j.error)||'')?'notactive':((j&&j.error)||'notactive')):'net');
+      tlFresh[k]=0;
       if(sid()!==id||e.k!==k) return;
       var c=tlCache(e); Object.keys(j.tokens||{}).forEach(function(gg){ c.t[gg]=j.tokens[gg]; }); c.sig=sig; c.until=j.until||''; tlPut(e);
       tlErr[k]=''; tlNext[k]=0;
@@ -24295,7 +24355,7 @@ window.renderRsvpTracker = function() {
     if(!S.tests) S.tests={};
     if(S.tests[e.type]){ toast('Your free test message is already used. Unlock to send to guests.'); return; }
     var no=String(($('evTestNo')||{}).value||'').replace(/\D/g,''); if(no.length<10){ toast('Type your own WhatsApp number first.'); return; }
-    var l=langOk(e.lang), url='https://wa.me/'+phoneOf(no)+'?text='+encodeURIComponent(fill(tplText(e,'inv',l),e,{n:'Guest'},l,'inv'));
+    var l=langOk(e.lang), url='https://api.whatsapp.com/send?phone='+phoneOf(no)+'&text='+encodeURIComponent(fill(tplText(e,'inv',l),e,{n:'Guest'},l,'inv'));
     S.tests[e.type]=1; queueSave();
     var w=null; try{ w=window.open(url,'_blank','noopener'); }catch(x){} if(!w){ try{ location.href=url; }catch(x2){} }
   }
@@ -24411,7 +24471,7 @@ window.renderRsvpTracker = function() {
     else if(a==='delg') delGuest(gid); else if(a==='delevent') delEvent();
     else if(a==='tltog'){ if(!can()) return; var et=curEv(); if(et){ if(t.checked) delete et.tl; else et.tl=0; queueSave(); render(); } }
     else if(a==='tlcheck'){ var ep=curEv(); if(ep) tlPull(ep,true); }
-    else if(a==='tlretry'){ var eq=curEv(); if(eq){ tlErr[eq.k||'']=''; tlNext[eq.k||'']=0; tlSync(eq); render(); } }
+    else if(a==='tlretry'){ var eq=curEv(); if(eq){ PASS=null; tlFresh[eq.k||'']=0; tlErr[eq.k||'']=''; tlNext[eq.k||'']=0; tlSync(eq); render(); } }
     else if(a==='rrtog'){ if(!can()) return; var er=curEv(); if(er){ if(t.checked) delete er.rr; else er.rr=0; queueSave(); render(); } }
     else if(a==='cardpick'){ if(!can()) return; var fi=$('evCardIn'); if(fi){ fi.value=''; fi.click(); } }
     else if(a==='cardrm'){ if(!can()) return; var ec=curEv(); if(ec){ ec.card=null; queueSave(); render(); toast('Card link removed from the message. The file stays in your Drive.'); } }
