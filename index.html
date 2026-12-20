@@ -8114,7 +8114,7 @@ async function vlFamInvite(){
       var fam = (window._coupleNames || document.title || 'our family').replace(/ — Vivaah Suite$/, '');
       var msg = 'Namaste ' + (name || '') + '! 🌸\n\nWe have added you to help plan our event on Vivaah.\n\nOpen ' + location.origin + ', tap "Invited by family? Sign in with Google" and sign in with ' + email + '.\n\nNo password needed.';
       var num = phone.length === 10 ? '91' + phone : phone;
-      window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+      window.open('https://api.whatsapp.com/send?phone=' + num + '&text=' + encodeURIComponent(msg), '_blank', 'noopener');   // direct address keeps emojis intact (wa.me breaks them on desktop)
     }
   }
   showToast(d.member.status === 'pending' ? 'Saved. Vivaah will approve it, then the invite goes out.' + note : (d.mailed ? '✓ Invite sent to ' + email + '.' : '✓ Saved. The email could not be sent, so please tell them yourself.') + note);
@@ -8152,6 +8152,15 @@ document.addEventListener('change', async function(e){
 var _vlFamG = null;
 function vlFamJoin(){
   var msg = document.getElementById('vlFamJoinMsg'); msg.textContent = '';
+  // Phones (and browsers opened from Gmail / WhatsApp) lose Google's pop-up window, so there the whole page goes to Google
+  // and comes back here. Needs this page's address in the Google OAuth client's "Authorized redirect URIs".
+  if (vlFamUseRedirect()) {
+    var st = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(function(b){ return b.toString(16).padStart(2,'0'); }).join('');
+    try{ sessionStorage.setItem('vl-fam-state', st); }catch(e){}
+    var q = { client_id: GOOGLE_CLIENT_ID, redirect_uri: location.origin + '/', response_type: 'token', scope: SHEETS_SCOPE + ' openid email', prompt: 'select_account', state: 'fam.' + st, include_granted_scopes: 'true' };
+    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + Object.keys(q).map(function(k){ return k + '=' + encodeURIComponent(q[k]); }).join('&');
+    return;
+  }
   try{
     if (!window.google || !google.accounts || !google.accounts.oauth2) { msg.textContent = 'Google sign-in is still loading. Please try again in a moment.'; return; }
     google.accounts.oauth2.initTokenClient({ client_id: GOOGLE_CLIENT_ID, scope: SHEETS_SCOPE + ' openid email', callback: function(resp){
@@ -8190,6 +8199,26 @@ async function vlFamJoinWith(tenant){
   }catch(e){ msg.style.color = '#ffb3b3'; msg.textContent = 'Could not connect. Check your internet.'; }
 }
 document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-fam-pick]'); if (b) vlFamJoinWith(b.getAttribute('data-fam-pick')); });
+function vlFamUseRedirect(){
+  try{ if (localStorage.getItem('vl-fam-popup') === '1') return false; }catch(e){}
+  return /Android|iPhone|iPad|iPod|Mobile|FBAN|FBAV|Instagram|WhatsApp|GSA\//i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+}
+// coming back from Google's page: #access_token=…&state=fam.<code>
+(function(){
+  var h = String(location.hash || '');
+  if (!/[#&]state=fam\./.test(h)) return;
+  var p = {}; h.slice(1).split('&').forEach(function(kv){ var i = kv.indexOf('='); if (i > 0) p[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' ')); });
+  try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}   // the token never stays in the address bar
+  var want = ''; try{ want = sessionStorage.getItem('vl-fam-state') || ''; sessionStorage.removeItem('vl-fam-state'); }catch(e){}
+  function show(t){ var m = document.getElementById('vlFamJoinMsg'); if (m) { m.style.color = '#ffb3b3'; m.textContent = t; } }
+  function go(){
+    if (p.error) { show(p.error === 'access_denied' ? 'Google sign-in was cancelled.' : 'Google sign-in failed: ' + p.error); return; }
+    if (!p.access_token || !want || p.state !== 'fam.' + want) { show('Google sign-in could not be confirmed. Please tap the button again.'); return; }
+    _vlFamG = { token: p.access_token, exp: Date.now() + ((parseInt(p.expires_in, 10) || 3500) * 1000) };
+    vlFamJoinWith('');
+  }
+  if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+})();
 // after the page reloads, the helper's own Google sign-in is handed to the normal Google Sheets connection
 async function vlRelSeedGoogle(){
   var rel = vlRelative(); if (!rel || !rel.gtok) return;
