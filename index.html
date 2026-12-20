@@ -5333,6 +5333,89 @@ function showFuncRsvpPortal(guestId) {
   });
 }
 
+/* ══ WEDDING RSVP: LIGHT LOOK (same feel as the family-event reply page) ══════════════════
+   Only the look changes. Both guest pages (#guestRsvpPortal: Yes / Maybe / No, #funcRsvpPortal: per function) are built
+   exactly as before; this layer repaints them as they appear: cream page, white card, maroon text, gold accents.
+   The emojis (🌸 🪔 🌿 🎶 💛 💍 🎊) are untouched. To go back to the dark look, set VL_RSVP_LIGHT = false. */
+var VL_RSVP_LIGHT = true;
+(function(){
+  if (!VL_RSVP_LIGHT) return;
+  var INK = '#2b2320', SOFT = '#5d4c42', MUTED = '#8a786b', MAROON = '#7A1F3D', LINE = '#EADFCC', TINT = '#F3EADB';
+  function parts(v){ var m = /rgba?\(([^)]+)\)/.exec(String(v||'')); if (!m) return null; var a = m[1].split(',').map(function(x){ return parseFloat(x); }); return { r:a[0], g:a[1], b:a[2], a: a.length > 3 ? a[3] : 1 }; }
+  function isWhite(c){ return c && c.r >= 235 && c.g >= 235 && c.b >= 235; }
+  function isGold(c){ return c && c.r >= 190 && c.r > c.g && c.g > c.b && c.g >= 140 && c.b <= 180; }
+  function isDark(c){ return c && (c.r + c.g + c.b) < 260 && !(c.r === 122 && c.g === 31 && c.b === 61); }   // never our own maroon
+  function paint(el){
+    if (!el || el.nodeType !== 1 || !el.style) return;
+    var st = el.style, c;
+    if (st.color) {
+      c = parts(st.color);
+      if (isWhite(c)) st.color = c.a >= 0.7 ? INK : (c.a >= 0.45 ? SOFT : MUTED);
+      else if (isGold(c)) st.color = MAROON;
+    }
+    var bi = st.backgroundImage || '';
+    if (bi && bi !== 'none') {
+      if (/radial-gradient/.test(bi) && st.position === 'fixed') st.display = 'none';            // decorative glows
+      else if (/rgba?\((201|212|248|233), ?(168|162|212|201), ?(76|157|122)(, ?1)?\)/.test(bi)) { st.backgroundImage = 'none'; st.backgroundColor = MAROON; st.color = '#fff'; }   // gold buttons
+      else if (/gradient/.test(bi)) { st.backgroundImage = 'none'; st.backgroundColor = /rgba?\((212|201), ?(162|168), ?76, ?0\./.test(bi) ? TINT : '#fff'; }
+    }
+    if (st.backgroundColor) {
+      c = parts(st.backgroundColor);
+      if (isWhite(c) && c.a < 1) st.backgroundColor = c.a <= 0.15 ? '#fff' : TINT;
+      else if (isGold(c) && c.a < 1) st.backgroundColor = 'rgba(122,31,61,0.07)';
+      else if (isDark(c) && c.a > 0.3 && el.id !== 'guestRsvpPortal' && el.id !== 'funcRsvpPortal') st.backgroundColor = TINT;
+    }
+    ['borderColor','borderTopColor','borderBottomColor','borderLeftColor','borderRightColor'].forEach(function(k){
+      if (!st[k]) return; c = parts(st[k]);
+      if (isWhite(c)) st[k] = LINE; else if (isGold(c)) st[k] = c.a < 0.5 ? LINE : MAROON;
+    });
+    if (st.boxShadow && /rgba?\((212|201), ?(162|168)/.test(st.boxShadow)) st.boxShadow = '0 4px 14px rgba(122,31,61,0.18)';
+  }
+  function paintAll(root){ paint(root); var all = root.querySelectorAll('*'); for (var i = 0; i < all.length; i++) paint(all[i]); }
+  var css = document.createElement('style');
+  css.textContent = [
+    '#guestRsvpPortal,#funcRsvpPortal{background:#FBF6EE !important;color:'+INK+'}',
+    '#guestRsvpPortal>div:first-child{background:#fff;border:1px solid '+LINE+';border-radius:18px;padding:22px 18px 18px;box-shadow:0 2px 16px rgba(74,20,38,.06);margin-bottom:10px}',
+    '#funcRsvpPortal>div[style*="max-width"]{background:#fff;border:1px solid '+LINE+';border-radius:18px;margin:18px auto 30px !important;box-shadow:0 2px 16px rgba(74,20,38,.06)}',
+    '#guestRsvpPortal>div:first-child>div:nth-child(2),#funcRsvpPortal .serif{font-family:Georgia,"Times New Roman",serif !important;color:#4A1426 !important}',
+    '#funcRsvpPortal .frp-card,#funcRsvpPortal .frp-section{background:#fff !important;border-color:'+LINE+' !important}',
+    '#funcRsvpPortal .frp-card.attending{border-color:'+MAROON+' !important;box-shadow:0 2px 10px rgba(122,31,61,.08) !important}',
+    '#funcRsvpPortal .frp-toggle{border-color:#D9C7AB !important}',
+    '#funcRsvpPortal .frp-card.attending .frp-toggle{background:'+MAROON+' !important;border-color:'+MAROON+' !important;color:#fff !important}',
+    '#funcRsvpPortal .frp-ev-name{color:#4A1426 !important}',
+    '#funcRsvpPortal .frp-ev-date{color:'+MUTED+' !important}',
+    '#funcRsvpPortal .frp-ev-body{border-top-color:'+LINE+' !important}',
+    '#funcRsvpPortal .frp-label{color:'+MUTED+' !important}',
+    '#funcRsvpPortal .frp-section-title{color:'+MAROON+' !important}',
+    '#funcRsvpPortal .frp-divider{background:'+LINE+' !important}',
+    '#funcRsvpPortal .frp-counter{background:'+TINT+' !important;border-color:'+LINE+' !important}',
+    '#funcRsvpPortal .frp-counter button{background:transparent !important;color:'+MAROON+' !important;border-color:'+LINE+' !important}',
+    '#funcRsvpPortal .frp-counter input{background:#fff !important;color:'+INK+' !important}',
+    '#funcRsvpPortal .frp-food-btn,#funcRsvpPortal .frp-radio,#funcRsvpPortal .frp-loc-btn{background:#fff !important;border-color:#E2D4BE !important;color:#4A1426 !important}',
+    '#funcRsvpPortal .frp-food-btn.sel,#funcRsvpPortal .frp-radio.sel,#funcRsvpPortal .frp-loc-btn.sel,#funcRsvpPortal .frp-radio.active,#funcRsvpPortal .frp-loc-btn.active{background:'+MAROON+' !important;border-color:'+MAROON+' !important;color:#fff !important}',
+    '#funcRsvpPortal .frp-input,#guestRsvpPortal input,#guestRsvpPortal textarea{background:#fff !important;border-color:'+LINE+' !important;color:'+INK+' !important}',
+    '#funcRsvpPortal .frp-input::placeholder,#guestRsvpPortal input::placeholder,#guestRsvpPortal textarea::placeholder{color:#a89888 !important}',
+    '#funcRsvpPortal .frp-submit{background:'+MAROON+' !important;color:#fff !important;box-shadow:0 4px 14px rgba(122,31,61,.18) !important}',
+    '#funcRsvpPortal .frp-nights-badge{color:#2E7D32 !important}',
+    '#funcRsvpPortal input[type=date],#funcRsvpPortal input[type=time]{color-scheme:light}'
+  ].join('\n');
+  document.head.appendChild(css);
+  function watch(root){
+    if (root.__vlLight) return; root.__vlLight = true;
+    paintAll(root);
+    try {
+      new MutationObserver(function(list){
+        list.forEach(function(m){
+          if (m.type === 'attributes') paint(m.target);
+          else m.addedNodes.forEach(function(n){ if (n.nodeType === 1) paintAll(n); });
+        });
+      }).observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
+    } catch(e) {}
+  }
+  function scan(){ ['guestRsvpPortal','funcRsvpPortal'].forEach(function(id){ var el = document.getElementById(id); if (el) watch(el); }); }
+  try { new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true }); } catch(e) { setInterval(scan, 400); }
+})();
+
 function _buildFuncRsvpPortal(guestId, guestName, coupleName, familyName, invitedEvents, maxGuests, tl, EMOJIS, saved, WORKER) {
   var old = document.getElementById('funcRsvpPortal');
   if (old) old.remove();
@@ -5366,6 +5449,13 @@ function _buildFuncRsvpPortal(guestId, guestName, coupleName, familyName, invite
       .frp-food-btn { padding:8px 16px; border-radius:24px; font-size:12px; font-weight:700; cursor:pointer; border:1.5px solid rgba(255,255,255,0.2); background:transparent; color:rgba(255,255,255,0.55); transition:all 0.2s; white-space:nowrap; }
       .frp-food-btn.sel { border-color:#D4A24C; background:rgba(212,162,76,0.18); color:#F8D49D; }
       .frp-radio-row { display:flex; gap:8px; flex-wrap:wrap; }
+      .frp-opts { display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; align-items:stretch; }
+      .frp-opt { flex-direction:column !important; align-items:center !important; justify-content:flex-start; text-align:center; gap:3px !important; padding:11px 6px 10px !important; min-height:94px; }
+      .frp-opt .frp-ico { font-size:22px; line-height:1.15; }
+      .frp-opt .frp-tt { font-size:12.5px; font-weight:700; line-height:1.25; }
+      .frp-opt .frp-sub { font-size:10.5px; opacity:0.75; line-height:1.3; }
+      #frStayDetails, #frPickupDetails, #frDropDetails { margin-top:14px; }
+      #funcRsvpPortal .frp-section .frp-section-title { margin-bottom:10px; }
       .frp-radio { display:flex; align-items:center; gap:7px; padding:8px 14px; border-radius:10px; border:1.5px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); cursor:pointer; transition:all 0.2s; color:rgba(255,255,255,0.65); font-size:13px; }
       .frp-radio.sel { border-color:#D4A24C; background:rgba(212,162,76,0.15); color:#F8D49D; font-weight:600; }
       .frp-radio input[type=radio] { accent-color:#D4A24C; width:14px; height:14px; }
@@ -5575,12 +5665,13 @@ function _buildFuncRsvpPortal(guestId, guestName, coupleName, familyName, invite
     +'<div class="frp-section" style="margin-top:8px;">'
       +'<div class="frp-section-title">🏨 Hotel Stay</div>'
       // Stay options
-      +'<div class="frp-radio-row" style="margin-bottom:14px;">'
+      +'<div class="frp-radio-row frp-opts">'
         +[{v:'host',l:'🏨 On host\'s arrangement',i:'We\'ll book for you'},{v:'own',l:'🏠 Own arrangement',i:'Booking myself'},{v:'no',l:'🏃 Not staying',i:'Local / day visit'}].map(function(o){
           var isSel = (savedStay.type||'no')===o.v;
-          return '<label class="frp-radio'+(isSel?' sel':'')+'" id="frstayopt-'+o.v+'" onclick="frsvpStayOpt(\''+o.v+'\')" style="flex:1;min-width:calc(33% - 6px);flex-direction:column;align-items:flex-start;gap:3px;">'
-            +'<span style="font-size:12px;font-weight:700;">'+o.l+'</span>'
-            +'<span style="font-size:10px;opacity:0.6;">'+o.i+'</span>'
+          return '<label class="frp-radio frp-opt'+(isSel?' sel':'')+'" id="frstayopt-'+o.v+'" onclick="frsvpStayOpt(\''+o.v+'\')" style="">'
+            +'<span class="frp-ico">'+o.l.split(' ')[0]+'</span>'
+            +'<span class="frp-tt">'+o.l.split(' ').slice(1).join(' ')+'</span>'
+            +'<span class="frp-sub">'+o.i+'</span>'
             +'<input type="radio" name="frStayType" value="'+o.v+'" '+(isSel?'checked':'')+' style="display:none;">'
           +'</label>';
         }).join('')
@@ -5608,12 +5699,13 @@ function _buildFuncRsvpPortal(guestId, guestName, coupleName, familyName, invite
     // ── Section: Pickup / Transport ──
     +'<div class="frp-section">'
       +'<div class="frp-section-title">🚐 Arrival & Pickup</div>'
-      +'<div class="frp-radio-row" style="margin-bottom:14px;">'
+      +'<div class="frp-radio-row frp-opts">'
         +[{v:'host',l:'🚐 Need pickup',i:'Please arrange car'},{v:'own',l:'🚗 Own vehicle',i:'Coming myself'},{v:'no',l:'🏠 Local guest',i:'No pickup needed'}].map(function(o){
           var isSel = (savedPickup.type||'no')===o.v;
-          return '<label class="frp-radio'+(isSel?' sel':'')+'" id="frpickopt-'+o.v+'" onclick="frsvpPickupOpt(\''+o.v+'\')" style="flex:1;min-width:calc(33% - 6px);flex-direction:column;align-items:flex-start;gap:3px;">'
-            +'<span style="font-size:12px;font-weight:700;">'+o.l+'</span>'
-            +'<span style="font-size:10px;opacity:0.6;">'+o.i+'</span>'
+          return '<label class="frp-radio frp-opt'+(isSel?' sel':'')+'" id="frpickopt-'+o.v+'" onclick="frsvpPickupOpt(\''+o.v+'\')" style="">'
+            +'<span class="frp-ico">'+o.l.split(' ')[0]+'</span>'
+            +'<span class="frp-tt">'+o.l.split(' ').slice(1).join(' ')+'</span>'
+            +'<span class="frp-sub">'+o.i+'</span>'
             +'<input type="radio" name="frPickupType" value="'+o.v+'" '+(isSel?'checked':'')+' style="display:none;">'
           +'</label>';
         }).join('')
@@ -5654,12 +5746,13 @@ function _buildFuncRsvpPortal(guestId, guestName, coupleName, familyName, invite
     // ── Section: Drop / Departure ──
     +'<div class="frp-section">'
       +'<div class="frp-section-title">🚐 Departure & Drop</div>'
-      +'<div class="frp-radio-row" style="margin-bottom:14px;">'
-        +[{v:'host',l:'🚐 Need drop',i:'Please arrange car'},{v:'own',l:'🚗 Own vehicle',i:'Going myself'},{v:'no',l:'🏠 Local / no drop',i:'No drop needed'}].map(function(o){
+      +'<div class="frp-radio-row frp-opts">'
+        +[{v:'host',l:'🚐 Need drop',i:'Please arrange car'},{v:'own',l:'🚗 Own vehicle',i:'Going myself'},{v:'no',l:'🏠 Local guest',i:'No drop needed'}].map(function(o){
           var isSel = (savedDrop.type||'no')===o.v;
-          return '<label class="frp-radio'+(isSel?' sel':'')+'" id="frdropopt-'+o.v+'" onclick="frsvpDropOpt(\''+o.v+'\')" style="flex:1;min-width:calc(33% - 6px);flex-direction:column;align-items:flex-start;gap:3px;">'
-            +'<span style="font-size:12px;font-weight:700;">'+o.l+'</span>'
-            +'<span style="font-size:10px;opacity:0.6;">'+o.i+'</span>'
+          return '<label class="frp-radio frp-opt'+(isSel?' sel':'')+'" id="frdropopt-'+o.v+'" onclick="frsvpDropOpt(\''+o.v+'\')" style="">'
+            +'<span class="frp-ico">'+o.l.split(' ')[0]+'</span>'
+            +'<span class="frp-tt">'+o.l.split(' ').slice(1).join(' ')+'</span>'
+            +'<span class="frp-sub">'+o.i+'</span>'
             +'<input type="radio" name="frDropType" value="'+o.v+'" '+(isSel?'checked':'')+' style="display:none;">'
           +'</label>';
         }).join('')
