@@ -55,7 +55,7 @@ function vlBrandRoute(sub){
     var ps=(sub&&sub.products)||{}, wed=!!(ps.wedding&&ps.wedding.ok), fam=false;
     Object.keys(ps).forEach(function(k){ if(k!=='wedding'&&ps[k]&&ps[k].ok) fam=true; });
     var to='';
-    if(window.VL_JASHN&&wed) to='https://vivaah-ledger.rmsfincoresolutions.com/';
+    if(window.VL_JASHN&&wed) to='https://vivaah-suite.rmsfincoresolutions.com/';
     else if(!window.VL_JASHN&&!wed&&fam&&/rmsfincoresolutions\.com$|pages\.dev$/.test(location.hostname)) to=window.VL_JASHN_APP;
     if(!to) return;
     window.__vlRouted=1;
@@ -75,6 +75,20 @@ document.addEventListener('DOMContentLoaded',function(){
   window.vlPlansAfterAuth=function(sub){ var r; try{ r=o&&o.apply(this,arguments); }catch(e){} vlBrandRoute(sub); return r; };
 });
 function vlBrandName(){ return window.VL_JASHN ? 'Jashn by RMS' : 'Vivaah'; }
+/* The old address (vivaah-ledger…) moves people to the new one (vivaah-suite…), still signed in when they were.
+   Guest reply pages (r.html) are separate files and keep working on both addresses. */
+(function(){
+  if(location.hostname!=='vivaah-ledger.rmsfincoresolutions.com') return;
+  if(/access_token=|#vlh=/.test(location.hash||'')) return;
+  var NEW='https://vivaah-suite.rmsfincoresolutions.com', dest=NEW+location.pathname+location.search;
+  document.documentElement.style.visibility='hidden';
+  var t=''; try{ t=sessionStorage.getItem('vivaah_saas_token')||''; }catch(e){}
+  if(!t){ location.replace(dest+(location.hash||'')); return; }
+  fetch('https://vivaah-saas.rms-d21.workers.dev/handoff',{method:'POST',headers:{'Authorization':'Bearer '+t}})
+    .then(function(r){ return r.json(); })
+    .then(function(j){ location.replace(dest+(j&&j.ok&&j.code?'#vlh='+j.code:'')); })
+    .catch(function(){ location.replace(dest); });
+})();
 if(window.VL_JASHN){ (function(){
   function fix(){ try{
     var t=document.getElementById('brandTitle'); if(t&&/^\s*Vivaah Suite\s*$/.test(t.textContent)) t.textContent='Jashn by RMS';
@@ -9721,7 +9735,7 @@ async function sendReminderEmail(subject, bodyText, userEmail) {
           requester_email: 'noreply@vivaah-ledger.pages.dev',
           approve_url: '',
           reject_url: '',
-          app_url: 'https://vivaah-ledger.pages.dev',
+          app_url: 'https://vivaah-suite.rmsfincoresolutions.com',
           time: bodyText,
         },
       }),
@@ -9803,7 +9817,7 @@ async function checkReminders() {
           ${rows}
         </table>
         <div style="margin-top:20px;text-align:center;">
-          <a href="https://vivaah-ledger.pages.dev" style="display:inline-block;background:linear-gradient(135deg,#8B1A6B,#C4306A);color:#fff;text-decoration:none;padding:12px 28px;border-radius:25px;font-size:14px;font-weight:700;">🌸 Open Vivaah Suite</a>
+          <a href="https://vivaah-suite.rmsfincoresolutions.com" style="display:inline-block;background:linear-gradient(135deg,#8B1A6B,#C4306A);color:#fff;text-decoration:none;padding:12px 28px;border-radius:25px;font-size:14px;font-weight:700;">🌸 Open Vivaah Suite</a>
         </div>
         <div style="font-size:11px;color:#aaa;text-align:center;margin-top:16px;">Items disappear once marked as done in the app.</div>
       </div></div>`;
@@ -16382,7 +16396,7 @@ window.epShowTab=epShowTab;
 
 /* EP Decor Module */
 // ── Google Drive Upload Helper ─────────────────────────────────────
-// Uploads a file to Google Drive under Vivaah Ledger/[module]/[subfolder]/
+// Uploads a file to Google Drive under Vivaah Suite/[module]/[subfolder]/
 // Returns: { id, name, webViewLink } or throws error
 
 async function gDriveUpload(file, module, subfolder, opts){
@@ -24195,11 +24209,11 @@ window.renderRsvpTracker = function() {
      The event gets a random id (e.k). The worker signs one token per family for that event; the link carries it.
      Only this account (with its signed pass) can read the replies. Answers are applied once each, in order of arrival:
      e.ap is the time of the newest answer already applied, so a change made by hand afterwards is kept until the family answers again. */
-  var TL_ORIGINS=['https://vivaah-ledger.pages.dev','https://vivaah-ledger.rmsfincoresolutions.com','https://jashn.rmsfincoresolutions.com'];
+  var TL_ORIGINS=['https://vivaah-ledger.pages.dev','https://vivaah-ledger.rmsfincoresolutions.com','https://vivaah-suite.rmsfincoresolutions.com','https://jashn.rmsfincoresolutions.com'];
   function rid(){ var b=new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode.apply(null,b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
   function tlOn(e){ return !!e&&e.rr!==0; }   // the tap-to-reply link is always used (the old 1 / 2 / 3 choice was removed)
   function tlRoleOk(){ var m=/role-(\w+)/.exec(document.body.className||''); var r=m?m[1]:''; return r!=='viewer'&&r!=='eventmanager'; }
-  function appBase(){ var o=location.origin; return TL_ORIGINS.indexOf(o)>=0?o:TL_ORIGINS[1]; }
+  function appBase(){ var o=location.origin; return TL_ORIGINS.indexOf(o)>=0?o:TL_ORIGINS[2]; }
   async function getPass(){
     if(PASS&&PASS.who===tplWho()&&PASS.exp*1000-Date.now()>120000) return PASS.p;
     var h=tplAuth(); if(!h) return null;
