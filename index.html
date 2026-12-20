@@ -11,6 +11,39 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-72x72.png">
 <title>Vivaah Suite — Wedding Vendor Budget</title>
+<script>
+/* Two brands, one app. On jashn.rmsfincoresolutions.com the app wears Jashn by RMS (family celebrations);
+   everywhere else it is Vivaah Suite (weddings). A family-event sign-up link that lands on Vivaah moves to Jashn. */
+(function(){
+  var J='https://jashn.rmsfincoresolutions.com/app';
+  window.VL_JASHN_APP=J;
+  window.VL_JASHN=/^jashn\./i.test(location.hostname);
+  if(window.VL_JASHN){
+    document.documentElement.classList.add('vl-jashn');
+    document.title='Jashn by RMS — Family celebrations';
+    var m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content','#2B2D6E');
+    var mf=document.querySelector('link[rel="manifest"]'); if(mf) mf.parentNode.removeChild(mf);
+  } else {
+    try{ var sp=new URLSearchParams(location.search).get('signup');
+      if(sp && /^(engagement|babyshower|housewarming|birthday|anniversary|puja)$/.test(sp)) location.replace(J+location.search); }catch(e){}
+  }
+})();
+function vlAppHome(){ return window.VL_JASHN ? location.origin + '/app' : location.origin + '/'; }
+function vlBrandName(){ return window.VL_JASHN ? 'Jashn by RMS' : 'Vivaah'; }
+if(window.VL_JASHN){ (function(){
+  function fix(){ try{
+    var t=document.getElementById('brandTitle'); if(t&&/^\s*Vivaah Suite\s*$/.test(t.textContent)) t.textContent='Jashn by RMS';
+    var g=document.getElementById('brandTagline'); if(g&&/vendor budget|Wedding/i.test(g.textContent)) g.textContent='Family celebrations, organised';
+    var mt=document.getElementById('mobTopTitle'); if(mt&&/Vivaah Suite/.test(mt.textContent)) mt.textContent='🎉 Jashn by RMS';
+    var ms=document.getElementById('mobTopSub'); if(ms&&/^\s*Wedding Planner\s*$/.test(ms.textContent)) ms.textContent='Family celebrations';
+    var f=document.getElementById('pageFooter'); if(f&&!f.getAttribute('data-j')){ f.setAttribute('data-j','1'); var w=f.querySelectorAll('div'); for(var i=0;i<w.length;i++){ if(!w[i].children.length&&/Vivaah Suite/.test(w[i].innerHTML)) w[i].innerHTML=w[i].innerHTML.replace('Vivaah Suite','Jashn by RMS'); } }
+    var gs=document.getElementById('globalSearchInput'); if(gs&&/vendors and guests/.test(gs.placeholder||'')&&document.body.classList.contains('vp-nowed')) gs.placeholder='Search guests…';
+    var fc=document.getElementById('footerCoupleName'); if(fc&&/Mrishana/.test(fc.textContent)) fc.textContent='your family';
+    var ix=document.getElementById('egEmailInput'); 
+  }catch(e){} }
+  document.addEventListener('DOMContentLoaded',fix); setInterval(fix,800);
+})(); }
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1924,6 +1957,143 @@ body.role-eventmanager #mobNavPrint,body.role-eventmanager #mobTabSeat,body.role
 .vp-chip span{font-size:15px}
 .vp-chip.on{background:#C9A84C;color:#3E0F1C;border-color:#C9A84C}
 .vp-chip-note{font-size:12px;color:rgba(247,226,168,.75);margin-top:8px;line-height:1.4}
+.vp-chip-out{text-decoration:none;border-style:dashed}
+.vj-mark{display:none}
+/* ===== Jashn by RMS look (jashn.rmsfincoresolutions.com) ===== */
+html.vl-jashn #saasAuthOverlay{background:#FFF8EE!important}
+html.vl-jashn #saasAuthOverlay img[data-vl="logo"]{display:none!important}
+html.vl-jashn .vj-mark{display:block;text-align:center;font:800 40px/1 'Inter',sans-serif;color:#2B2D6E;letter-spacing:-.02em;padding:6px 0 2px}
+html.vl-jashn .vj-mark span{font-size:17px;color:#F2A93B;font-weight:800;letter-spacing:0;margin-left:2px}
+html.vl-jashn .vj-mark small{display:block;font-size:13px;font-weight:500;color:#5B5D80;letter-spacing:0;margin-top:10px}
+html.vl-jashn #saasAuthOverlay>div>div:nth-child(2){background:#fff!important;border:1px solid #E8E2F2!important;box-shadow:0 10px 30px -12px rgba(43,45,110,.25)}
+html.vl-jashn #saasAuthOverlay label{color:#5B5D80!important}
+html.vl-jashn #saasAuthOverlay input{background:#fff!important;border:1.5px solid #DAD5EA!important;color:#1B1C3A!important;color-scheme:light}
+html.vl-jashn #saasAuthOverlay input:focus{border-color:#D6336C!important}
+html.vl-jashn #saasAuthOverlay input::placeholder{color:#9A9CB8}
+html.vl-jashn #saasTabLogin,html.vl-jashn #saasTabSignup{background:#fff!important;color:#5B5D80!important}
+html.vl-jashn #saasTabLogin.vj-on,html.vl-jashn #saasTabSignup.vj-on{background:#FDEFF4!important;color:#B0245A!important}
+html.vl-jashn #saasTabLogin{border-right:1px solid #E8E2F2!important}
+html.vl-jashn #saasAuthOverlay>div>div:nth-child(2)>div:first-child{border-color:#E8E2F2!important}
+html.vl-jashn #saasLoginBtn,html.vl-jashn #saasSignupBtn{background:#D6336C!important;color:#fff!important}
+html.vl-jashn #vlFamJoinBtn{border-color:#2B2D6E!important;color:#2B2D6E!important}
+html.vl-jashn #saasLoginForm>div:last-child{border-top-color:#EFEAF6!important}
+html.vl-jashn #saasLoginErr,html.vl-jashn #saasSignupErr,html.vl-jashn #vlFamJoinMsg{color:#C53030!important}
+html.vl-jashn #saasSignupFine{color:#6B6D8C!important}
+html.vl-jashn #saasAuthOverlay>div>div:nth-child(3)>div{color:#8A5F14!important}
+html.vl-jashn #saasAuthOverlay>div>div:nth-child(4){color:#6B6D8C!important}
+html.vl-jashn #saasAuthOverlay>div>div:nth-child(4) a{color:#B0245A!important}
+html.vl-jashn .vp-chip{border:1.5px solid #E3DDF0;background:#fff;color:#2B2D6E}
+html.vl-jashn .vp-chip.on{background:#FDEFF4;border:2px solid #D6336C;color:#8A1C45}
+html.vl-jashn .vp-chip-note{color:#6B6D8C}
+/* Jashn: the app's own colours */
+html.vl-jashn{--maroon:#2B2D6E;--maroon-dark:#1B1C3A;--ivory:#FFF8EE;--ivory-deep:#F4EEFA;--gold:#D6336C;--gold-light:#F2A93B;--ink:#1B1C3A;--ink-soft:#5B5D80;--line:#E3DDF0;--rust:#C53030}
+html.vl-jashn .ev{--ev-a:#2B2D6E;--ev-bg:#F4EEFA;--ev-line:#E3DDF0;--ev-navy:#2B2D6E;--ev-grey:#D6336C}
+/* Jashn: first-time setup */
+html.vl-jashn .setup-overlay{background:#FFF8EE!important}
+html.vl-jashn .setup-card{background:#fff;border:1px solid #E8E2F2;box-shadow:0 10px 30px -12px rgba(43,45,110,.25);backdrop-filter:none}
+html.vl-jashn .setup-glow1,html.vl-jashn .setup-glow2,html.vl-jashn .vj-hide{display:none!important}
+html.vl-jashn .setup-logo-box{background:#FDEFF4;box-shadow:none}
+html.vl-jashn .setup-h1{font-family:'Inter',sans-serif;font-weight:800;color:#2B2D6E;letter-spacing:-.02em}
+html.vl-jashn .setup-h2{color:#5B5D80}
+html.vl-jashn .setup-approved{background:#EAF6EE;border-color:#BFE3CB;color:#1F6B3A}
+html.vl-jashn .setup-lbl{color:#B0245A}
+html.vl-jashn .setup-lbl::after{background:#EFEAF6}
+html.vl-jashn .setup-f label,html.vl-jashn .setup-pin-lbl{color:#5B5D80}
+html.vl-jashn .setup-f input,html.vl-jashn .setup-pin-input,html.vl-jashn #setupTagline{background:#fff!important;border:1.5px solid #DAD5EA!important;color:#1B1C3A!important;color-scheme:light}
+html.vl-jashn .setup-f input:focus,html.vl-jashn .setup-pin-input:focus{border-color:#D6336C!important}
+html.vl-jashn .setup-f input::placeholder,html.vl-jashn .setup-pin-input::placeholder{color:#9A9CB8}
+html.vl-jashn .setup-pins{background:#F8F5FC;border-color:#E3DDF0}
+html.vl-jashn .setup-pins div{color:#5B5D80}
+html.vl-jashn .setup-btn{background:#D6336C;border:none;box-shadow:none}
+html.vl-jashn .setup-note,html.vl-jashn .setup-inner>div[style*="font-size:10px"]{color:#6B6D8C!important}
+/* Jashn: PIN screen */
+html.vl-jashn .lock-overlay{background:#FFF8EE}
+html.vl-jashn .lock-box{background:#fff;border:1px solid #E8E2F2;box-shadow:0 10px 30px -12px rgba(43,45,110,.25)}
+html.vl-jashn .lock-logo img{display:none!important}
+html.vl-jashn .lock-logo .vj-mark{font-size:32px}
+html.vl-jashn .lock-logo .vj-mark small{display:none}
+html.vl-jashn .lock-tab.active,html.vl-jashn .pin-dot.filled{background:#D6336C;border-color:#D6336C;color:#fff}
+html.vl-jashn .setup-pins div[style]{color:#5B5D80!important}
+/* Jashn: home, headers, mobile bars, footer */
+html.vl-jashn body{background:#FFF8EE}
+html.vl-jashn #brandTitle{font-family:'Inter',sans-serif!important;font-weight:800;color:#2B2D6E;letter-spacing:-.02em}
+html.vl-jashn #brandTagline{color:#B0245A}
+html.vl-jashn .vs-tile,html.vl-jashn body.vs-on .sec-header{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M18 2L34 18L18 34L2 18Z' fill='none' stroke='%23F2A93B' stroke-opacity='0.18'/%3E%3Ccircle cx='18' cy='18' r='2' fill='%23F2A93B' fill-opacity='0.24'/%3E%3C/svg%3E"),linear-gradient(135deg,#2B2D6E 0%,#3A3D8C 100%)!important;box-shadow:0 4px 14px rgba(43,45,110,.22)}
+html.vl-jashn .vs-tile:hover{box-shadow:0 8px 20px rgba(43,45,110,.32)}
+html.vl-jashn .vs-tt,html.vl-jashn body.vs-on .sec-header .sec-header-title{color:#fff!important;font-family:'Inter',sans-serif!important;font-weight:800;letter-spacing:-.01em}
+html.vl-jashn .vs-tt{font-size:19px}
+html.vl-jashn .vs-ts{color:rgba(255,255,255,.85)}
+html.vl-jashn .vs-ic{border-color:#F2A93B}
+html.vl-jashn .vs-go{color:#F2A93B}
+html.vl-jashn .vs-chip{background:#F2A93B;color:#1B1C3A}
+html.vl-jashn .vs-stat{color:#fff;border-color:rgba(242,169,59,.5)}
+html.vl-jashn .vp-st-h{font-family:'Inter',sans-serif;font-weight:800;color:#2B2D6E}
+html.vl-jashn .vp-card{border-color:#E3DDF0}
+html.vl-jashn .vp-c-n{color:#2B2D6E}
+html.vl-jashn .vp-c-b{color:#5B5D80}
+html.vl-jashn .vp-btn{background:#D6336C;border-color:#D6336C;color:#fff}
+html.vl-jashn .vp-btn2{color:#2B2D6E;border-color:#C9C3E0}
+html.vl-jashn .vp-card[data-p="wedding"]{display:none}
+html.vl-jashn .mob-topbar{background:#2B2D6E!important}
+html.vl-jashn .mob-top-tabs{background:#23255C!important}
+html.vl-jashn .mob-top-tab.active,html.vl-jashn .mob-bnav-item.active .mob-bnav-lbl{color:#F2A93B}
+html.vl-jashn .mob-top-tab.active,html.vl-jashn .mob-bnav-item.active{border-color:#F2A93B}
+html.vl-jashn .mob-bnav{background:#2B2D6E!important}
+html.vl-jashn #mobTopTitle{color:#fff!important}
+html.vl-jashn #mobTopSub{color:#F2A93B!important}
+html.vl-jashn #pageFooter{background:#2B2D6E!important}
+html.vl-jashn #pageFooter span[style*="E8C77F"],html.vl-jashn #footerCoupleName{color:#F2A93B!important}
+html.vl-jashn #vlPlanPill{background:#2B2D6E;border-color:rgba(242,169,59,.6)}
+html.vl-jashn #vlPlanPillGo{background:#D6336C!important;color:#fff!important}
+/* a family-only customer on Jashn does not see the wedding ledger tools */
+html.vl-jashn body.vp-nowed #btnMusicStyle,html.vl-jashn body.vp-nowed #btnAddVendor,html.vl-jashn body.vp-nowed #btnTemplate,
+html.vl-jashn body.vp-nowed #btnImportGuests,html.vl-jashn body.vp-nowed #btnExport,html.vl-jashn body.vp-nowed #btnRestoreTop,
+html.vl-jashn body.vp-nowed #btnAutoRestoreTop,html.vl-jashn body.vp-nowed #btnBackupTop{display:none!important}
+html.vl-jashn body.vp-nowed .utility-group{display:none!important}
+html.vl-jashn #vsEvtBody{background:#F8F5FC}
+html.vl-jashn button.vs-backbtn{background:#2B2D6E;border-color:#2B2D6E;color:#fff}
+html.vl-jashn button.vs-backbtn:hover{background:#3A3D8C}
+html.vl-jashn #vsBackTitle{font-family:'Inter',sans-serif;font-weight:800;color:#2B2D6E}
+html.vl-jashn #mobApp .mob-sec-head,html.vl-jashn #mobApp .mob-sec-head[style]{background:linear-gradient(135deg,#2B2D6E 0%,#3A3D8C 100%)!important}
+html.vl-jashn #mobApp .mob-sec-head .mob-sec-title{color:#fff!important;font-family:'Inter',sans-serif!important;font-weight:800}
+html.vl-jashn .mob-btn-back{color:#F2A93B!important}
+html.vl-jashn .ev-type.ev-lock{border-color:#E6A6BF}
+html.vl-jashn .ev-type.ev-lock small{color:#5B5D80}
+html.vl-jashn .ev h2,html.vl-jashn .ev h3{font-family:'Inter',sans-serif!important;font-weight:800;color:#2B2D6E}
+html.vl-jashn .ev-h{font-family:'Inter',sans-serif;font-weight:800}
+html.vl-jashn .btn-gold{background:#D6336C!important;border-color:#D6336C!important;color:#fff!important}
+html.vl-jashn .ev-trial{background:#FFF4E2;border-color:#F2C27A;color:#1B1C3A}
+html.vl-jashn .ev-hint{color:#5B5D80}
+/* Jashn: plans and payment window */
+html.vl-jashn #vlPlansOverlay{background:#FFF8EE;color:#1B1C3A}
+html.vl-jashn .vlp-brand{font-family:'Inter',sans-serif;font-weight:800;color:#2B2D6E}
+html.vl-jashn .vlp-x{background:#fff;border-color:#E3DDF0;color:#2B2D6E}
+html.vl-jashn .vlp-h{font-family:'Inter',sans-serif;font-weight:800;color:#2B2D6E;letter-spacing:-.01em}
+html.vl-jashn .vlp-sub,html.vl-jashn .vlp-pd,html.vl-jashn .vlp-help,html.vl-jashn .vlp-steps,html.vl-jashn .vlp-row,html.vl-jashn .vlp-center,html.vl-jashn .vlp-price small{color:#5B5D80}
+html.vl-jashn .vlp-lbl{color:#5B5D80}
+html.vl-jashn .vlp-all-h{color:#2B2D6E;opacity:1}
+html.vl-jashn .vlp-plan,html.vl-jashn .vlp-card{background:#fff;border-color:#E3DDF0;color:#1B1C3A}
+html.vl-jashn .vlp-plan:hover,html.vl-jashn .vlp-plan:focus{border-color:#D6336C;background:#FDEFF4}
+html.vl-jashn .vlp-pn{color:#2B2D6E}
+html.vl-jashn .vlp-price{font-family:'Inter',sans-serif;font-weight:800;color:#D6336C}
+html.vl-jashn .vlp-row.t{color:#1B1C3A;border-top-color:#E3DDF0}
+html.vl-jashn .vlp-btn{background:#D6336C}
+html.vl-jashn .vlp-btn2{background:#fff;border-color:#C9C3E0;color:#2B2D6E}
+html.vl-jashn .vlp-btn2.vlp-wa{background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;border:none}
+html.vl-jashn .vlp-in{background:#fff;border-color:#DAD5EA;color:#1B1C3A}
+html.vl-jashn .vlp-in:focus{border-color:#D6336C}
+html.vl-jashn .vlp-note{background:#FFF4E2;border-color:#F2C27A;color:#7A4A0B}
+html.vl-jashn .vlp-err{color:#C53030}
+html.vl-jashn .vlp-copy{background:#fff;border-color:#C9C3E0;color:#2B2D6E}
+html.vl-jashn .vlp-upi{background:#F4EEFA;color:#1B1C3A}
+html.vl-jashn #vlPlanPill button.go{background:#D6336C}
+html.vl-jashn #mobEvtCard{background:linear-gradient(135deg,#2B2D6E 0%,#3A3D8C 100%)!important;border-color:#2B2D6E!important}
+html.vl-jashn #mobEvtCard .mob-dc-name{color:#fff!important;font-family:'Inter',sans-serif!important;font-weight:800}
+html.vl-jashn #mobEvtCard .mob-dc-stat{color:rgba(255,255,255,.85)!important}
+html.vl-jashn #mobEvtCard .mob-dc-arr{color:#F2A93B!important}
+html.vl-jashn body.vp-nowed .mob-sum-bar>div:nth-child(1),html.vl-jashn body.vp-nowed .mob-sum-bar>div:nth-child(2){display:none}
+html.vl-jashn #defaultLogo{display:none!important}
+html.vl-jashn #logoSlot:not(:has(#customLogo[style*="block"]))::before{content:'🎉';display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#FDEFF4;font-size:22px}
 .vp-strip{margin:14px 0 6px}
 .vp-st-h{font-family:Georgia,serif;font-weight:700;color:#5C1A2B;font-size:17px;margin:0 0 8px}
 .vp-st-row{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;-webkit-overflow-scrolling:touch}
@@ -1957,6 +2127,7 @@ body.vp-nowed #mobTopTabs .mob-top-tab:not(#mobTabEvt),body.vp-nowed #mobApp .mo
     <!-- Logo -->
     <div style="text-align:center;margin-bottom:clamp(10px,2.5vh,22px);">
       <img data-vl="logo" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Vivaah Suite" style="height:clamp(80px,17vh,150px);width:auto;max-width:70%;display:block;margin:0 auto;">
+      <div class="vj-mark" aria-label="Jashn by RMS">Jashn <span>by RMS</span><small>Every family celebration, organised</small></div>
     </div>
 
     <!-- Card -->
@@ -1964,7 +2135,7 @@ body.vp-nowed #mobTopTabs .mob-top-tab:not(#mobTabEvt),body.vp-nowed #mobApp .mo
 
       <!-- Tabs -->
       <div style="display:flex;border-radius:8px;overflow:hidden;margin-bottom:24px;border:1px solid rgba(255,255,255,0.1);">
-        <button id="saasTabLogin" onclick="saasShowTab('login')" style="flex:1;padding:9px;font-size:13px;font-weight:600;border:none;cursor:pointer;background:rgba(212,162,76,0.2);color:#D4A24C;transition:all .2s;">Sign In</button>
+        <button id="saasTabLogin" class="vj-on" onclick="saasShowTab('login')" style="flex:1;padding:9px;font-size:13px;font-weight:600;border:none;cursor:pointer;background:rgba(212,162,76,0.2);color:#D4A24C;transition:all .2s;">Sign In</button>
         <button id="saasTabSignup" onclick="saasShowTab('signup')" style="flex:1;padding:9px;font-size:13px;font-weight:600;border:none;cursor:pointer;background:transparent;color:rgba(255,255,255,0.4);transition:all .2s;">New Account</button>
       </div>
 
@@ -2022,7 +2193,7 @@ body.vp-nowed #mobTopTabs .mob-top-tab:not(#mobTabEvt),body.vp-nowed #mobApp .mo
         </div>
         <button onclick="saasDoSignup()" id="saasSignupBtn" style="width:100%;padding:13px;border-radius:10px;border:none;background:linear-gradient(135deg,#D9B25C,#C9A84C);color:#3E0F1C;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:0.03em;">Start Free Trial →</button>
         <div id="saasSignupErr" style="color:#ff7070;font-size:13px;margin-top:12px;text-align:center;min-height:18px;"></div>
-        <div style="font-size:11px;color:rgba(255,255,255,0.3);text-align:center;margin-top:12px;line-height:1.5;">7-day free trial · No credit card required<br>Then a plan for 1 year, plus GST: ₹5,499 (up to 150 guests) · ₹12,999 (151–400) · ₹29,999 (400+)<br>You can renew any time from inside the app</div>
+        <div id="saasSignupFine" style="font-size:11px;color:rgba(255,255,255,0.3);text-align:center;margin-top:12px;line-height:1.5;">7-day free trial · No credit card required<br>Then a plan for 1 year, plus GST: ₹5,499 (up to 150 guests) · ₹12,999 (151–400) · ₹29,999 (400+)<br>You can renew any time from inside the app</div>
       </div>
     </div>
 
@@ -2101,7 +2272,7 @@ body.role-viewer #vlPlanPill,body.role-editor #vlPlanPill,body.role-eventmanager
 <div id="vlPlanPill"><span id="vlPlanPillTxt"></span><button class="go" onclick="vlPlansOpen()" id="vlPlanPillGo">View plans</button><button class="cl" onclick="vlPlansHidePill()" aria-label="Hide">&#10005;</button></div>
 <script>
 (function(){
-var CFG = { gst: 18, upi: 'MSRMSFINCORESOLUTIONS.eazypay@icici', payee: 'M/S. RMS FINCORE SOLUTIONS', wa: '919913888611', product: 'Vivaah Suite' };
+var CFG = { gst: 18, upi: 'MSRMSFINCORESOLUTIONS.eazypay@icici', payee: 'M/S. RMS FINCORE SOLUTIONS', wa: '919913888611', product: (window.VL_JASHN ? 'Jashn by RMS' : 'Vivaah Suite') };
 var PLANS = [ {id:'p150', name:'Up to 150 guests', amount:5499, months:12}, {id:'p400', name:'151 to 400 guests', amount:12999, months:12}, {id:'p400p', name:'Above 400 guests', amount:29999, months:12} ];
 var PN = {wedding:'Wedding planner',engagement:'Engagement',babyshower:'Baby shower',housewarming:'House warming',birthday:'Birthday',anniversary:'Anniversary',puja:'Puja'};
 function monthsTxt(p){ var m = (p && p.months) || 12; return m === 12 ? '1 year' : m + ' months'; }
@@ -2178,7 +2349,7 @@ function screenPick(notice){
   PLANS.forEach(function(p){
     h += '<button class="vlp-plan" onclick="vlpChoose(\'' + esc(p.id) + '\')"><div><div class="vlp-pn">' + esc(p.name) + '</div><div class="vlp-pd">Valid for ' + monthsTxt(p) + '</div></div><div class="vlp-price">' + inr(p.amount) + '<small>+ GST</small></div></button>';
   });
-  h += '<button class="vlp-btn2" onclick="vlpAll()">See all plans: wedding and family events ›</button>';
+  h += '<button class="vlp-btn2" onclick="vlpAll()">' + (window.VL_JASHN ? 'See prices for every event ›' : 'See all plans: wedding and family events ›') + '</button>';
   h += '<a class="vlp-btn2" target="_blank" rel="noopener" href="' + waLink('Hi, I have a question about the ' + CFG.product + ' plans.') + '">Questions? WhatsApp us</a>';
   show(h);
 }
@@ -2190,7 +2361,7 @@ window.vlpAll = function(){
     var r2 = st.all; if (!r2 || !r2.products) { show(top() + '<div class="vlp-sub">Could not load the prices. Please try again.</div>'); return; }
     var h = top() + '<button class="vlp-copy" style="margin-bottom:10px" onclick="vlpBack()">&#8592; Back</button>' +
       '<div class="vlp-h">All plans</div><div class="vlp-sub">Prices are plus GST. Every event type has its own 7-day free trial.</div>';
-    var w = r2.products.filter(function(x){ return x.id === 'wedding'; })[0];
+    var w = window.VL_JASHN ? null : r2.products.filter(function(x){ return x.id === 'wedding'; })[0];
     if (w) {
       h += '<div class="vlp-all-h">💍 Wedding planner · 12 months</div>';
       w.plans.forEach(function(p){ h += '<button class="vlp-plan" onclick="vlPlansOpen(\'wedding\')"><div><div class="vlp-pn">' + esc(p.name) + '</div><div class="vlp-pd">Valid for ' + monthsTxt(p) + '</div></div><div class="vlp-price">' + inr(p.amount) + '</div></button>'; });
@@ -2317,7 +2488,7 @@ function refreshUi(){
   if (cust && sub && sub.ok) {
     if (sub.status === 'trial' && sub.trialEnds) {
       var d = Math.max(0, Math.ceil((new Date(sub.trialEnds) - Date.now()) / 86400000));
-      msg = '🌸 Free trial: ' + d + (d === 1 ? ' day' : ' days') + ' left';
+      msg = (window.VL_JASHN ? '🎉' : '🌸') + ' Free trial: ' + d + (d === 1 ? ' day' : ' days') + ' left';
     } else if (typeof sub.daysLeft === 'number' && sub.daysLeft <= 30) {
       msg = 'Your plan ends in ' + sub.daysLeft + (sub.daysLeft === 1 ? ' day' : ' days'); cta = 'Renew';
     }
@@ -2689,6 +2860,8 @@ function saasShowTab(tab) {
   document.getElementById('saasTabLogin').style.color = isLogin ? '#D4A24C' : 'rgba(255,255,255,0.4)';
   document.getElementById('saasTabSignup').style.background = isLogin ? 'transparent' : 'rgba(212,162,76,0.2)';
   document.getElementById('saasTabSignup').style.color = isLogin ? 'rgba(255,255,255,0.4)' : '#D4A24C';
+  document.getElementById('saasTabLogin').classList.toggle('vj-on', isLogin);
+  document.getElementById('saasTabSignup').classList.toggle('vj-on', !isLogin);
 }
 
 async function saasDoLogin() {
@@ -2820,7 +2993,7 @@ saasInit();
 <!-- ========== LOCK SCREEN ========== -->
 <div class="lock-overlay" id="lockOverlay">
   <div class="lock-box">
-    <div class="lock-logo"><img data-vl="logo" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Vivaah Suite" style="width:190px;max-width:70%;height:auto;display:block;margin:0 auto 6px;"></div>
+    <div class="lock-logo"><div class="vj-mark" aria-label="Jashn by RMS">Jashn <span>by RMS</span><small></small></div><img data-vl="logo" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Vivaah Suite" style="width:190px;max-width:70%;height:auto;display:block;margin:0 auto 6px;"></div>
     <h2 class="lock-title" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Vivaah Suite</h2>
 
     <!-- STEP 0: brief 'checking your account' state for people already signed in (replaces a flash of the access-request screen) -->
@@ -8230,7 +8403,7 @@ async function vlFamInvite(){
     note = vlFamShareNote(await vlFamShare(email, role), email);
     if (phone) {
       var fam = (window._coupleNames || document.title || 'our family').replace(/ — Vivaah Suite$/, '');
-      var msg = 'Namaste ' + (name || '') + '! 🌸\n\nWe have added you to help plan our event on Vivaah.\n\nOpen ' + location.origin + ', tap "Invited by family? Sign in with Google" and sign in with ' + email + '.\n\nNo password needed.';
+      var msg = 'Namaste ' + (name || '') + '! 🌸\n\nWe have added you to help plan our event on ' + vlBrandName() + '.\n\nOpen ' + vlAppHome() + ', tap "Invited by family? Sign in with Google" and sign in with ' + email + '.\n\nNo password needed.';
       var num = phone.length === 10 ? '91' + phone : phone;
       window.open('https://api.whatsapp.com/send?phone=' + num + '&text=' + encodeURIComponent(msg), '_blank', 'noopener');   // direct address keeps emojis intact (wa.me breaks them on desktop)
     }
@@ -8275,7 +8448,7 @@ function vlFamJoin(){
   if (vlFamUseRedirect()) {
     var st = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(function(b){ return b.toString(16).padStart(2,'0'); }).join('');
     try{ sessionStorage.setItem('vl-fam-state', st); }catch(e){}
-    var q = { client_id: GOOGLE_CLIENT_ID, redirect_uri: location.origin + '/', response_type: 'token', scope: SHEETS_SCOPE + ' openid email', prompt: 'select_account', state: 'fam.' + st, include_granted_scopes: 'true' };
+    var q = { client_id: GOOGLE_CLIENT_ID, redirect_uri: vlAppHome(), response_type: 'token', scope: SHEETS_SCOPE + ' openid email', prompt: 'select_account', state: 'fam.' + st, include_granted_scopes: 'true' };
     location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + Object.keys(q).map(function(k){ return k + '=' + encodeURIComponent(q[k]); }).join('&');
     return;
   }
@@ -8849,6 +9022,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var surname = (document.getElementById('setupFamilySurname')||{value:''}).value.trim();
     var dn = document.getElementById('setupDisplayName');
     var tl = document.getElementById('setupTagline');
+    if (window.VL_JASHN) { if (dn) dn.value = groom || bride; return; }
     if (dn && bride && groom) dn.value = bride + ' & ' + groom;
     if (tl && surname && !tl.value) tl.value = 'Together we celebrate · ' + surname + ' Family';
   };
@@ -8925,6 +9099,33 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   });
 });
+
+// ── Jashn: the first-time setup speaks about a family celebration, not a wedding ──
+(function(){
+  if(!window.VL_JASHN) return;
+  function lbl(id,t,ph){ var i=document.getElementById(id); if(!i) return; var f=i.closest('.setup-f'); var l=f&&f.querySelector('label'); if(l) l.textContent=t; if(ph!=null) i.placeholder=ph; }
+  function hideBlock(id){ var i=document.getElementById(id); if(!i) return; var b=i.closest('.setup-f')||i.parentNode; if(b) b.classList.add('vj-hide'); }
+  function run(){
+    var ov=document.getElementById('setupOverlay'); if(!ov||ov.getAttribute('data-j')) return; ov.setAttribute('data-j','1');
+    var lb=ov.querySelector('.setup-logo-box'); if(lb) lb.textContent='🎉';
+    var h1=ov.querySelector('.setup-h1'); if(h1) h1.textContent='Jashn by RMS';
+    var h2=ov.querySelector('.setup-h2'); if(h2) h2.textContent='Set up your celebration';
+    var sl=ov.querySelector('.setup-lbl'); if(sl) sl.textContent='Your details';
+    lbl('setupBrideName','YOUR NAME','e.g. Rupa');
+    lbl('setupGroomName','FAMILY / HOST NAME','e.g. Shah Family');
+    lbl('setupWeddingDate','EVENT DATE');
+    lbl('setupVenue','VENUE (OPTIONAL)','e.g. Aarohi Crest, Ahmedabad');
+    lbl('setupFamilySurname','FAMILY SURNAME','e.g. Shah');
+    lbl('setupDisplayName','NAME SHOWN IN THE APP','e.g. Shah Family');
+    hideBlock('setupTagline'); hideBlock('setupMusicUrl');
+    var rp=document.getElementById('rangoli-picker'); if(rp&&rp.parentNode) rp.parentNode.classList.add('vj-hide');
+    var b=document.getElementById('btnCompleteSetup'); if(b) b.textContent='🎉 Start my Jashn';
+    [].forEach.call(ov.querySelectorAll('.setup-pins *'),function(el){ if(el.children.length===0&&/Kankotri/.test(el.textContent)) el.textContent=el.textContent.replace('Guest + Kankotri only','Guests only'); });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); else run();
+  // the button keeps its Jashn words after a failed try
+  document.addEventListener('click',function(){ setTimeout(function(){ var b=document.getElementById('btnCompleteSetup'); if(b&&!b.disabled&&/Vivaah/.test(b.textContent)) b.textContent='🎉 Start my Jashn'; },50); },true);
+})();
 
 // ── Collapsible Sections ────────────────────────────────────────────────
 (function() {
@@ -11222,7 +11423,7 @@ async function saveKankotriCards(){
 function applyBranding(){
   document.getElementById('brandTitle').textContent = branding.title || 'Vivaah Suite';
   document.getElementById('brandTagline').textContent = branding.tagline || 'Wedding vendor budget & payment intelligence';
-  document.title = (branding.title || 'Vivaah Suite') + ' — Wedding Vendor Budget';
+  document.title = window.VL_JASHN ? (branding.title ? branding.title + ' — Jashn by RMS' : 'Jashn by RMS — Family celebrations') : (branding.title || 'Vivaah Suite') + ' — Wedding Vendor Budget';
   const defaultLogo = document.getElementById('defaultLogo');
   const customLogo = document.getElementById('customLogo');
   if(branding.logo){
@@ -21311,7 +21512,7 @@ if(typeof _origOpenApp === 'function'){
 
 <script>
 /* PWA Service Worker registration */
-if('serviceWorker' in navigator){
+if('serviceWorker' in navigator && !window.VL_JASHN){
   window.addEventListener('load', function(){
     navigator.serviceWorker.register('sw.js').catch(function(){});
   });
@@ -23493,7 +23694,13 @@ window.renderRsvpTracker = function() {
   /* ---------- sign-up choice ---------- */
   function paintChips(){
     var box=$('saasProdChips'); if(!box) return; var cur=window.__vlSignupProduct||'wedding';
-    box.innerHTML=PR.map(function(p){ return '<button type="button" class="vp-chip'+(cur===p.id?' on':'')+'" data-vpsel="'+p.id+'"><span>'+p.ic+'</span>'+esc(p.name.replace(' planner',''))+'</button>'; }).join('');
+    var J=!!window.VL_JASHN;
+    if(J&&cur==='wedding'){ cur=window.__vlSignupProduct='engagement'; }
+    if(!J&&cur!=='wedding'){ cur=window.__vlSignupProduct='wedding'; }
+    var shown=PR.filter(function(p){ return J ? p.id!=='wedding' : p.id==='wedding'; });
+    box.innerHTML=shown.map(function(p){ return '<button type="button" class="vp-chip'+(cur===p.id?' on':'')+'" data-vpsel="'+p.id+'"><span>'+p.ic+'</span>'+esc(p.name.replace(' planner',''))+'</button>'; }).join('')
+      +(J?'':'<a class="vp-chip vp-chip-out" href="'+esc(window.VL_JASHN_APP||'')+'?signup=engagement"><span>🎉</span>Family events on Jashn ›</a>');
+    var fine=$('saasSignupFine'); if(fine&&J&&!fine.getAttribute('data-j')){ fine.setAttribute('data-j','1'); fine.innerHTML='7-day free trial · No payment needed<br>Then one payment per event type, valid 3 months, from ₹499 + GST<br>You can buy any time from inside the app'; }
     var pr=PR.filter(function(p){ return p.id===cur; })[0]||PR[0];
     var l1=$('saasLblPartner'), l2=$('saasLblDate'), i1=$('saasSignupPartner'), nm=$('saasSignupName');
     if(l1) l1.textContent=cur==='wedding'?'Partner Name':'Family / Host'; if(i1) i1.placeholder=pr.second;
@@ -23521,9 +23728,9 @@ window.renderRsvpTracker = function() {
   function stripHtml(){
     if(seesAll()||!signedSaas()||!ents()) return '';
     var cards=PR.filter(function(p){ return !owns(p.id); }); if(!cards.length) return '';
-    return '<div class="vp-strip"><div class="vp-st-h">More from Vivaah Suite</div><div class="vp-st-row">'+cards.map(function(p){
+    return '<div class="vp-strip"><div class="vp-st-h">'+(window.VL_JASHN?'More celebrations on Jashn':'More from Vivaah Suite')+'</div><div class="vp-st-row">'+cards.filter(function(p){ return !(window.VL_JASHN&&p.id==='wedding'); }).map(function(p){
       var used=!!(ents()&&ents()[p.id]);
-      return '<div class="vp-card"><div class="vp-c-ic">'+p.ic+'</div><div class="vp-c-n">'+esc(p.name)+'</div><div class="vp-c-b">'+esc(p.blurb)+'</div>'
+      return '<div class="vp-card" data-p="'+p.id+'"><div class="vp-c-ic">'+p.ic+'</div><div class="vp-c-n">'+esc(p.name)+'</div><div class="vp-c-b">'+esc(p.blurb)+'</div>'
         +(used?'<button type="button" class="vp-btn" data-vpact="plans" data-p="'+p.id+'">View plans</button>':'<button type="button" class="vp-btn" data-vpact="trial" data-p="'+p.id+'">Start free trial</button><button type="button" class="vp-btn2" data-vpact="plans" data-p="'+p.id+'">View plans</button>')+'</div>';
     }).join('')+'</div></div>';
   }
@@ -23932,7 +24139,7 @@ window.renderRsvpTracker = function() {
      The event gets a random id (e.k). The worker signs one token per family for that event; the link carries it.
      Only this account (with its signed pass) can read the replies. Answers are applied once each, in order of arrival:
      e.ap is the time of the newest answer already applied, so a change made by hand afterwards is kept until the family answers again. */
-  var TL_ORIGINS=['https://vivaah-ledger.pages.dev','https://vivaah-ledger.rmsfincoresolutions.com'];
+  var TL_ORIGINS=['https://vivaah-ledger.pages.dev','https://vivaah-ledger.rmsfincoresolutions.com','https://jashn.rmsfincoresolutions.com'];
   function rid(){ var b=new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode.apply(null,b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
   function tlOn(e){ return !!e&&e.rr!==0; }   // the tap-to-reply link is always used (the old 1 / 2 / 3 choice was removed)
   function tlRoleOk(){ var m=/role-(\w+)/.exec(document.body.className||''); var r=m?m[1]:''; return r!=='viewer'&&r!=='eventmanager'; }
