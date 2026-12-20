@@ -2063,6 +2063,7 @@ body.vp-nowed #mobTopTabs .mob-top-tab:not(#mobTabEvt),body.vp-nowed #mobApp .mo
 .vlp-x{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:50%;width:38px;height:38px;font-size:18px;cursor:pointer;}
 .vlp-h{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;margin:6px 0 6px;line-height:1.15;}
 .vlp-sub{font-size:14px;color:rgba(255,255,255,.62);line-height:1.55;margin-bottom:16px;}
+.vlp-all-h{font-size:13px;font-weight:700;margin:6px 0 8px;opacity:.85}
 .vlp-plan{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.14);border-radius:14px;padding:16px;margin-bottom:12px;color:#fff;cursor:pointer;min-height:64px;}
 .vlp-plan:hover,.vlp-plan:focus{border-color:#D4A24C;background:rgba(212,162,76,.1);outline:none;}
 .vlp-pn{font-size:16px;font-weight:700;}
@@ -2177,9 +2178,32 @@ function screenPick(notice){
   PLANS.forEach(function(p){
     h += '<button class="vlp-plan" onclick="vlpChoose(\'' + esc(p.id) + '\')"><div><div class="vlp-pn">' + esc(p.name) + '</div><div class="vlp-pd">Valid for ' + monthsTxt(p) + '</div></div><div class="vlp-price">' + inr(p.amount) + '<small>+ GST</small></div></button>';
   });
+  h += '<button class="vlp-btn2" onclick="vlpAll()">See all plans: wedding and family events ›</button>';
   h += '<a class="vlp-btn2" target="_blank" rel="noopener" href="' + waLink('Hi, I have a question about the ' + CFG.product + ' plans.') + '">Questions? WhatsApp us</a>';
   show(h);
 }
+// ── All plans: wedding and every family event, with live prices ──
+var VLP_ICON = { wedding:'💍', engagement:'💍', babyshower:'👶', housewarming:'🏡', birthday:'🎂', anniversary:'💐', puja:'🪔' };
+window.vlpAll = function(){
+  var r = st.all, sub = window.__vlSub || {}, ps = sub.products || {};
+  var go = function(){
+    var r2 = st.all; if (!r2 || !r2.products) { show(top() + '<div class="vlp-sub">Could not load the prices. Please try again.</div>'); return; }
+    var h = top() + '<button class="vlp-copy" style="margin-bottom:10px" onclick="vlpBack()">&#8592; Back</button>' +
+      '<div class="vlp-h">All plans</div><div class="vlp-sub">Prices are plus GST. Every event type has its own 7-day free trial.</div>';
+    var w = r2.products.filter(function(x){ return x.id === 'wedding'; })[0];
+    if (w) {
+      h += '<div class="vlp-all-h">💍 Wedding planner · 12 months</div>';
+      w.plans.forEach(function(p){ h += '<button class="vlp-plan" onclick="vlPlansOpen(\'wedding\')"><div><div class="vlp-pn">' + esc(p.name) + '</div><div class="vlp-pd">Valid for ' + monthsTxt(p) + '</div></div><div class="vlp-price">' + inr(p.amount) + '</div></button>'; });
+    }
+    h += '<div class="vlp-all-h" style="margin-top:14px">🎉 Family events · 3 months each</div>';
+    r2.products.filter(function(x){ return x.family; }).forEach(function(pr){
+      var p = (pr.plans || [])[0] || {}, own = ps[pr.id] && ps[pr.id].ok;
+      h += '<button class="vlp-plan" onclick="vlPlansOpen(\'' + esc(pr.id) + '\')"><div><div class="vlp-pn">' + (VLP_ICON[pr.id] || '🎉') + ' ' + esc(pr.name) + '</div><div class="vlp-pd">' + (own ? 'Active on your account' : (p.ready ? 'Valid for ' + monthsTxt(p) : 'Price coming soon')) + '</div></div><div class="vlp-price">' + (p.ready ? inr(p.amount) : '—') + '</div></button>';
+    });
+    show(h);
+  };
+  if (r && r.products) go(); else { show(top() + '<div class="vlp-center">Loading…</div>'); api('GET', '/plans').then(function(x){ if (x && x.ok) st.all = x; go(); }).catch(go); }
+};
 
 function screenPay(){
   var p = st.plan, tot = totalOf(p.amount);
@@ -2263,6 +2287,7 @@ window.vlPlansOpen = function(product, reason){
   show('<div class="vlp-center">Loading…</div>');
   var soon = false;
   api('GET', '/plans').then(function(r){
+    if (r && r.ok) st.all = r;
     if (st.product === 'wedding') { if (r && r.ok && r.plans && r.plans.length) PLANS = r.plans.map(function(p){ return { id:p.id, name:p.name, amount:p.amount, months:p.months || 12 }; }); }
     else {
       var pr = r && r.ok && r.products && r.products.filter(function(x){ return x.id === st.product; })[0];
@@ -23476,6 +23501,9 @@ window.renderRsvpTracker = function() {
     var n=$('saasProdNote'); if(n) n.innerHTML=cur==='wedding'?'Free for 7 days. Planner for guests, budget, seating, vendors and more.':'Free for 7 days. Preview your invitations; sending unlocks when you buy.';
   }
   window.__vlSignupProduct='wedding';
+  try{ var _sp=(new URLSearchParams(location.search)).get('signup');
+    if(_sp!==null){ setTimeout(function(){ try{ if(_sp && /^[a-z]+$/.test(_sp) && (_sp==='wedding'||PR.some(function(p){ return p.id===_sp; }))) window.__vlSignupProduct=_sp; if(typeof saasShowTab==='function') saasShowTab('signup'); paintChips(); }catch(e){} }, 300); }
+  }catch(e){}
   /* ---------- locked screens and the plans/trial actions ---------- */
   function startTrial(pid,btn){
     var t=''; try{ t=sessionStorage.getItem(SAAS_TOKEN_KEY)||''; }catch(e){}
