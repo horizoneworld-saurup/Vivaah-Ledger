@@ -23813,7 +23813,7 @@ window.renderRsvpTracker = function() {
      e.ap is the time of the newest answer already applied, so a change made by hand afterwards is kept until the family answers again. */
   var TL_ORIGINS=['https://vivaah-ledger.pages.dev','https://vivaah-ledger.rmsfincoresolutions.com'];
   function rid(){ var b=new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode.apply(null,b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
-  function tlOn(e){ return !!e&&e.rr!==0&&e.tl!==0; }
+  function tlOn(e){ return !!e&&e.rr!==0; }   // the tap-to-reply link is always used (the old 1 / 2 / 3 choice was removed)
   function tlRoleOk(){ var m=/role-(\w+)/.exec(document.body.className||''); var r=m?m[1]:''; return r!=='viewer'&&r!=='eventmanager'; }
   function appBase(){ var o=location.origin; return TL_ORIGINS.indexOf(o)>=0?o:TL_ORIGINS[1]; }
   async function getPass(){
@@ -24013,7 +24013,7 @@ window.renderRsvpTracker = function() {
       +(tlOn(e)?'<div class="ev-hint">Each family gets its own reply link in the invitation. They tap it, choose Yes, Maybe or No, say how many will come and can add a short message. Answers appear against their names below by themselves (checked every 10 minutes while this page is open). Replies close the day after the event.</div>'
               :'<div class="ev-hint">Adds a short line to the invitation: guests reply on WhatsApp with 1 (Yes), 2 (Maybe) or 3 (No), and how many will come. You then mark their answer against their name below.</div>')
       +'<label class="ev-ck"><input type="checkbox" data-ev="rrtog"'+(e.rr===0?'':' checked')+'> Add the reply line to the invitation</label>'
-      +(e.rr===0?'':'<label class="ev-ck"><input type="checkbox" data-ev="tltog"'+(e.tl===0?'':' checked')+'> Use a tap-to-reply link (recommended). Untick to use the 1 / 2 / 3 reply line instead.</label>'+tlStatus(e))
+      +(e.rr===0?'':tlStatus(e))
       +'</div>';
     h+='<div class="ev-card"><div class="ev-h">🖼️ Invitation card (optional)</div>'
       +'<div class="ev-hint">Add your own card (a picture or PDF). It is saved in your own Google Drive, and its link is added to the invitation message. To let your guests open it, the link is set so anyone who has the link can view it. Please do not upload anything private.</div>'
