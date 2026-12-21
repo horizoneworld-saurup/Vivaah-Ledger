@@ -31,8 +31,9 @@
 function vlAppHome(){ return window.VL_JASHN ? location.origin + '/app' : location.origin + '/'; }
 /* Arriving from the other address with a one-time hand-over code (#vlh=…): swap it for the same sign-in, then start clean. */
 (function(){
-  var m=/^#vlh=([0-9a-f]{40})$/.exec(location.hash||''); if(!m) return;
-  var clean=location.pathname+location.search;
+  var m=/^#vlh=([0-9a-f]{40})$/.exec(location.hash||'')||/[?&]vlh=([0-9a-f]{40})(?:&|$)/.exec(location.search||''); if(!m) return;
+  var qs=(location.search||'').replace(/([?&])vlh=[0-9a-f]{40}(&|$)/,function(x,a,b){ return b?a:''; }).replace(/[?&]$/,'');
+  var clean=location.pathname+qs;
   try{ history.replaceState(null,'',clean); }catch(e){}
   document.documentElement.style.visibility='hidden';
   var done=function(){ document.documentElement.style.visibility=''; };
@@ -59,15 +60,44 @@ function vlBrandRoute(sub){
     else if(!window.VL_JASHN&&!wed&&fam&&/rmsfincoresolutions\.com$|pages\.dev$/.test(location.hostname)) to=window.VL_JASHN_APP;
     if(!to) return;
     window.__vlRouted=1;
+    var t=sessionStorage.getItem('vivaah_saas_token')||'';
+    var getCode=function(){ return fetch('https://vivaah-saas.rms-d21.workers.dev/handoff',{method:'POST',headers:{'Authorization':'Bearer '+t}}).then(function(r){ return r.json(); }).then(function(j){ return j&&j.ok&&j.code?j.code:''; }).catch(function(){ return ''; }); };
+    var withCode=function(c){ return to+(c?(to.indexOf('?')>=0?'&':'?')+'vlh='+c:''); };
+    var standalone=false; try{ standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true; }catch(e){}
+    if(standalone){
+      // A home-screen app can only show its own address, so iPhone opens the other one in a browser sheet.
+      // Say so plainly, and let the person tap a real link that already carries a fresh one-time code.
+      var J=!!window.VL_JASHN;
+      var esc=function(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+      var cd=document.createElement('div');
+      cd.id='vlBrandCard';
+      cd.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#FFF8EE;display:flex;align-items:center;justify-content:center;padding:24px;font-family:Inter,Arial,sans-serif;color:#1B1C3A';
+      cd.innerHTML='<div style="background:#fff;border:1px solid #E8E2F2;border-radius:18px;padding:22px;max-width:360px;width:100%;box-shadow:0 10px 30px -12px rgba(43,45,110,.25)">'
+        +'<div style="font-size:34px">'+(J?'💍':'🎉')+'</div>'
+        +'<div style="font-size:18px;font-weight:700;color:#2B2D6E;margin-top:6px">'+(J?'This is a Vivaah Suite account':'This is a Jashn by RMS account')+'</div>'
+        +'<div style="font-size:14px;color:#5B5D80;margin-top:6px;line-height:1.5">'+esc(em)+(J?' has a wedding plan. Weddings are planned in Vivaah Suite.':' has family events. These are planned in Jashn by RMS.')+'</div>'
+        +'<a id="vlBrandGo" href="'+esc(to)+'" style="display:block;text-align:center;background:#D6336C;color:#fff;text-decoration:none;border-radius:12px;padding:13px;font-weight:700;font-size:15px;margin-top:16px">'+(J?'Open Vivaah Suite':'Open Jashn by RMS')+'</a>'
+        +'<button type="button" id="vlBrandOther" style="display:block;width:100%;background:#fff;border:1px solid #C9C3E0;color:#2B2D6E;border-radius:12px;padding:12px;font-weight:600;font-size:14px;margin-top:10px;cursor:pointer">Use a different account</button>'
+        +'<div style="background:#FFF4E2;border-radius:10px;padding:10px;font-size:12.5px;color:#7A4A0B;margin-top:14px;line-height:1.45">Tip: add '+(J?'Vivaah Suite':'Jashn by RMS')+' to your home screen too (Share → Add to Home Screen), so it opens as its own app.</div>'
+        +'</div>';
+      document.body.appendChild(cd);
+      var go=document.getElementById('vlBrandGo');
+      var refresh=function(){ getCode().then(function(c){ if(go) go.href=withCode(c); }); };
+      // one code when the card opens (each code is one KV write); renewed only if the card is still open
+      // after 9 minutes, at most 3 times, so a forgotten phone costs at most 4 writes
+      var renews=0; refresh(); var iv=setInterval(function(){ if(++renews>3){ clearInterval(iv); return; } refresh(); },540000);
+      document.getElementById('vlBrandOther').onclick=function(){
+        clearInterval(iv);
+        try{ sessionStorage.removeItem('vivaah_saas_token'); sessionStorage.removeItem('vivaah_saas_email'); localStorage.removeItem('vl-active-owner'); }catch(e){}
+        location.replace(J?'/app':'/');
+      };
+      return;
+    }
     var ov=document.createElement('div');
     ov.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;font:600 16px Inter,Arial,sans-serif;text-align:center;padding:24px;'+(window.VL_JASHN?'background:#FFF8EE;color:#2B2D6E':'background:#FFF8EE;color:#2B2D6E');
     ov.innerHTML=window.VL_JASHN?'<div style="font-size:34px">💍</div><div>Opening your wedding planner on Vivaah Suite…</div>':'<div style="font-size:34px">🎉</div><div>Opening your celebrations on Jashn by RMS…</div>';
     document.body.appendChild(ov);
-    var t=sessionStorage.getItem('vivaah_saas_token')||'';
-    fetch('https://vivaah-saas.rms-d21.workers.dev/handoff',{method:'POST',headers:{'Authorization':'Bearer '+t}})
-      .then(function(r){ return r.json(); })
-      .then(function(j){ location.replace(to+(j&&j.ok&&j.code?'#vlh='+j.code:'')); })
-      .catch(function(){ location.replace(to); });
+    getCode().then(function(c){ location.replace(withCode(c)); });
   }catch(e){}
 }
 document.addEventListener('DOMContentLoaded',function(){
@@ -79,14 +109,14 @@ function vlBrandName(){ return window.VL_JASHN ? 'Jashn by RMS' : 'Vivaah'; }
    Guest reply pages (r.html) are separate files and keep working on both addresses. */
 (function(){
   if(location.hostname!=='vivaah-ledger.rmsfincoresolutions.com') return;
-  if(/access_token=|#vlh=/.test(location.hash||'')) return;
+  if(/access_token=|#vlh=/.test(location.hash||'')||/[?&]vlh=/.test(location.search||'')) return;
   var NEW='https://vivaah-suite.rmsfincoresolutions.com', dest=NEW+location.pathname+location.search;
   document.documentElement.style.visibility='hidden';
   var t=''; try{ t=sessionStorage.getItem('vivaah_saas_token')||''; }catch(e){}
   if(!t){ location.replace(dest+(location.hash||'')); return; }
   fetch('https://vivaah-saas.rms-d21.workers.dev/handoff',{method:'POST',headers:{'Authorization':'Bearer '+t}})
     .then(function(r){ return r.json(); })
-    .then(function(j){ location.replace(dest+(j&&j.ok&&j.code?'#vlh='+j.code:'')); })
+    .then(function(j){ location.replace(dest+(j&&j.ok&&j.code?(dest.indexOf('?')>=0?'&':'?')+'vlh='+j.code:'')); })
     .catch(function(){ location.replace(dest); });
 })();
 if(window.VL_JASHN){ (function(){
