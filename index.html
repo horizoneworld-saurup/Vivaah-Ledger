@@ -2208,6 +2208,15 @@ body.vp-nowed #countdownWrap,body.vp-nowed #vsSampleBar,body.vp-nowed #vsSponsor
 body.vp-nowed #mobApp .mob-dash-card:not(#mobEvtCard),body.vp-nowed #mobApp #mobSampleBar,body.vp-nowed #mobCdWrap{display:none!important}
 body.vp-nowed #mobTopTabs .mob-top-tab:not(#mobTabEvt),body.vp-nowed #mobApp .mob-bnav-item:not(#mobNavHome){display:none!important}
 </style>
+<style id="vl-phone-bottom">
+/* On phones the browser's toolbar can float over the bottom of the page (Safari on iPhone).
+   Extra room at the end lets the last lines (RMS logo, WhatsApp help) scroll clear of it. */
+@media (pointer:coarse){
+  #saasAuthOverlay>div:first-child,#saasExpiredOverlay>div:first-child{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  #saasExpiredOverlay{overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #vlPlansOverlay .vlp-wrap{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+}
+</style>
 </head>
 <body>
 
@@ -2434,7 +2443,9 @@ function api(method, path, body){
 }
 function waLink(text){ return 'https://api.whatsapp.com/send?phone=' + CFG.wa + '&text=' + encodeURIComponent(text); }
 function show(html){ $('vlpBody').innerHTML = html; $('vlPlansOverlay').scrollTop = 0; }
-function top(){ return '<div class="vlp-top"><div class="vlp-brand">' + esc(CFG.product) + '</div><button class="vlp-x" onclick="vlPlansClose()" aria-label="Close">&#10005;</button></div>'; }
+// the brand of the product being bought: a family event is Jashn by RMS, the wedding plan is Vivaah Suite, in either app
+function brandName(){ return (st && st.product) ? (st.product === 'wedding' ? 'Vivaah Suite' : 'Jashn by RMS') : CFG.product; }
+function top(){ return '<div class="vlp-top"><div class="vlp-brand">' + esc(brandName()) + '</div><button class="vlp-x" onclick="vlPlansClose()" aria-label="Close">&#10005;</button></div>'; }
 
 function screenPick(notice){
   var fam = st.product !== 'wedding';
@@ -2445,7 +2456,7 @@ function screenPick(notice){
     h += '<button class="vlp-plan" onclick="vlpChoose(\'' + esc(p.id) + '\')"><div><div class="vlp-pn">' + esc(p.name) + '</div><div class="vlp-pd">Valid for ' + monthsTxt(p) + '</div></div><div class="vlp-price">' + inr(p.amount) + '<small>+ GST</small></div></button>';
   });
   h += '<button class="vlp-btn2" onclick="vlpAll()">' + (window.VL_JASHN ? 'See prices for every event ›' : 'See all plans: wedding and family events ›') + '</button>';
-  h += '<a class="vlp-btn2" target="_blank" rel="noopener" href="' + waLink('Hi, I have a question about the ' + CFG.product + ' plans.') + '">Questions? WhatsApp us</a>';
+  h += '<a class="vlp-btn2" target="_blank" rel="noopener" href="' + waLink('Hi, I have a question about the ' + brandName() + ' plans.') + '">Questions? WhatsApp us</a>';
   show(h);
 }
 // ── All plans: wedding and every family event, with live prices ──
@@ -2494,7 +2505,7 @@ function screenPay(){
 }
 
 function waAfterPay(planName, amount, utr){
-  return waLink('Hi, I have paid for the ' + CFG.product + ' plan: ' + planName + ' (' + inr(totalOf(amount), true) + ' incl. GST).\nPayment reference: ' + utr + '\nEmail: ' + mail() + '\nPlease activate my plan.');
+  return waLink('Hi, I have paid for the ' + brandName() + ' plan: ' + planName + ' (' + inr(totalOf(amount), true) + ' incl. GST).\nPayment reference: ' + utr + '\nEmail: ' + mail() + '\nPlease activate my plan.');
 }
 function screenSent(req, utr){
   show(top() + '<div class="vlp-ok">&#9989;</div><div class="vlp-h" style="text-align:center">Request sent</div>' +
@@ -2508,7 +2519,7 @@ function screenPending(r){
     '<div class="vlp-sub" style="text-align:center">We are checking your payment. You will get an email as soon as your plan is active.</div>' +
     '<div class="vlp-err" id="vlpMsg" style="text-align:center;color:#F3DDA8"></div>' +
     '<button class="vlp-btn" onclick="vlpCheck(this)">Check again</button>' +
-    '<a class="vlp-btn2 vlp-wa" target="_blank" rel="noopener" href="' + waLink('Hi, I sent a plan request for ' + CFG.product + ' (' + r.planName + '). Email: ' + mail() + '. Please check.') + '">WhatsApp us</a>' +
+    '<a class="vlp-btn2 vlp-wa" target="_blank" rel="noopener" href="' + waLink('Hi, I sent a plan request for ' + brandName() + ' (' + r.planName + '). Email: ' + mail() + '. Please check.') + '">WhatsApp us</a>' +
     '<button class="vlp-btn2" onclick="vlPlansClose()">Close</button>');
 }
 function screenSession(){
@@ -12309,6 +12320,9 @@ async function pushToSheet(){
       googleAccessToken=null;
       await storageSet('google-token-cache','');
       setSyncStatus('error','Google session expired — please sign in again');
+    } else if(/permission|PERMISSION_DENIED|forbidden/i.test(msg)){
+      // the Google account signed in cannot open this ledger's sheet (usually a different Google account in the same browser)
+      setSyncStatus('error','This Google account'+(googleUserEmail?' ('+googleUserEmail+')':'')+' cannot open this ledger\'s sheet. Sign in again with the Google account that owns it. Your data is saved on this device.');
     } else if(msg.includes('400')||msg.includes('exceeds')||msg.includes('too large')||guestPayload.length>48000){
       // Google Sheets 50k cell limit hit — split guest payload across two cells
       console.warn('Guest payload too large ('+guestPayload.length+' chars) — splitting across C1/C2');
@@ -12334,7 +12348,10 @@ async function pushToSheet(){
         setSyncStatus('ok','Synced '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}));
       } catch(e2){
         console.error('split push also failed',e2);
-        setSyncStatus('error','Sync failed — data saved locally. Guest list too large.');
+        const m2=(e2&&e2.message)||'';
+        setSyncStatus('error', /permission|PERMISSION_DENIED|forbidden/i.test(m2)
+          ? 'This Google account'+(googleUserEmail?' ('+googleUserEmail+')':'')+' cannot open this ledger\'s sheet. Sign in again with the Google account that owns it. Your data is saved on this device.'
+          : 'Sync failed — data saved on this device. Google did not accept the save: '+m2.slice(0,120));
       }
     } else {
       setSyncStatus('error','Sync failed — data saved locally');
