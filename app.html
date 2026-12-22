@@ -19202,6 +19202,21 @@ function runGlobalSearch(q, gsInput, gsResults){
       <div class="mob-sec-sub">Tap any family to call, WhatsApp or confirm headcount</div>
       <div class="mob-sec-badges" id="mobGuestBadges"></div>
       <button onclick="mobCopyMarriageNums()" style="margin-top:8px;background:rgba(212,164,76,0.2);border:1px solid rgba(212,164,76,0.5);color:var(--gold);padding:7px 14px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;width:100%;">📋 Copy All Marriage Guest Numbers</button>
+      <button class="editor-only" onclick="mobAddFamOpen()" style="margin-top:10px;width:100%;padding:9px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.6);background:rgba(255,255,255,0.15);color:#fff;font-size:13px;font-weight:700;cursor:pointer;">➕ Add family</button>
+      <div id="mobAddFam" style="display:none;margin-top:10px;background:#fff;border-radius:12px;padding:12px;text-align:left;">
+        <input id="mobAfName" placeholder="Family / guest name" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #e0cfb0;border-radius:8px;font-size:15px;margin-bottom:8px;">
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+          <select id="mobAfDial" style="max-width:120px;padding:9px 4px;border:1px solid #e0cfb0;border-radius:8px;font-size:13px;background:#fff;"></select>
+          <input id="mobAfPhone" type="tel" inputmode="numeric" placeholder="Phone (optional)" style="flex:1;min-width:0;padding:10px;border:1px solid #e0cfb0;border-radius:8px;font-size:15px;">
+        </div>
+        <select id="mobAfSide" style="width:100%;padding:10px;border:1px solid #e0cfb0;border-radius:8px;font-size:14px;background:#fff;margin-bottom:10px;">
+          <option value="Bride">Bride's side</option><option value="Groom">Groom's side</option><option value="Both">Both</option>
+        </select>
+        <div style="display:flex;gap:8px;">
+          <button onclick="mobAddFamSave()" style="flex:1;padding:10px;border:0;border-radius:10px;background:#5C1A2B;color:#fff;font-weight:700;font-size:14px;">Add family</button>
+          <button onclick="mobAddFamClose()" style="padding:10px 14px;border:1px solid #ccc;border-radius:10px;background:#fff;color:#555;font-size:14px;">Cancel</button>
+        </div>
+      </div>
     </div>
     <div class="mob-srch"><input id="mobGuestSearch" placeholder="Search family name or phone…" oninput="mobDeb('g',mobRenderGuests)" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
     <div style="display:flex;gap:6px;padding:6px 14px;background:#fdf6ee;border-bottom:1px solid #e8d5b0;">
@@ -20273,6 +20288,25 @@ window.mobSetWaFilter = function(val) {
 };
 
 // ── Render Guests ─────────────────────────────────────────────────
+/* Add a family from the phone screen: uses the same checks and saving as the computer's "+ Add family" button. */
+function mobAddFamOpen(){
+  var box=document.getElementById('mobAddFam'); if(!box) return;
+  var d=document.getElementById('mobAfDial'), src=document.getElementById('newGuestDialCode');
+  if(d && src && !d.options.length){ d.innerHTML=src.innerHTML; d.value=src.value||'91'; }
+  box.style.display='block'; setTimeout(function(){ var n=document.getElementById('mobAfName'); if(n) n.focus(); },50);
+}
+function mobAddFamClose(){ var box=document.getElementById('mobAddFam'); if(box) box.style.display='none'; }
+function mobAddFamSave(){
+  var g=function(i){ return document.getElementById(i); };
+  var name=(g('mobAfName').value||'').trim(); if(!name){ showToast('Enter a family/guest name first'); return; }
+  var before=(typeof guests!=='undefined')?guests.length:0;
+  g('newGuestName').value=name; g('newGuestPhone').value=g('mobAfPhone').value||'';
+  if(g('newGuestDialCode')) g('newGuestDialCode').value=g('mobAfDial').value||'91';
+  g('newGuestSide').value=g('mobAfSide').value||'Bride';
+  g('btnAddGuest').click();
+  if(guests.length>before){ g('mobAfName').value=''; g('mobAfPhone').value=''; mobAddFamClose(); try{ mobRenderGuests(); }catch(e){} }
+}
+window.mobAddFamOpen=mobAddFamOpen; window.mobAddFamClose=mobAddFamClose; window.mobAddFamSave=mobAddFamSave;
 function mobRenderGuests(){
   var gs=getGuests();
   var q=(document.getElementById('mobGuestSearch').value||'').toLowerCase();
