@@ -1,11 +1,13 @@
-/* Vivaah Suite - Service Worker v3
+/* Vivaah Suite - Service Worker v4
+   v4 (22 Dec 2026): the app moved to /app and the main address is now the home page.
+      The offline copy of the app is /app; the version bump also refreshes manifest.json.
    v3: audio/video and any Range request now bypass the worker, so the song plays continuously.
    The version bump also clears the old cache (which could hold a broken copy of the song). */
-var CACHE = 'vivaah-v3';
-var ASSETS = ['/', '/index.html', '/manifest.json', '/icon-192.svg', '/icon-512.svg'];
+var CACHE = 'vivaah-v4';
+var ASSETS = ['/', '/app', '/manifest.json'];
 
 self.addEventListener('install', function(e){
-  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ASSETS); }));
+  e.waitUntil(caches.open(CACHE).then(function(c){ return Promise.all(ASSETS.map(function(u){ return c.add(u).catch(function(){}); })); }));
   self.skipWaiting();
 });
 
@@ -48,7 +50,7 @@ self.addEventListener('fetch', function(e){
         }
         return response;
       }).catch(function(){
-        return caches.match(req).then(function(m){ return m || caches.match('/index.html'); });
+        return caches.match(req).then(function(m){ return m || caches.match('/app'); });
       })
     );
     return;
@@ -65,7 +67,7 @@ self.addEventListener('fetch', function(e){
         return response;
       });
     }).catch(function(){
-      return caches.match('/index.html');
+      return caches.match('/app');
     })
   );
 });
