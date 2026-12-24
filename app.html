@@ -2999,6 +2999,7 @@ async function saasDoLogin() {
     } else {
       sessionStorage.setItem(SAAS_TOKEN_KEY, data.token);
       sessionStorage.setItem(SAAS_EMAIL_KEY, email);
+      try { var _pf = data.profile || {}; if (_pf.name) localStorage.setItem('vl-signup-prefill', JSON.stringify({ name: _pf.name || '', partner: _pf.partnerName || '', date: _pf.weddingDate || '' })); } catch(e) {}
       saasEnterApp();
       try { vlPlansAfterAuth(data.subscription); } catch(e) {}
     }
@@ -3032,6 +3033,7 @@ async function saasDoSignup() {
     } else {
       sessionStorage.setItem(SAAS_TOKEN_KEY, data.token);
       sessionStorage.setItem(SAAS_EMAIL_KEY, email);
+      try { localStorage.setItem('vl-signup-prefill', JSON.stringify({ name: name, partner: partner, date: date })); } catch(e) {}
       saasEnterApp();
       try { vlPlansAfterAuth(data.subscription); } catch(e) {}
     }
@@ -8940,6 +8942,7 @@ async function loadCoupleBranding(email) {
         names: names, bride: bride, groom: groom,
         familyName: b.familyName || '',
         date: b.weddingDate || '',
+        venue: b.venue || '',
         music: b.musicUrl || '',
         rangoli: b.rangoli || 'mandala',
         dateText: dt ? dt.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}) : ''
@@ -9209,6 +9212,26 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 });
 
+// ── The setup screen starts filled with what the customer typed when creating the account ──
+(function(){
+  function fill(){
+    var p = null; try { p = JSON.parse(localStorage.getItem('vl-signup-prefill') || 'null'); } catch(e) {}
+    if (!p) return;
+    var set = function(id, v){ var el = document.getElementById(id); if (el && !el.value && v) el.value = v; };
+    var name = (p.name || '').trim(), partner = (p.partner || '').trim();
+    set('setupBrideName', name); set('setupGroomName', partner); set('setupWeddingDate', p.date || '');
+    var words = name.split(/\s+/); if (words.length > 1) set('setupFamilySurname', words[words.length - 1]);
+    set('setupDisplayName', window.VL_JASHN ? (partner || name) : (name && partner ? name + ' & ' + partner : name));
+  }
+  function watch(){
+    var ov = document.getElementById('setupOverlay'); if (!ov) return;
+    var soon = function(){ if (ov.classList.contains('hidden')) return; fill(); setTimeout(fill, 400); setTimeout(fill, 1500); setTimeout(fill, 4000); };
+    soon();
+    new MutationObserver(soon).observe(ov, { attributes: true, attributeFilter: ['class', 'style'] });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+})();
+
 // ── Jashn: the first-time setup speaks about a family celebration, not a wedding ──
 (function(){
   if(!window.VL_JASHN) return;
@@ -9216,8 +9239,10 @@ document.addEventListener('DOMContentLoaded', function() {
   function hideBlock(id){ var i=document.getElementById(id); if(!i) return; var b=i.closest('.setup-f')||i.parentNode; if(b) b.classList.add('vj-hide'); }
   function run(){
     var ov=document.getElementById('setupOverlay'); if(!ov||ov.getAttribute('data-j')) return; ov.setAttribute('data-j','1');
-    var lb=ov.querySelector('.setup-logo-box'); if(lb) lb.textContent='🎉';
-    var h1=ov.querySelector('.setup-h1'); if(h1) h1.textContent='Jashn by RMS';
+    var lb=ov.querySelector('.setup-logo-box'), lg=document.querySelector('.vj-mark img');
+    var h1=ov.querySelector('.setup-h1');
+    if(lb && lg){ lb.innerHTML='<img src="'+lg.getAttribute('src')+'" alt="Jashn by RMS" style="width:150px;height:auto;display:block">'; lb.style.cssText='width:auto;height:auto;background:none;box-shadow:none;border:0;margin:0 auto 6px;display:flex;justify-content:center'; if(h1) h1.style.display='none'; }
+    else { if(lb) lb.textContent='🎉'; if(h1) h1.textContent='Jashn by RMS'; }
     var h2=ov.querySelector('.setup-h2'); if(h2) h2.textContent='Set up your celebration';
     var sl=ov.querySelector('.setup-lbl'); if(sl) sl.textContent='Your details';
     lbl('setupBrideName','YOUR NAME','e.g. Rupa');
@@ -24127,7 +24152,8 @@ window.renderRsvpTracker = function() {
     if(window.vlProd&&!window.vlProd.canUse(type)){ lockedTypeAct(type); return; }
     if(S.events.length>=30){ toast('Up to 30 events are allowed.'); return; }
     var id='e'+Date.now().toString(36);
-    S.events.push({id:id,type:TYPES[type]?type:'custom',title:'',host:famName(),names:'',date:'',time:'',venue:'',note:'',lang:'en',tpl:{},g:[]});
+    var _bd='', _bv=''; if(window.VL_JASHN && !S.events.length){ try{ var _c=window.__vlCouple||{}; _bd=_c.date||''; _bv=_c.venue||''; }catch(e){} if(!/^\d{4}-\d{2}-\d{2}$/.test(_bd)) _bd=''; }
+    S.events.push({id:id,type:TYPES[type]?type:'custom',title:'',host:famName(),names:'',date:_bd,time:'',venue:_bv,note:'',lang:'en',tpl:{},g:[]});
     cur=id; creating=false; queueSave(); render(); badges();
   }
   function setField(f,v){
