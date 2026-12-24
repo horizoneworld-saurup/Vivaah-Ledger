@@ -9,7 +9,7 @@
   /* the Sign in button on rmsfincoresolutions.com opens the sign-in screen directly */
   var ref=''; try{ ref=new URL(document.referrer).hostname; }catch(e){}
   if(/(^|\.)rmsfincoresolutions\.com$|lovable\.app$/.test(ref) && !/^(vivaah-suite|jashn)\./.test(ref)) { location.replace('/app'+q+h); return; }
-  if(localStorage.getItem('vl-active-owner') || sessionStorage.getItem('vivaah_saas_token') || sessionStorage.getItem('vl-relative')) location.replace('/app'+q+h);
+  /* like Jashn: the home page stays open for everyone; Sign in opens the app */
 }catch(e){} })();
 </script>
 <meta charset="UTF-8">

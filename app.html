@@ -24166,7 +24166,7 @@ window.renderRsvpTracker = function() {
     var T=TYPES[e.type]||TYPES.custom;
     var ev=(e.title&&e.title.trim())||T.name[l]||T.name.en;
     var cu=cardUrl(e);
-    var map={card:cu,guest:(g&&g.n)||'',host:e.host||'',intro:T.intro[l]||T.intro.en,event:ev,names:e.names||'',date:fmtDate(e.date,l),time:fmtTime(e.time,l),venue:e.venue||'',note:e.note||'',tyline:T.ty[l]||T.ty.en};
+    var map={card:cu,guest:(g&&g.n)||'',host:e.host||'',intro:T.intro[l]||T.intro.en,event:ev,names:e.names||'',date:fmtDate(e.date,l),time:fmtTime(e.time,l),venue:e.venue||'',note:noteFor(e,l),tyline:T.ty[l]||T.ty.en};
     var out=[];
     String(text).split('\n').forEach(function(line){
       var empty=false;
@@ -24209,11 +24209,28 @@ window.renderRsvpTracker = function() {
     S.events.push({id:id,type:TYPES[type]?type:'custom',title:'',host:famName(),names:'',date:_bd,time:'',venue:_bv,note:'',lang:'en',tpl:{},g:[]});
     cur=id; creating=false; queueSave(); render(); badges();
   }
+  /* ready-made extra lines: each guest gets the line in their own message language */
+  var NOTE_PRE={
+    dinner:{en:'Dinner will be served',hi:'रात्रि भोज की व्यवस्था है',gu:'રાત્રિ ભોજનની વ્યવસ્થા છે'},
+    lunch:{en:'Lunch will be served',hi:'दोपहर के भोजन की व्यवस्था है',gu:'બપોરના ભોજનની વ્યવસ્થા છે'},
+    prasad:{en:'Prasad will be served',hi:'प्रसाद की व्यवस्था है',gu:'પ્રસાદની વ્યવસ્થા છે'},
+    confirm:{en:'Please confirm by {d}',hi:'कृपया {d} तक अपनी उपस्थिति की पुष्टि करें',gu:'કૃપા કરીને {d} સુધીમાં આપની હાજરીની પુષ્ટિ કરશો'},
+    dress:{en:'Dress code: traditional',hi:'पहनावा: पारंपरिक',gu:'પહેરવેશ: પરંપરાગત'}
+  };
+  function noteFor(e,l){
+    var p=e&&e.np&&NOTE_PRE[e.np]; if(!p) return (e&&e.note)||'';
+    var t=p[l]||p.en;
+    if(e.np==='confirm'){ var d=''; try{ d=e.npBy?fmtDate(e.npBy,l):''; }catch(x){ d=e.npBy||''; } t=d?t.replace('{d}',d):({en:'Kindly confirm your attendance',hi:'कृपया अपनी उपस्थिति की पुष्टि करें',gu:'કૃપા કરીને આપની હાજરીની પુષ્ટિ કરશો'}[l]||'Kindly confirm your attendance'); }
+    return t;
+  }
   function setField(f,v){
     if(!can()) return; var e=curEv(); if(!e) return;
     var lim={title:60,host:60,names:80,venue:140,note:160};
     if(lim[f]) v=String(v).slice(0,lim[f]);
     if(f==='lang') v=langOk(v);
+    if(f==='np'){ e.np=NOTE_PRE[v]?v:''; if(e.np){ e.note=noteFor(e,'en'); } queueSave(); render(); return; }
+    if(f==='npBy'){ e.npBy=/^\d{4}-\d{2}-\d{2}$/.test(v)?v:''; if(e.np) e.note=noteFor(e,'en'); queueSave(); render(); return; }
+    if(f==='note'){ e.np=''; e.npBy=''; }
     e[f]=v; queueSave(); render();
   }
   function addGuest(n,p,l,c){
@@ -24397,7 +24414,7 @@ window.renderRsvpTracker = function() {
     return TL[e.k];
   }
   function tlPut(e){ try{ localStorage.setItem('vs-evtk-'+e.k,JSON.stringify(TL[e.k])); }catch(x){} }
-  function tlInfo(e){ return {type:e.type,title:e.title||'',host:e.host||'',names:e.names||'',date:e.date||'',time:e.time||'',venue:e.venue||'',note:e.note||'',card:cardUrl(e)}; }
+  function tlInfo(e){ return {type:e.type,title:e.title||'',host:e.host||'',names:e.names||'',date:e.date||'',time:e.time||'',venue:e.venue||'',note:noteFor(e,e.lang||'en'),card:cardUrl(e)}; }
   function tlSig(e){ return JSON.stringify(tlInfo(e)); }
   var tlFresh={};
   function tlNeed(e){ var c=tlCache(e); if(!c||c.sig!==tlSig(e)) return true; return e.g.some(function(g){ return !c.t[g.i]; }); }
@@ -24567,6 +24584,9 @@ window.renderRsvpTracker = function() {
       +fld('Event name','title',e.title,'text',T.name.en)+fld('From (host family)','host',e.host,'text','e.g. Shah Family')+fld('For (names, optional)','names',e.names,'text','e.g. Riya and Karan')
       +fld('Date','date',e.date,'date','')+fld('Time','time',e.time,'time','')+fld('Venue / address','venue',e.venue,'text','Hall or home address')
       +fld('Extra line (optional)','note',e.note,'text','e.g. Dinner will be served')
+      +'<label class="ev-f"><span>Or a ready-made line (in each guest\'s language)</span><select data-evf="np"><option value="">— type my own —</option>'
+        +[['dinner','Dinner will be served'],['lunch','Lunch will be served'],['prasad','Prasad will be served'],['confirm','Please confirm by …'],['dress','Dress code: traditional']].map(function(o){ return '<option value="'+o[0]+'"'+(e.np===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'
+      +(e.np==='confirm'?fld('Confirm by (date)','npBy',e.npBy,'date',''):'')
       +'<label class="ev-f"><span>Message language for new guests</span><select data-evf="lang">'+LANGS.map(function(l){ return '<option value="'+l[0]+'"'+(e.lang===l[0]?' selected':'')+'>'+l[1]+'</option>'; }).join('')+'</select></label>'
       +'</div></div>';
     /* messages */
