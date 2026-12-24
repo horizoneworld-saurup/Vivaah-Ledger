@@ -71,7 +71,7 @@
 
   var S = {
     en:{dear:'Dear', guest:'Dear guest', q:'Will you be able to come?', y:'Yes, we will come', m:'Maybe', n:'Sorry, we cannot come',
-        ppl:'How many people will come?', msg:'A message for the family (optional)', msgPh:'Your wishes or a note', send:'Send my reply', sending:'Sending…',
+        ppl:'How many will come?', ad:'Adults', kd:'Kids (under 12)', adW:'adults', adW1:'adult', kdW:'kids', kdW1:'kid', msg:'A message for the family (optional)', msgPh:'Your wishes or a note', send:'Send my reply', sending:'Sending…',
         thY:'Thank you! We look forward to seeing you.', thM:'Thank you for letting us know.', thN:'Thank you for letting us know. You will be missed.',
         saved:'Your reply has been sent.', change:'Change my reply', closed:'Replies for this event have closed. Please contact the family directly.',
         bad:'This reply link is not complete. Please open the link exactly as it was sent to you, or reply to the family on WhatsApp.',
@@ -80,7 +80,7 @@
         your:'Your reply', card:'Open the invitation card', map:'Open in Maps', from:'With love from', people:'people', person:'person', left:'left',
         foot:'Your reply goes only to the family who invited you.'},
     hi:{dear:'प्रिय', guest:'प्रिय अतिथि', q:'क्या आप आ सकेंगे?', y:'हाँ, हम आएँगे', m:'शायद', n:'क्षमा करें, नहीं आ पाएँगे',
-        ppl:'कितने लोग आएँगे?', msg:'परिवार के लिए संदेश (वैकल्पिक)', msgPh:'आपकी शुभकामनाएँ या कोई बात', send:'मेरा उत्तर भेजें', sending:'भेजा जा रहा है…',
+        ppl:'कितने लोग आएँगे?', ad:'बड़े', kd:'बच्चे (12 वर्ष से कम)', adW:'बड़े', adW1:'बड़ा', kdW:'बच्चे', kdW1:'बच्चा', msg:'परिवार के लिए संदेश (वैकल्पिक)', msgPh:'आपकी शुभकामनाएँ या कोई बात', send:'मेरा उत्तर भेजें', sending:'भेजा जा रहा है…',
         thY:'धन्यवाद! आपसे मिलने की प्रतीक्षा रहेगी।', thM:'बताने के लिए धन्यवाद।', thN:'बताने के लिए धन्यवाद। आपकी कमी खलेगी।',
         saved:'आपका उत्तर भेज दिया गया है।', change:'अपना उत्तर बदलें', closed:'इस कार्यक्रम के लिए उत्तर बंद हो चुके हैं। कृपया परिवार से सीधे संपर्क करें।',
         bad:'यह लिंक अधूरा है। कृपया भेजा गया लिंक ही खोलें, या परिवार को WhatsApp पर उत्तर दें।',
@@ -89,7 +89,7 @@
         your:'आपका उत्तर', card:'निमंत्रण कार्ड खोलें', map:'नक्शे में खोलें', from:'सस्नेह', people:'लोग', person:'व्यक्ति', left:'',
         foot:'आपका उत्तर केवल आमंत्रित करने वाले परिवार तक जाता है।'},
     gu:{dear:'પ્રિય', guest:'પ્રિય મહેમાન', q:'શું આપ આવી શકશો?', y:'હા, અમે આવીશું', m:'કદાચ', n:'માફ કરશો, નહીં આવી શકીએ',
-        ppl:'કેટલા લોકો આવશે?', msg:'પરિવાર માટે સંદેશ (વૈકલ્પિક)', msgPh:'આપની શુભેચ્છાઓ કે કોઈ વાત', send:'મારો જવાબ મોકલો', sending:'મોકલાય છે…',
+        ppl:'કેટલા લોકો આવશે?', ad:'મોટા', kd:'બાળકો (12 વર્ષથી નાના)', adW:'મોટા', adW1:'મોટા', kdW:'બાળકો', kdW1:'બાળક', msg:'પરિવાર માટે સંદેશ (વૈકલ્પિક)', msgPh:'આપની શુભેચ્છાઓ કે કોઈ વાત', send:'મારો જવાબ મોકલો', sending:'મોકલાય છે…',
         thY:'આભાર! આપને મળવાની રાહ જોઈશું.', thM:'જણાવવા બદલ આભાર.', thN:'જણાવવા બદલ આભાર. આપની ખોટ સાલશે.',
         saved:'આપનો જવાબ મોકલાઈ ગયો છે.', change:'મારો જવાબ બદલો', closed:'આ પ્રસંગ માટે જવાબ બંધ થઈ ગયા છે. કૃપા કરીને પરિવારનો સીધો સંપર્ક કરો.',
         bad:'આ લિંક અધૂરી છે. કૃપા કરીને મોકલેલી લિંક જ ખોલો, અથવા પરિવારને WhatsApp પર જવાબ આપો.',
@@ -109,7 +109,7 @@
   };
   var LN = [['en','English'],['hi','हिन्दी'],['gu','ગુજરાતી']];
 
-  var st = { view:'loading', info:null, open:true, reply:null, r:'', a:2, m:'', busy:false, err:'' };
+  var st = { view:'loading', info:null, open:true, reply:null, r:'', a:2, k:0, m:'', busy:false, err:'' };
   var $ = function(id){ return document.getElementById(id); };
   function t(k){ return (S[L] && S[L][k]) || S.en[k] || ''; }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -152,7 +152,7 @@
     if (st.view === 'done') {
       var r = st.reply || {};
       h += '<div class="done"><div class="big">'+(r.r==='y'?'🙏':(r.r==='m'?'🌼':'💛'))+'</div><h2>'+esc(t(r.r==='y'?'thY':(r.r==='m'?'thM':'thN')))+'</h2>'
-        + '<p class="small">'+esc(t('saved'))+'</p><p>'+esc(t('your'))+': <b>'+esc(t(r.r))+'</b>'+(r.r==='y'?' · '+r.a+' '+esc(t(r.a===1?'person':'people')):'')+'</p>'
+        + '<p class="small">'+esc(t('saved'))+'</p><p>'+esc(t('your'))+': <b>'+esc(t(r.r))+'</b>'+(r.r==='y'?' · '+r.a+' '+esc(t(r.a===1?'adW1':'adW'))+((r.k||0)>0?', '+r.k+' '+esc(t(r.k===1?'kdW1':'kdW')):''):'')+'</p>'
         + (r.m ? '<p class="small">“'+esc(r.m)+'”</p>' : '')
         + '<button type="button" class="ghost" data-a="change">'+esc(t('change'))+'</button></div>';
       app.innerHTML = h; return;
@@ -160,7 +160,9 @@
     h += '<p class="hi">'+esc(greet)+'</p><p class="q">'+esc(t('q'))+'</p><div class="opts">'
       + [['y','✅'],['m','🤔'],['n','🙏']].map(function(o){ return '<button type="button" class="opt '+o[0]+(st.r===o[0]?' on':'')+'" data-r="'+o[0]+'"><span class="e">'+o[1]+'</span>'+esc(t(o[0]))+'</button>'; }).join('')
       + '</div>';
-    if (st.r === 'y') h += '<div class="cnt"><span class="l">'+esc(t('ppl'))+'</span><span class="step"><button type="button" data-a="minus" aria-label="−">−</button><output id="cntV">'+st.a+'</output><button type="button" data-a="plus" aria-label="+">+</button></span></div>';
+    if (st.r === 'y') h += '<p class="small" style="margin:12px 0 4px"><b>'+esc(t('ppl'))+'</b></p>'
+      + '<div class="cnt"><span class="l">'+esc(t('ad'))+'</span><span class="step"><button type="button" data-a="minus" aria-label="−">−</button><output id="cntV">'+st.a+'</output><button type="button" data-a="plus" aria-label="+">+</button></span></div>'
+      + '<div class="cnt"><span class="l">'+esc(t('kd'))+'</span><span class="step"><button type="button" data-a="kminus" aria-label="−">−</button><output id="cntK">'+st.k+'</output><button type="button" data-a="kplus" aria-label="+">+</button></span></div>';
     h += '<label class="msg">'+esc(t('msg'))+'<textarea id="msgIn" maxlength="160" placeholder="'+esc(t('msgPh'))+'">'+esc(st.m)+'</textarea></label>';
     h += '<button type="button" class="send" data-a="send"'+(st.busy?' disabled':'')+'>'+esc(t(st.busy?'sending':'send'))+'</button><div class="err" id="err">'+esc(st.err)+'</div>';
     app.innerHTML = h;
@@ -176,7 +178,7 @@
         if (x.s === 404) { st.view = 'gone'; return render(); }
         if (!x.j || !x.j.ok) { st.view = 'off'; return render(); }
         st.info = x.j.info; st.open = !!x.j.open; st.reply = x.j.reply;
-        if (st.reply) { st.r = st.reply.r; st.a = st.reply.a || 2; st.m = st.reply.m || ''; st.view = 'done'; }
+        if (st.reply) { st.r = st.reply.r; st.a = st.reply.a || 2; st.k = st.reply.k || 0; st.m = st.reply.m || ''; st.view = 'done'; }
         else st.view = 'form';
         render();
       })
@@ -189,15 +191,15 @@
       function fin(ok){ if (!done) { done = true; res(ok); } }
       img.onload = function(){ fin(true); }; img.onerror = function(){ fin(false); };
       setTimeout(function(){ fin(false); }, 8000);
-      img.src = W + '/evt/reply.gif?e=' + encodeURIComponent(p.e) + '&g=' + encodeURIComponent(p.g) + '&t=' + encodeURIComponent(p.t) + '&r=' + p.r + '&a=' + p.a + '&m=' + encodeURIComponent(p.m) + '&_=' + Date.now();
+      img.src = W + '/evt/reply.gif?e=' + encodeURIComponent(p.e) + '&g=' + encodeURIComponent(p.g) + '&t=' + encodeURIComponent(p.t) + '&r=' + p.r + '&a=' + p.a + '&k=' + p.k + '&m=' + encodeURIComponent(p.m) + '&_=' + Date.now();
     });
   }
   function send(){
     var mi = $('msgIn'); if (mi) st.m = mi.value.slice(0, 160);
     if (!st.r) { st.err = t('pick'); render(); return; }
     st.err = ''; st.busy = true; render();
-    var p = { e:E, g:G, t:T, r:st.r, a:(st.r === 'y' ? st.a : 0), m:st.m.trim() };
-    function ok(){ st.busy = false; st.reply = { r:p.r, a:p.a, m:p.m }; st.view = 'done'; render(); }
+    var p = { e:E, g:G, t:T, r:st.r, a:(st.r === 'y' ? st.a : 0), k:(st.r === 'y' ? st.k : 0), m:st.m.trim() };
+    function ok(){ st.busy = false; st.reply = { r:p.r, a:p.a, k:p.k, m:p.m }; st.view = 'done'; render(); }
     function fail(k){ st.busy = false; st.err = t(k || 'off'); render(); }
     // text/plain keeps this a simple request, which in-app browsers (WhatsApp, Instagram) allow
     fetch(W + '/evt/reply', { method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify(p), cache:'no-store' })
@@ -230,6 +232,8 @@
     var a = b.getAttribute('data-a');
     if (a === 'plus') { st.a = Math.min(50, st.a + 1); render(); }
     else if (a === 'minus') { st.a = Math.max(1, st.a - 1); render(); }
+    else if (a === 'kplus') { st.k = Math.min(50, st.k + 1); render(); }
+    else if (a === 'kminus') { st.k = Math.max(0, st.k - 1); render(); }
     else if (a === 'send') send();
     else if (a === 'change') { st.view = 'form'; render(); }
     else if (a === 'reload') load();

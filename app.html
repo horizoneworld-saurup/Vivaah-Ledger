@@ -2032,6 +2032,12 @@ body.role-eventmanager #mobNavPrint,body.role-eventmanager #mobTabSeat,body.role
 .ev-gc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .ev-rs{padding:6px 8px;border:1px solid var(--ev-line);border-radius:9px;font-size:13px;background:#fff}
 .ev-rs.y{border-color:#2e7d32;color:#2e7d32}.ev-rs.n{border-color:#a32d2d;color:#a32d2d}.ev-rs.m{border-color:#b8860b;color:#8a6508}
+.ev-food{margin:10px 0;padding:12px 14px;border:1.5px solid var(--ev-line);border-radius:12px;background:#fff}
+.ev-food-h{font-weight:700;margin-bottom:6px}
+.ev-food-n{display:flex;gap:16px;flex-wrap:wrap;font-size:15px}
+.ev-food-n b{font-size:20px}
+.ev-food-n .tot b{color:#c2185b}
+.ev-food-s{font-size:12.5px;opacity:.75;margin:6px 0 8px}
 .ev-pn{width:74px;padding:6px 8px;border:1px solid var(--ev-line);border-radius:9px;font-size:13px;background:#fff}
 .ev-gm{flex-basis:100%;font-size:12.5px;color:#5A4A50;background:#fff8e6;border-radius:8px;padding:5px 9px;margin-top:2px}
 .ev-tl{font-size:12.5px;margin:8px 0 2px;padding:8px 10px;border-radius:9px;background:#f4f8f1;color:#3d5a33}
@@ -18741,6 +18747,8 @@ function highlight(text, query){
       activeEventFilter = '';
       renderGuests();
       scrollAndHighlight('tr.guest-row[data-guest-id="'+id+'"]');
+    } else if (type === 'evg') {
+      if (window.vsEvt && window.vsEvt.openGuest) window.vsEvt.openGuest(item.dataset.gsE, item.dataset.gsG);
     }
   });
 })();
@@ -18755,7 +18763,8 @@ function runGlobalSearch(q, gsInput, gsResults){
     g.name.toLowerCase().includes(ql)||(g.phone||'').toLowerCase().includes(ql)||
     (g.city||'').toLowerCase().includes(ql)||(g.state||'').toLowerCase().includes(ql)
   ).slice(0,8);
-  if(!vendorHits.length && !guestHits.length){
+  let evHits=[]; try{ evHits=(window.vsEvt&&window.vsEvt.find)?window.vsEvt.find(q):[]; }catch(_){ evHits=[]; }
+  if(!vendorHits.length && !guestHits.length && !evHits.length){
     gsResults.innerHTML='<div class="gs-empty">No results for "'+escapeHtml(q)+'"</div>';
     gsResults.style.display='block'; return;
   }
@@ -18774,6 +18783,14 @@ function runGlobalSearch(q, gsInput, gsResults){
       <span class="gs-item-icon">👤</span>
       <div><div class="gs-item-name">${highlight(g.name,q)}</div>
       <div class="gs-item-meta">${g.phone?escapeHtml(g.phone)+' · ':''}${g.city?escapeHtml(g.city)+', ':''}${guestInvitedEvents(g).length} events</div></div>
+    </div>`).join('');
+  }
+  if(evHits.length){
+    html+='<div class="gs-section-head">Event guests and contacts</div>';
+    html+=evHits.map((h,i)=>`<div class="gs-item" data-gs-type="evg" data-gs-id="${i}" data-gs-e="${escapeHtml(h.e||'')}" data-gs-g="${escapeHtml(h.g||'')}">
+      <span class="gs-item-icon">${h.t==='eg'?'🎉':'📇'}</span>
+      <div><div class="gs-item-name">${highlight(h.n,q)}</div>
+      <div class="gs-item-meta">${h.p?escapeHtml(h.p)+' · ':''}${h.t==='eg'?escapeHtml(h.ev)+' · RSVP '+escapeHtml(h.r):'Saved contact (not in an event yet)'}</div></div>
     </div>`).join('');
   }
   gsResults.innerHTML=html; gsResults.style.display='block';
@@ -24277,6 +24294,168 @@ window.renderRsvpTracker = function() {
     });
     toast(add?('Added '+add+' guests.'):'Nothing to add. Use one line per family: Name, Phone.'); queueSave(); render(); badges();
   }
+  /* ---- Excel upload, sample file and guest reports (PDF / Excel) ---- */
+  var RMS_LINE='Jashn by RMS · A product of RMS Fincore Solutions · +91 99138 88611 · support@rmsfincoresolutions.com';
+  var SAMPLE_P={'9876543210':1,'9876500000':1,'919822200000':1};
+  var XL_MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  function needExcelJS(){
+    if(window.ExcelJS) return Promise.resolve(window.ExcelJS);
+    return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; s.onload=function(){ window.ExcelJS?res(window.ExcelJS):rej(new Error('x')); }; s.onerror=function(){ rej(new Error('x')); }; document.head.appendChild(s); });
+  }
+  function jLogo(){ var i=document.querySelector('.vj-mark img'); return i?(i.getAttribute('src')||''):''; }
+  function evName(e){ var t=TYPES[e.type]||{}; return e.title||(t.name&&t.name.en)||t.en||'Event'; }
+  function evLine(e){ return [evName(e),e.names,e.date?fmtDate(e.date,'en'):'',e.time?fmtTime(e.time,'en'):'',e.venue].filter(function(x){ return x; }).join(' · '); }
+  function nowTxt(){ try{ return new Date().toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}); }catch(x){ return new Date().toString().slice(0,21); } }
+  function phTxt(p){ var d=String(p||''); return /^\d{10}$/.test(d)?d.slice(0,5)+' '+d.slice(5):d; }
+  function repRows(e){
+    var msgs=tlMsgs(e), ord={y:0,m:1,n:2};
+    var L=e.g.map(function(g,ix){ var y=g.r==='y'; return {o:ix,n:g.n||'Guest',p:phTxt(g.p),r:g.r||'',rt:({y:'Yes',m:'Maybe',n:'No'})[g.r]||'Not replied',a:y?(g.a||1):null,k:y?(g.k||0):null,m:msgs[g.i]||''}; });
+    L.sort(function(x,y){ var a=(x.r in ord)?ord[x.r]:3, b=(y.r in ord)?ord[y.r]:3; return a-b||x.o-y.o; });
+    return L;
+  }
+  function repSum(L){ var s={f:L.length,y:0,m:0,n:0,w:0,a:0,k:0}; L.forEach(function(x){ if(x.r==='y'){ s.y++; s.a+=x.a; s.k+=x.k; } else if(x.r==='m') s.m++; else if(x.r==='n') s.n++; else s.w++; }); return s; }
+  function fileBase(e){ return ('Guest_Report_'+evName(e)).replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,60)||'Guest_Report'; }
+  function saveBlob(blob,name){ var u=URL.createObjectURL(blob), a=document.createElement('a'); a.href=u; a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(u); a.remove(); },5000); }
+  function xlLogo(wb,ws,row){ var d=jLogo(); if(!/^data:image\/png;base64,/.test(d)) return; try{ var id=wb.addImage({base64:d.split(',')[1],extension:'png'}); ws.addImage(id,{tl:{col:0.1,row:row||0.1},ext:{width:128,height:100}}); }catch(x){} }
+  var NAVY='FF2B2D6E', PINK='FFC2185B';
+  function hdrRow(r){ r.eachCell(function(c){ c.font={bold:true,color:{argb:'FFFFFFFF'}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:NAVY}}; c.alignment={horizontal:'center',vertical:'middle'}; }); r.height=20; }
+
+  async function dlTemplate(){
+    try{
+      var X=await needExcelJS(), wb=new X.Workbook(); wb.creator='Jashn by RMS';
+      var ws=wb.addWorksheet('Guest List',{views:[{state:'frozen',ySplit:1}]});
+      ws.columns=[{header:'Family name',width:30},{header:'Mobile number',width:20},{header:'Language',width:14}];
+      hdrRow(ws.getRow(1));
+      [['Mehta Family','9876543210','English'],['Patel Family','9876500000','Gujarati'],['Sharma Family','919822200000','Hindi']].forEach(function(r){ var row=ws.addRow(r); row.font={italic:true,color:{argb:'FF888888'}}; });
+      for(var i=2;i<=500;i++){ ws.getCell('B'+i).numFmt='@'; ws.getCell('C'+i).dataValidation={type:'list',allowBlank:true,formulae:['"English,Hindi,Gujarati"']}; }
+      var hw=wb.addWorksheet('How to fill'); hw.getColumn(1).width=112; xlLogo(wb,hw);
+      for(var j=1;j<=6;j++) hw.getRow(j).height=18;
+      ['How to fill this sheet',
+       '1. One family per row on the "Guest List" sheet. Delete the 3 grey sample rows first.',
+       '2. Family name: as you want it on the invitation, e.g. "Mehta Family" or "Rajesh Mehta".',
+       '3. Mobile number: 10 digits for India (98XXXXXXXX). For other countries put the country code first, e.g. 14155551234.',
+       '4. Language: English, Hindi or Gujarati (pick from the list). Leave blank to use the event language.',
+       '5. Save the file, then in the app open the event > Guests > Upload Excel and pick this file.',
+       'Families already in your list (same mobile number) are skipped, so nobody is added twice.',
+       'Adults and kids are not filled here: each family tells you when they reply.','',RMS_LINE].forEach(function(t,k){ var c=hw.getCell('A'+(8+k)); c.value=t; if(k===0) c.font={bold:true,size:13,color:{argb:NAVY}}; if(t===RMS_LINE) c.font={italic:true,color:{argb:'FF777777'}}; });
+      var buf=await wb.xlsx.writeBuffer(); saveBlob(new Blob([buf],{type:XL_MIME}),'Jashn_Guest_List_Template.xlsx');
+      toast('Sample Excel downloaded. Fill it in, then tap Upload Excel.');
+    }catch(x){
+      try{ var w2=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(w2,XLSX.utils.aoa_to_sheet([['Family name','Mobile number','Language'],['Mehta Family','9876543210','English'],['Patel Family','9876500000','Gujarati']]),'Guest List'); XLSX.writeFile(w2,'Jashn_Guest_List_Template.xlsx'); toast('Sample Excel downloaded.'); }
+      catch(y){ toast('Could not make the sample file. Check your internet and try again.'); }
+    }
+  }
+  function upPick(){ if(!can()) return; var i=$('evXlsIn'); if(i){ i.value=''; i.click(); } }
+  function upLang(v){ v=String(v||'').trim().toLowerCase(); if(/^(hi|hin|hindi|हिन्दी|हिंदी)/.test(v)) return 'hi'; if(/^(gu|guj|gujarati|ગુજરાતી)/.test(v)) return 'gu'; if(/^(en|eng|english)/.test(v)) return 'en'; return ''; }
+  function upRead(file){
+    if(!file) return;
+    if(typeof XLSX==='undefined'){ toast('Could not read Excel files right now. Check your internet and try again.'); return; }
+    var fr=new FileReader();
+    fr.onload=function(){ try{ var wb=XLSX.read(new Uint8Array(fr.result),{type:'array'}); var sh=wb.Sheets['Guest List']||wb.Sheets[wb.SheetNames[0]]; upRows(XLSX.utils.sheet_to_json(sh,{header:1,raw:false,defval:''})); }catch(x){ toast('Could not read this file. Use the sample Excel file (.xlsx) and try again.'); } };
+    fr.onerror=function(){ toast('Could not open this file.'); };
+    fr.readAsArrayBuffer(file);
+  }
+  function upRows(rows){
+    var e=curEv(); if(!e||!can()) return;
+    var ci={n:0,p:1,l:2}, start=0, h=(rows[0]||[]).map(function(x){ return String(x).toLowerCase(); });
+    if(h.some(function(x){ return /name|family|mobile|phone|whats|number|lang/.test(x); })){
+      start=1; ci={n:-1,p:-1,l:-1};
+      h.forEach(function(x,i){ if(ci.n<0&&/name|family|guest/.test(x)) ci.n=i; else if(ci.p<0&&/mobile|phone|whats|number|contact/.test(x)) ci.p=i; else if(ci.l<0&&/lang/.test(x)) ci.l=i; });
+      if(ci.n<0) ci.n=0;
+    }
+    var have={}; e.g.forEach(function(g){ var d=String(g.p||'').replace(/\D/g,'').slice(-10); have[d||('n:'+String(g.n).toLowerCase())]=1; });
+    var list=[], dup=0, samp=0;
+    for(var r=start;r<rows.length;r++){
+      var row=rows[r]||[], n=String(row[ci.n]||'').trim().slice(0,60), p=ci.p>=0?String(row[ci.p]||'').replace(/[^\d+]/g,''):'';
+      if(!n) continue;
+      if(SAMPLE_P[p.replace(/\D/g,'')]){ samp++; continue; }
+      var key=p.replace(/\D/g,'').slice(-10)||('n:'+n.toLowerCase());
+      if(have[key]){ dup++; continue; } have[key]=1;
+      list.push({n:n,p:p,l:upLang(ci.l>=0?row[ci.l]:'')||e.lang});
+    }
+    var skip=(dup?' '+dup+' already in your list.':'')+(samp?' '+samp+' sample rows skipped.':'');
+    if(!list.length){ toast(dup||samp?('No new families to add.'+skip):'No families found. Fill the sample Excel file and try again.'); return; }
+    var trial=!!(window.vlProd&&window.vlProd.isTrial(e.type)), room=Math.min(list.length,(trial?5:400)-e.g.length);
+    if(room<=0){ toast(trial?'Free trial: up to 5 guests. Buy this event to add more.':'Up to 400 guests per event.'); return; }
+    var msg='Found '+(list.length+dup+samp)+' families in the file.'+skip+'\n\nAdd '+room+' new '+(room===1?'family':'families')+' to this event?'
+      +(room<list.length?'\n('+(list.length-room)+' will not be added: '+(trial?'the free trial allows up to 5 guests.':'an event can have up to 400 guests.')+')':'');
+    if(!confirm(msg)) return;
+    var add=0; list.slice(0,room).forEach(function(x){ if(addGuest(x.n,x.p,x.l)) add++; });
+    toast('Added '+add+' '+(add===1?'family':'families')+' from Excel.'); queueSave(); render(); badges();
+  }
+
+  async function repExcel(){
+    var e=curEv(); if(!e||!e.g.length){ toast('Add guests first.'); return; }
+    var L=repRows(e), s=repSum(L);
+    try{
+      var X=await needExcelJS(), wb=new X.Workbook(); wb.creator='Jashn by RMS';
+      var foot={oddFooter:'&L&8'+RMS_LINE.replace(/&/g,'&&')+'&R&8Page &P of &N'};
+      var su=wb.addWorksheet('Summary'); su.headerFooter=foot; su.getColumn(1).width=40; su.getColumn(2).width=14; xlLogo(wb,su);
+      for(var i=1;i<=6;i++) su.getRow(i).height=18;
+      var put=function(ws,ref,v,f){ var c=ws.getCell(ref); c.value=v; if(f) c.font=f; return c; };
+      put(su,'A8','Guest report',{bold:true,size:16,color:{argb:NAVY}});
+      put(su,'A9',evLine(e)); put(su,'A10','Made on '+nowTxt(),{italic:true,color:{argb:'FF777777'}});
+      put(su,'A12','FOOD COUNT (families who said Yes)',{bold:true,color:{argb:NAVY}});
+      [['Adults',s.a],['Kids',s.k],['Total people',s.a+s.k]].forEach(function(x,k){ put(su,'A'+(13+k),x[0]); put(su,'B'+(13+k),x[1]); });
+      su.getCell('A15').font=su.getCell('B15').font={bold:true,size:12,color:{argb:PINK}};
+      put(su,'A17','REPLIES (families)',{bold:true,color:{argb:NAVY}});
+      [['Yes',s.y],['Maybe',s.m],['No',s.n],['Not replied',s.w],['Total families invited',s.f]].forEach(function(x,k){ put(su,'A'+(18+k),x[0]); put(su,'B'+(18+k),x[1]); });
+      su.getCell('A22').font=su.getCell('B22').font={bold:true};
+      put(su,'A25',RMS_LINE,{italic:true,size:9,color:{argb:'FF777777'}});
+
+      var gs=wb.addWorksheet('Guests',{views:[{state:'frozen',ySplit:8}]}); gs.headerFooter=foot;
+      [6,26,15,13,9,8,9,40].forEach(function(w,k){ gs.getColumn(k+1).width=w; }); xlLogo(wb,gs);
+      for(var j=1;j<=6;j++) gs.getRow(j).height=18;
+      put(gs,'C2','Guest report',{bold:true,size:15,color:{argb:NAVY}}); put(gs,'C3',evLine(e)); put(gs,'C4','Made on '+nowTxt(),{italic:true,color:{argb:'FF777777'}});
+      var hr=gs.getRow(8); hr.values=['No.','Family','Mobile','Reply','Adults','Kids','Total','Message']; hdrRow(hr);
+      var fill={y:'FFE8F5E9',m:'FFFFF8E1',n:'FFFDECEA','':'FFF3F3F7'}, thin={style:'thin',color:{argb:'FFD9D9E3'}}, r=9, yEnd=8;
+      L.forEach(function(x,k){
+        var row=gs.getRow(r); row.values=[k+1,x.n,x.p,x.rt,x.a,x.k,x.a===null?null:{formula:'E'+r+'+F'+r},x.m];
+        row.eachCell({includeEmpty:true},function(c,col){ if(col<=8) c.border={top:thin,left:thin,bottom:thin,right:thin}; });
+        row.getCell(4).fill={type:'pattern',pattern:'solid',fgColor:{argb:fill[x.r]||fill['']}};
+        [1,5,6,7].forEach(function(cn){ row.getCell(cn).alignment={horizontal:'center'}; }); row.getCell(8).alignment={wrapText:true};
+        if(x.r==='y') yEnd=r; r++;
+      });
+      var t=r+1; put(gs,'B'+t,'TOTAL coming (Yes)',{bold:true});
+      ['E','F','G'].forEach(function(cl){ var c=gs.getCell(cl+t); c.value={formula:'SUM('+cl+'9:'+cl+(r-1)+')',result:cl==='E'?s.a:(cl==='F'?s.k:s.a+s.k)}; c.font={bold:true,color:{argb:PINK}}; c.alignment={horizontal:'center'}; });
+      put(gs,'B'+(t+2),RMS_LINE,{italic:true,size:9,color:{argb:'FF777777'}});
+      gs.pageSetup={orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'8:8'};
+      var buf=await wb.xlsx.writeBuffer(); saveBlob(new Blob([buf],{type:XL_MIME}),fileBase(e)+'.xlsx');
+      toast('Excel report downloaded.');
+    }catch(x){ toast('Could not make the Excel report. Check your internet and try again.'); }
+  }
+  function repPdf(){
+    var e=curEv(); if(!e||!e.g.length){ toast('Add guests first.'); return; }
+    var L=repRows(e), s=repSum(L), lg=jLogo(), body='', done=false;
+    L.forEach(function(x,k){
+      body+='<tr><td class="n">'+(k+1)+'</td><td>'+esc(x.n)+'</td><td>'+esc(x.p)+'</td><td class="'+(x.r||'w')+'">'+x.rt+'</td><td class="n">'+(x.a===null?'':x.a)+'</td><td class="n">'+(x.k===null?'':x.k)+'</td><td class="n">'+(x.a===null?'':x.a+x.k)+'</td><td class="msg">'+esc(x.m)+'</td></tr>';
+      if(!done&&x.r==='y'&&(!L[k+1]||L[k+1].r!=='y')){ done=true; body+='<tr class="tot"><td></td><td>Total coming</td><td></td><td></td><td class="n">'+s.a+'</td><td class="n">'+s.k+'</td><td class="n">'+(s.a+s.k)+'</td><td></td></tr>'; }
+    });
+    var html='<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(fileBase(e))+'</title><style>'
+      +'@page{size:A4;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;color:#222;font-size:12px;margin:0;padding:12px}'
+      +'.top{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:3px solid #2B2D6E;padding-bottom:8px}.top img{height:74px;width:auto}'
+      +'h1{margin:0;font-size:22px;color:#2B2D6E}.sub{margin-top:4px;font-size:13px}.made{color:#777;font-size:11px;margin-top:3px}'
+      +'.cards{display:flex;gap:10px;margin:14px 0}.card{flex:1;border:1.5px solid #ddd;border-radius:10px;padding:10px 12px}.card .v{font-size:26px;font-weight:700}.card .l{color:#555}.card.t{border-color:#C2185B}.card.t .v{color:#C2185B}'
+      +'.rep{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 12px;font-size:12.5px}.rep b{font-size:14px}'
+      +'table{width:100%;border-collapse:collapse}th{background:#2B2D6E;color:#fff;text-align:left;padding:6px;font-size:11.5px}td{padding:6px;border-bottom:1px solid #e5e5ee;vertical-align:top}td.n{text-align:center}'
+      +'.y{background:#E8F5E9}.m{background:#FFF8E1}.w{background:#F3F3F7}td.nn{background:#FDECEA}'
+      +'tr.tot td{font-weight:700;border-top:2px solid #2B2D6E;color:#C2185B}.msg{color:#555;font-style:italic}'
+      +'.foot{margin-top:16px;padding-top:8px;border-top:1px solid #ddd;color:#666;font-size:10.5px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}'
+      +'.bar{position:sticky;top:0;background:#fff;padding:8px 0 12px;text-align:center}.bar button{font-size:15px;padding:10px 18px;border-radius:10px;border:0;background:#2B2D6E;color:#fff}'
+      +'th,td{-webkit-print-color-adjust:exact;print-color-adjust:exact}.card,.top{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{.bar{display:none}body{padding:0}}'
+      +'</style></head><body><div class="bar"><button type="button" onclick="window.print()">Save as PDF / Print</button></div>'
+      +'<div class="top"><div><h1>Guest report</h1><div class="sub">'+esc(evLine(e))+'</div><div class="made">Made on '+esc(nowTxt())+'</div></div>'+(lg?'<img src="'+lg+'" alt="Jashn by RMS">':'<b>Jashn by RMS</b>')+'</div>'
+      +'<div class="cards"><div class="card"><div class="v">'+s.a+'</div><div class="l">Adults coming</div></div><div class="card"><div class="v">'+s.k+'</div><div class="l">Kids coming</div></div><div class="card t"><div class="v">'+(s.a+s.k)+'</div><div class="l">Total people for food</div></div></div>'
+      +'<div class="rep"><span>Families invited <b>'+s.f+'</b></span><span>Yes <b>'+s.y+'</b></span><span>Maybe <b>'+s.m+'</b></span><span>No <b>'+s.n+'</b></span><span>Not replied <b>'+s.w+'</b></span></div>'
+      +'<table><thead><tr><th>No.</th><th>Family</th><th>Mobile</th><th>Reply</th><th>Adults</th><th>Kids</th><th>Total</th><th>Message</th></tr></thead><tbody>'+body+'</tbody></table>'
+      +'<div class="foot"><span>Food count includes only families who said Yes.'+(s.m?' '+s.m+(s.m===1?' family':' families')+' said Maybe.':'')+'</span><span><b>Jashn by RMS</b> · A product of RMS Fincore Solutions · +91 99138 88611 · support@rmsfincoresolutions.com</span></div>'
+      +'<script>window.onload=function(){setTimeout(function(){try{window.print()}catch(x){}},400)};<\/script></body></html>';
+    html=html.replace(/<td class="n">(No)<\/td>/g,'<td class="nn">$1</td>');
+    var w=null; try{ w=window.open('','_blank'); }catch(x){}
+    if(w&&w.document){ w.document.open(); w.document.write(html); w.document.close(); }
+    else saveBlob(new Blob([html],{type:'text/html'}),fileBase(e)+'.html');
+  }
+  document.addEventListener('change',function(ev){ var t=ev.target; if(t&&t.id==='evXlsIn'&&t.files&&t.files[0]) upRead(t.files[0]); });
   function guestOf(gid){ var e=curEv(); if(!e) return null; for(var i=0;i<e.g.length;i++){ if(e.g[i].i===gid) return e.g[i]; } return null; }
   function send(gid,k){
     if(!can()) return; if(lockedSend()) return; var e=curEv(), g=guestOf(gid); if(!e||!g) return;
@@ -24332,8 +24511,9 @@ window.renderRsvpTracker = function() {
     if(!can()) return; var g=guestOf(gid); if(!g) return;
     if(f==='l') g.l=langOk(v); else if(f==='c') g.c=v?1:0; else if(f==='n') g.n=String(v).trim().slice(0,60)||g.n; else if(f==='p') g.p=String(v).replace(/[^\d+]/g,'').slice(0,16);
     else if(f==='s'||f==='t') g[f]=v?1:0;
-    else if(f==='r'){ var was=g.r; if(v==='y'||v==='n'||v==='m') g.r=v; else delete g.r; if(v!=='y') delete g.a; if(g.r==='n') g.c=0; else if(was==='n') g.c=1; }
+    else if(f==='r'){ var was=g.r; if(v==='y'||v==='n'||v==='m') g.r=v; else delete g.r; if(v!=='y'){ delete g.a; delete g.k; } if(g.r==='n') g.c=0; else if(was==='n') g.c=1; }
     else if(f==='a'){ var an=parseInt(v,10); if(an>0) g.a=Math.min(an,50); else delete g.a; }
+    else if(f==='k'){ var kn=parseInt(v,10); if(kn>0) g.k=Math.min(kn,50); else delete g.k; }
     queueSave(); render();
   }
   function delGuest(gid){ if(!can()) return; var e=curEv(); e.g=e.g.filter(function(g){ return g.i!==gid; }); queueSave(); render(); badges(); }
@@ -24515,7 +24695,7 @@ window.renderRsvpTracker = function() {
       if(x.m) msgs[x.g]=String(x.m).slice(0,160); else delete msgs[x.g];
       if(!((x.at||0)>ap)) return;
       var was=g.r; g.r=x.r;
-      if(x.r==='y'){ var a=parseInt(x.a,10); if(a>0) g.a=Math.min(a,50); else delete g.a; } else delete g.a;
+      if(x.r==='y'){ var a=parseInt(x.a,10); if(a>0) g.a=Math.min(a,50); else delete g.a; var kk=parseInt(x.k,10); if(kk>0) g.k=Math.min(kk,50); else delete g.k; } else { delete g.a; delete g.k; }
       if(x.r==='n') g.c=0; else if(was==='n') g.c=1;
       if(x.at>top) top=x.at; n++;
     });
@@ -24632,11 +24812,15 @@ window.renderRsvpTracker = function() {
     var inv=0,ty=0; e.g.forEach(function(g){ if(g.s) inv++; if(g.t) ty++; });
     h+='<div class="ev-card"><div class="ev-h">👥 Guests ('+e.g.length+')</div>'
       +'<div class="ev-add"><input id="evGn" placeholder="Family name" maxlength="60"><input id="evGp" placeholder="WhatsApp number" inputmode="tel" maxlength="16"><select id="evGl">'+LANGS.map(function(l){ return '<option value="'+l[0]+'"'+(e.lang===l[0]?' selected':'')+'>'+l[1]+'</option>'; }).join('')+'</select><button type="button" class="btn btn-primary" data-ev="addg">+ Add</button></div>'
-      +'<div class="ev-row"><button type="button" class="btn btn-ghost" data-ev="import">Import from my guest list</button><button type="button" class="btn btn-ghost" data-ev="paste">Paste many…</button>'+pickBtn()+'</div>'+pickPanel(e)
+      +'<div class="ev-row"><button type="button" class="btn btn-ghost" data-ev="import">Import from my guest list</button><button type="button" class="btn btn-ghost" data-ev="paste">Paste many…</button>'+pickBtn()+'</div>'
+      +'<div class="ev-row ev-xl"><button type="button" class="btn btn-ghost" data-ev="xltpl">📥 Sample Excel</button><button type="button" class="btn btn-ghost" data-ev="xlup">📤 Upload Excel</button><input type="file" id="evXlsIn" accept=".xlsx,.xls,.csv" style="display:none"></div>'+pickPanel(e)
       +'<div id="evPasteBox" style="display:none"><textarea id="evPaste" data-keep="1" rows="5" placeholder="One family per line:\nMehta Family, 98XXXXXXXX\nPatel Family, 97XXXXXXXX"></textarea><button type="button" class="btn btn-primary" data-ev="pastego">Add all</button></div>';
     if(e.g.length){
-      var ry=0,rp=0,rn=0,rm=0,rw=0; e.g.forEach(function(g){ if(g.r==='y'){ ry++; rp+=(g.a||1); } else if(g.r==='n') rn++; else if(g.r==='m') rm++; else rw++; });
-      h+='<div class="ev-rsv"><b>RSVP:</b><span>Yes '+ry+' '+(ry===1?'family':'families')+' ('+rp+' '+(rp===1?'person':'people')+')</span><span>Maybe '+rm+'</span><span>No '+rn+'</span><span>Waiting '+rw+'</span></div>';
+      var ry=0,rp=0,rn=0,rm=0,rw=0,ra=0,rk=0; e.g.forEach(function(g){ if(g.r==='y'){ ry++; var ad=(g.a||1), kd=(g.k||0); ra+=ad; rk+=kd; rp+=ad+kd; } else if(g.r==='n') rn++; else if(g.r==='m') rm++; else rw++; });
+      h+='<div class="ev-rsv"><b>RSVP:</b><span>Yes '+ry+' '+(ry===1?'family':'families')+' ('+rp+' '+(rp===1?'person':'people')+')</span><span>Maybe '+rm+'</span><span>No '+rn+'</span><span>Waiting '+rw+'</span></div>'
+        +'<div class="ev-food"><div class="ev-food-h">🍽️ Coming so far</div><div class="ev-food-n"><span><b>'+ra+'</b> '+(ra===1?'adult':'adults')+'</span><span><b>'+rk+'</b> '+(rk===1?'kid':'kids')+'</span><span class="tot"><b>'+rp+'</b> in total</span></div>'
+        +'<div class="ev-food-s">From '+ry+' '+(ry===1?'family':'families')+' who said Yes.'+(rm?' '+rm+' more said Maybe.':'')+(rw?' '+rw+' not replied yet.':'')+'</div>'
+        +'<div class="ev-row"><button type="button" class="btn btn-ghost" data-ev="reppdf">📄 PDF report</button><button type="button" class="btn btn-ghost" data-ev="repxl">📊 Excel report</button><button type="button" class="btn btn-ghost" data-ev="copyreport">Copy guest report</button></div></div>';
       h+='<div class="ev-bar"><div><b>Invitations:</b> '+inv+' of '+e.g.length+' sent'+(batch.inv?' · this batch '+batch.inv+'/50':'')+'</div><button type="button" class="btn btn-gold" data-ev="nextinv">'+lockT+'Send next invitation</button>'
         +'<div><b>Thank-yous:</b> '+ty+' of '+e.g.length+' sent'+(batch.ty?' · this batch '+batch.ty+'/50':'')+'</div><button type="button" class="btn btn-gold" data-ev="nextty">'+lockT+'Send next thank-you</button>'
         +'<button type="button" class="btn btn-ghost" data-ev="newbatch">Start next 50</button></div>'
@@ -24646,7 +24830,7 @@ window.renderRsvpTracker = function() {
         return '<div class="ev-g"><div class="ev-gn"><input data-evg="n" data-g="'+esc(g.i)+'" value="'+esc(g.n)+'" maxlength="60"><input data-evg="p" data-g="'+esc(g.i)+'" value="'+esc(g.p)+'" placeholder="number" inputmode="tel" maxlength="16"></div>'
           +'<div class="ev-gc"><select data-evg="l" data-g="'+esc(g.i)+'">'+LANGS.map(function(l){ return '<option value="'+l[0]+'"'+(langOk(g.l)===l[0]?' selected':'')+'>'+l[1]+'</option>'; }).join('')+'</select>'
           +'<select class="ev-rs '+esc(g.r||'')+'" data-evg="r" data-g="'+esc(g.i)+'" aria-label="RSVP"><option value="">RSVP: waiting</option><option value="y"'+(g.r==='y'?' selected':'')+'>Yes</option><option value="m"'+(g.r==='m'?' selected':'')+'>Maybe</option><option value="n"'+(g.r==='n'?' selected':'')+'>No</option></select>'
-          +(g.r==='y'?'<input class="ev-pn" type="number" min="1" max="50" inputmode="numeric" data-evg="a" data-g="'+esc(g.i)+'" value="'+(g.a?esc(String(g.a)):'')+'" placeholder="people" aria-label="People coming">':'')
+          +(g.r==='y'?'<input class="ev-pn" type="number" min="1" max="50" inputmode="numeric" data-evg="a" data-g="'+esc(g.i)+'" value="'+(g.a?esc(String(g.a)):'')+'" placeholder="adults" aria-label="Adults coming" title="Adults"><input class="ev-pn" type="number" min="0" max="50" inputmode="numeric" data-evg="k" data-g="'+esc(g.i)+'" value="'+(g.k?esc(String(g.k)):'')+'" placeholder="kids" aria-label="Kids coming" title="Kids">':'')
           +'<label class="ev-ck"><input type="checkbox" data-evg="c" data-g="'+esc(g.i)+'"'+(notCame(g)?'':' checked')+'> came</label>'
           +'<button type="button" class="btn btn-ghost ev-sbtn'+(g.s?' done':'')+'" data-ev="sendinv" data-g="'+esc(g.i)+'">'+(g.s?'✓ ':lockT)+'Invite</button>'
           +'<button type="button" class="btn btn-ghost ev-sbtn'+(g.t?' done':'')+'" data-ev="sendty" data-g="'+esc(g.i)+'">'+(g.t?'✓ ':lockT)+'Thank-you</button>'
@@ -24674,6 +24858,20 @@ window.renderRsvpTracker = function() {
     else if(a==='kind'){ kind=v; render(); } else if(a==='tlang'){ tlang=v; render(); }
     else if(a==='savetpl'){ var x=$('evTpl'); if(x) setTpl(x.value); toast('Wording saved.'); }
     else if(a==='resettpl') resetTpl();
+    else if(a==='xltpl') dlTemplate();
+    else if(a==='xlup') upPick();
+    else if(a==='reppdf') repPdf();
+    else if(a==='repxl') repExcel();
+    else if(a==='copyreport'){ var er=curEv(); if(!er) return; var L=[], ta=0, tk=0, msgs=tlMsgs(er);
+      L.push((er.title||(TYPES[er.type]&&TYPES[er.type].en)||'Event')+(er.date?' · '+fmtDate(er.date,'en'):'')); L.push('');
+      L.push('COMING (Yes)');
+      er.g.filter(function(g){ return g.r==='y'; }).forEach(function(g,i){ var ad=g.a||1, kd=g.k||0; ta+=ad; tk+=kd; L.push((i+1)+'. '+(g.n||'Guest')+': '+ad+' adult'+(ad===1?'':'s')+(kd?', '+kd+' kid'+(kd===1?'':'s'):'')+(msgs[g.i]?'  ("'+msgs[g.i]+'")':'')); });
+      L.push('Total: '+ta+' adults, '+tk+' kids = '+(ta+tk)+' people'); L.push('');
+      var mb=er.g.filter(function(g){ return g.r==='m'; }); if(mb.length){ L.push('MAYBE ('+mb.length+')'); mb.forEach(function(g){ L.push('- '+(g.n||'Guest')); }); L.push(''); }
+      var no=er.g.filter(function(g){ return g.r==='n'; }); if(no.length){ L.push('NOT COMING ('+no.length+')'); no.forEach(function(g){ L.push('- '+(g.n||'Guest')); }); L.push(''); }
+      var wt=er.g.filter(function(g){ return !g.r; }); if(wt.length){ L.push('NOT REPLIED YET ('+wt.length+')'); wt.forEach(function(g){ L.push('- '+(g.n||'Guest')); }); }
+      var txt=L.join('\n'); try{ navigator.clipboard.writeText(txt).then(function(){ toast('Guest report copied. Paste it in WhatsApp or a note for the caterer.'); },function(){ prompt('Copy this report:',txt); }); }catch(x){ prompt('Copy this report:',txt); }
+    }
     else if(a==='copy'){ if(lockedSend()) return; var p=document.querySelector('#vsEvtApp .ev-prev'); if(p){ try{ navigator.clipboard.writeText(p.textContent).then(function(){ toast('Message copied.'); },function(){ toast('Could not copy. Select the text and copy it.'); }); }catch(e2){ toast('Could not copy. Select the text and copy it.'); } } }
     else if(a==='addg'){ if(!can()) return; var e=curEv(); var ok=addGuest(($('evGn')||{}).value,($('evGp')||{}).value,($('evGl')||{}).value); if(ok){ queueSave(); render(); badges(); } else toast('Type the family name first.'); }
     else if(a==='pick'){ picking=!picking; pickSel={}; pickQ=''; render(); }
@@ -24707,7 +24905,22 @@ window.renderRsvpTracker = function() {
     var t=ev.target; if(!t||t.id!=='evPQ') return; pickQ=t.value; var q=pickQ.trim().toLowerCase();
     var rs=document.querySelectorAll('#vsEvtApp .ev-pk'); for(var i=0;i<rs.length;i++){ rs[i].style.display=(!q||(rs[i].getAttribute('data-t')||'').indexOf(q)>-1)?'':'none'; }
   });
-  window.vsEvt={_contacts:function(){ return CC?CC.slice():null; },mobOpen:mobOpen,ensureLoaded:ensureLoaded,refresh:function(){ render(); badges(); },_msg:function(){ var e=curEv(); return e&&e.g[0]?{inv:msgFor(e,e.g[0],'inv'),ty:msgFor(e,e.g[0],'ty')}:null; }};
+  function findAll(q){
+    q=String(q||'').toLowerCase().trim(); var out=[], seen={}; if(!q) return out;
+    var qd=q.replace(/\D/g,'');
+    var hit=function(n,p){ return String(n||'').toLowerCase().indexOf(q)>=0||(qd.length>=3&&String(p||'').replace(/\D/g,'').indexOf(qd)>=0); };
+    if(S&&S.events) S.events.forEach(function(e){ e.g.forEach(function(g){ if(hit(g.n,g.p)){ seen[String(g.p||g.n).toLowerCase()]=1; out.push({t:'eg',e:e.id,g:g.i,n:g.n,p:g.p,ev:evName(e),r:({y:'Yes',m:'Maybe',n:'No'})[g.r]||'Waiting'}); } }); });
+    (CC||[]).forEach(function(c){ if(hit(c.n,c.p)&&!seen[String(c.p||c.n).toLowerCase()]) out.push({t:'c',n:c.n,p:c.p}); });
+    return out.slice(0,12);
+  }
+  function openGuest(eid,gid){
+    ensureLoaded().then(function(){
+      if(eid&&S&&S.events.some(function(x){ return x.id===eid; })){ cur=eid; creating=false; }
+      mobOpen();
+      setTimeout(function(){ var el=gid&&document.querySelector('[data-evg="n"][data-g="'+gid+'"]'); if(el){ el.scrollIntoView({block:'center',behavior:'smooth'}); var row=el.closest('.ev-g'); if(row){ row.style.transition='box-shadow .3s'; row.style.boxShadow='0 0 0 3px #F2A93B'; setTimeout(function(){ row.style.boxShadow=''; },2500); } } else if(!gid){ var pk=document.querySelector('[data-ev="pick"]'); if(pk) pk.scrollIntoView({block:'center'}); } },500);
+    });
+  }
+  window.vsEvt={find:findAll,openGuest:openGuest,_contacts:function(){ return CC?CC.slice():null; },mobOpen:mobOpen,ensureLoaded:ensureLoaded,refresh:function(){ render(); badges(); },_msg:function(){ var e=curEv(); return e&&e.g[0]?{inv:msgFor(e,e.g[0],'inv'),ty:msgFor(e,e.g[0],'ty')}:null; }};
   setInterval(function(){ try{
     sync(); if(!sid()&&loadedFor){ resetC(); S=null; loadedFor=null; loadState='idle'; badges(); }
     if(visible()){ if(sid()&&loadState==='idle') ensureLoaded().then(function(){ sigLast=''; render(); badges(); }); var sig=(sid()||'')+'|'+loadState+'|'+(S?1:0); if(sig!==sigLast){ sigLast=sig; render(); } }
