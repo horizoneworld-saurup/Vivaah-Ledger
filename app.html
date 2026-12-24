@@ -2999,7 +2999,7 @@ async function saasDoLogin() {
     } else {
       sessionStorage.setItem(SAAS_TOKEN_KEY, data.token);
       sessionStorage.setItem(SAAS_EMAIL_KEY, email);
-      try { var _pf = data.profile || {}; if (_pf.name) localStorage.setItem('vl-signup-prefill', JSON.stringify({ name: _pf.name || '', partner: _pf.partnerName || '', date: _pf.weddingDate || '' })); } catch(e) {}
+      try { var _pf = data.profile || {}; if (_pf.name) localStorage.setItem('vl-signup-prefill', JSON.stringify({ name: _pf.name || '', partner: _pf.partnerName || '', date: _pf.weddingDate || '', email: (_pf.email || email || '').toLowerCase() })); } catch(e) {}
       saasEnterApp();
       try { vlPlansAfterAuth(data.subscription); } catch(e) {}
     }
@@ -3033,7 +3033,7 @@ async function saasDoSignup() {
     } else {
       sessionStorage.setItem(SAAS_TOKEN_KEY, data.token);
       sessionStorage.setItem(SAAS_EMAIL_KEY, email);
-      try { localStorage.setItem('vl-signup-prefill', JSON.stringify({ name: name, partner: partner, date: date })); } catch(e) {}
+      try { localStorage.setItem('vl-signup-prefill', JSON.stringify({ name: name, partner: partner, date: date, email: email.toLowerCase() })); } catch(e) {}
       saasEnterApp();
       try { vlPlansAfterAuth(data.subscription); } catch(e) {}
     }
@@ -9216,12 +9216,26 @@ document.addEventListener('DOMContentLoaded', function() {
 (function(){
   function fill(){
     var p = null; try { p = JSON.parse(localStorage.getItem('vl-signup-prefill') || 'null'); } catch(e) {}
-    if (!p) return;
+    var acct = ''; try { acct = String(sessionStorage.getItem(SAAS_EMAIL_KEY) || '').trim().toLowerCase(); } catch(e) {}
+    if (p && p.email && acct && p.email !== acct) p = null;   // details saved for another account
+    if (!p) { askServer(); return; }
     var set = function(id, v){ var el = document.getElementById(id); if (el && !el.value && v) el.value = v; };
     var name = (p.name || '').trim(), partner = (p.partner || '').trim();
     set('setupBrideName', name); set('setupGroomName', partner); set('setupWeddingDate', p.date || '');
     var words = name.split(/\s+/); if (words.length > 1) set('setupFamilySurname', words[words.length - 1]);
     set('setupDisplayName', window.VL_JASHN ? (partner || name) : (name && partner ? name + ' & ' + partner : name));
+  }
+  // no details on this device (account made elsewhere, or before this version): ask the server once
+  var asked = false;
+  function askServer(){
+    if (asked) return; var tok = ''; try { tok = sessionStorage.getItem(SAAS_TOKEN_KEY) || ''; } catch(e) {}
+    if (!tok) return; asked = true;
+    fetch(SAAS_WORKER + '/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok } })
+      .then(function(r){ return r.json(); }).then(function(d){
+        var pf = d && d.profile; if (!pf || !pf.name) return;
+        try { localStorage.setItem('vl-signup-prefill', JSON.stringify({ name: pf.name || '', partner: pf.partnerName || '', date: pf.weddingDate || '', email: (pf.email || '').toLowerCase() })); } catch(e) {}
+        fill();
+      }).catch(function(){});
   }
   function watch(){
     var ov = document.getElementById('setupOverlay'); if (!ov) return;
