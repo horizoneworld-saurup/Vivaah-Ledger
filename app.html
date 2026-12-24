@@ -2038,6 +2038,8 @@ body.role-eventmanager #mobNavPrint,body.role-eventmanager #mobTabSeat,body.role
 .ev-food-n b{font-size:20px}
 .ev-food-n .tot b{color:#c2185b}
 .ev-food-s{font-size:12.5px;opacity:.75;margin:6px 0 8px}
+.ev-pl{display:inline-flex;flex-direction:column;gap:2px;margin:0}
+.ev-pl>span{font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#6b6b80;line-height:1;padding-left:2px}
 .ev-pn{width:74px;padding:6px 8px;border:1px solid var(--ev-line);border-radius:9px;font-size:13px;background:#fff}
 .ev-gm{flex-basis:100%;font-size:12.5px;color:#5A4A50;background:#fff8e6;border-radius:8px;padding:5px 9px;margin-top:2px}
 .ev-tl{font-size:12.5px;margin:8px 0 2px;padding:8px 10px;border-radius:9px;background:#f4f8f1;color:#3d5a33}
@@ -24830,7 +24832,7 @@ window.renderRsvpTracker = function() {
         return '<div class="ev-g"><div class="ev-gn"><input data-evg="n" data-g="'+esc(g.i)+'" value="'+esc(g.n)+'" maxlength="60"><input data-evg="p" data-g="'+esc(g.i)+'" value="'+esc(g.p)+'" placeholder="number" inputmode="tel" maxlength="16"></div>'
           +'<div class="ev-gc"><select data-evg="l" data-g="'+esc(g.i)+'">'+LANGS.map(function(l){ return '<option value="'+l[0]+'"'+(langOk(g.l)===l[0]?' selected':'')+'>'+l[1]+'</option>'; }).join('')+'</select>'
           +'<select class="ev-rs '+esc(g.r||'')+'" data-evg="r" data-g="'+esc(g.i)+'" aria-label="RSVP"><option value="">RSVP: waiting</option><option value="y"'+(g.r==='y'?' selected':'')+'>Yes</option><option value="m"'+(g.r==='m'?' selected':'')+'>Maybe</option><option value="n"'+(g.r==='n'?' selected':'')+'>No</option></select>'
-          +(g.r==='y'?'<input class="ev-pn" type="number" min="1" max="50" inputmode="numeric" data-evg="a" data-g="'+esc(g.i)+'" value="'+(g.a?esc(String(g.a)):'')+'" placeholder="adults" aria-label="Adults coming" title="Adults"><input class="ev-pn" type="number" min="0" max="50" inputmode="numeric" data-evg="k" data-g="'+esc(g.i)+'" value="'+(g.k?esc(String(g.k)):'')+'" placeholder="kids" aria-label="Kids coming" title="Kids">':'')
+          +(g.r==='y'?'<label class="ev-pl"><span>Adults</span><input class="ev-pn" type="number" min="1" max="50" inputmode="numeric" data-evg="a" data-g="'+esc(g.i)+'" value="'+(g.a?esc(String(g.a)):'')+'" placeholder="0" aria-label="Adults coming"></label><label class="ev-pl"><span>Kids</span><input class="ev-pn" type="number" min="0" max="50" inputmode="numeric" data-evg="k" data-g="'+esc(g.i)+'" value="'+(g.k?esc(String(g.k)):'')+'" placeholder="0" aria-label="Kids coming"></label>':'')
           +'<label class="ev-ck"><input type="checkbox" data-evg="c" data-g="'+esc(g.i)+'"'+(notCame(g)?'':' checked')+'> came</label>'
           +'<button type="button" class="btn btn-ghost ev-sbtn'+(g.s?' done':'')+'" data-ev="sendinv" data-g="'+esc(g.i)+'">'+(g.s?'✓ ':lockT)+'Invite</button>'
           +'<button type="button" class="btn btn-ghost ev-sbtn'+(g.t?' done':'')+'" data-ev="sendty" data-g="'+esc(g.i)+'">'+(g.t?'✓ ':lockT)+'Thank-you</button>'
