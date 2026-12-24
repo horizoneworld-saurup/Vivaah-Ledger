@@ -9173,11 +9173,26 @@ document.addEventListener('DOMContentLoaded', function() {
     var _dog = setTimeout(function(){
       var ov = document.getElementById('setupOverlay');
       if (btn.disabled && ov && !ov.classList.contains('hidden')) {
-        btn.disabled = false; btn.textContent = window.VL_JASHN ? '🎉 Start my Jashn' : '🌸 Start My Vivaah Suite';
-        showToast('Setup did not finish (' + _step + '). Check the internet and tap the button again.');
-        console.warn('Setup stopped at:', _step);
+        console.warn('Setup reply did not arrive at:', _step, '- asking the server whether it was saved');
+        // the server usually did save it and only the reply got lost: check, and if so carry on to the PIN screen
+        fetch('https://vivaah-auth.rms-d21.workers.dev/check-setup?email=' + encodeURIComponent(email))
+          .then(function(r){ return r.json(); })
+          .then(async function(d){
+            if (d && (d.setup || d.setupDone)) {
+              try { if(emPin && emPin.length===4) await savePin('eventmanager', emPin); await savePin('admin', adminPin); await savePin('editor', editorPin); await savePin('viewer', viewerPin); } catch(e) {}
+              ov.classList.add('hidden');
+              try { loadCoupleBranding(email); } catch(e) {}
+              document.getElementById('lockOverlay').classList.remove('hidden');
+              btn.disabled = false; btn.textContent = window.VL_JASHN ? '🎉 Start my Jashn' : '🌸 Start My Vivaah Suite';
+              showToast('🎉 Setup complete! Please enter your Admin PIN to continue.');
+            } else { throw new Error('not saved'); }
+          })
+          .catch(function(){
+            btn.disabled = false; btn.textContent = window.VL_JASHN ? '🎉 Start my Jashn' : '🌸 Start My Vivaah Suite';
+            showToast('Setup did not finish (' + _step + '). Check the internet and tap the button again.');
+          });
       }
-    }, 40000);
+    }, 25000);
     // every setup call gets a 12 s limit and one automatic retry, so the button can never hang
     var _post = function(url, bodyObj){
       var once = function(){
