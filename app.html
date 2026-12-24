@@ -2431,15 +2431,23 @@ window.vlUsage = (function(){
 window.vlGuestCap = function(){
   try{ var sb=window.__vlSub; var w=sb&&sb.products&&sb.products.wedding; return (w&&w.ok&&w.guestCap)?w.guestCap:0; }catch(e){ return 0; }
 };
+/* the plan limit counts people: each family counts as its largest head count (adults + kids) in any function, at least 1 */
+window.vlPeopleOf = function(g){
+  var m=0; try{ var ev=(g&&g.events)||{}; Object.keys(ev).forEach(function(k){ var e=ev[k]||{}; var n=(Number(e.adults)||0)+(Number(e.kids)||0); if(n>m) m=n; }); }catch(e){}
+  return Math.max(1,m);
+};
+window.vlPeopleTotal = function(){
+  var t=0; try{ (typeof guests!=='undefined'?guests:[]).forEach(function(g){ t+=window.vlPeopleOf(g); }); }catch(e){} return t;
+};
 window.vlGuestRoom = function(){
-  try{ var c=window.vlGuestCap(); return !c || (typeof guests!=='undefined'?guests.length:0) < c; }catch(e){ return true; }
+  try{ var c=window.vlGuestCap(); return !c || window.vlPeopleTotal() < c; }catch(e){ return true; }
 };
 var _vlFullAt=0;
 window.vlGuestFull = function(){
   if(Date.now()-_vlFullAt<2500) return; _vlFullAt=Date.now();
   var c=window.vlGuestCap();
-  try{ showToast('Your plan covers up to '+c+' guests. Upgrade your plan to add more.'); }catch(e){}
-  setTimeout(function(){ try{ if(window.vlPlansOpen) window.vlPlansOpen('wedding','Your plan covers up to '+c+' guests in one list. Choose a bigger plan to add more guests. Nothing you have already added is removed.'); }catch(e){} },900);
+  try{ showToast('Your plan covers up to '+c+' guests (adults + kids). Upgrade your plan to add more.'); }catch(e){}
+  setTimeout(function(){ try{ if(window.vlPlansOpen) window.vlPlansOpen('wedding','Your plan covers up to '+c+' guests (adults + kids) in one list. Choose a bigger plan to add more guests. Nothing you have already added is removed.'); }catch(e){} },900);
 };
 function mail(){ try { return sessionStorage.getItem(SAAS_EMAIL_KEY) || ''; } catch(e){ return ''; } }
 function isCustomer(){ var t = tok(), e = mail(); return !!t && !!e && !vlIsOwnerEmail(e); }
@@ -2464,6 +2472,7 @@ function screenPick(notice){
     h += '<button class="vlp-plan" onclick="vlpChoose(\'' + esc(p.id) + '\')"><div><div class="vlp-pn">' + esc(p.name) + '</div><div class="vlp-pd">Valid for ' + monthsTxt(p) + '</div></div><div class="vlp-price">' + inr(p.amount) + '<small>+ GST</small></div></button>';
   });
   h += '<button class="vlp-btn2" onclick="vlpAll()">' + (window.VL_JASHN ? 'See prices for every event ›' : 'See all plans: wedding and family events ›') + '</button>';
+  if (fam || window.VL_JASHN) h += '<a class="vlp-btn2" target="_blank" rel="noopener" href="' + waLink('Hi, I am planning several family events this year. Please share a package price for Jashn by RMS. Email: ' + mail()) + '">Planning several events? Ask for a package price</a>';
   h += '<a class="vlp-btn2" target="_blank" rel="noopener" href="' + waLink('Hi, I have a question about the ' + brandName() + ' plans.') + '">Questions? WhatsApp us</a>';
   show(h);
 }
@@ -13643,7 +13652,13 @@ document.getElementById('guestTableBody').addEventListener('change', (e)=>{
   if(!g) return;
   g.events = g.events || {};
   g.events[ev] = g.events[ev] || {adults:0, kids:0, ladies:0, writer:0};
+  const _prev = g.events[ev][field];
   g.events[ev][field] = Math.max(0, Number(e.target.value)||0);
+  // the plan's guest limit counts people: a bigger head count may not take the list past it
+  try{ const _cap = window.vlGuestCap(); if(_cap && (field==='adults'||field==='kids') && window.vlPeopleTotal() > _cap){
+    g.events[ev][field] = _prev||0; e.target.value = _prev||0;
+    showToast('Your plan covers up to '+_cap+' guests (adults + kids); this list now has '+window.vlPeopleTotal()+'. Upgrade your plan to add more.');
+    renderGuests(); return; } }catch(x){}
   // Ladies can never exceed that event's adult count, whichever field was just edited
   if((g.events[ev].ladies||0) > g.events[ev].adults){
     g.events[ev].ladies = g.events[ev].adults;
@@ -24953,6 +24968,31 @@ window.renderRsvpTracker = function() {
   setInterval(function(){ try{ paint(); paintMob(); }catch(e){} },1500);
   document.addEventListener('click',function(){ setTimeout(function(){ try{paint();paintMob();}catch(e){} },120); });
   window.vsSampleCounts=counts;
+})();
+</script>
+<script>
+/* Show / hide what was typed: an eye in the password boxes, and a "Show PINs" switch on the setup screen */
+(function(){
+  function eye(id){
+    var inp=document.getElementById(id); if(!inp||inp.getAttribute('data-eye')) return; inp.setAttribute('data-eye','1');
+    var wrap=document.createElement('div'); wrap.style.cssText='position:relative;width:100%';
+    inp.parentNode.insertBefore(wrap,inp); wrap.appendChild(inp);
+    inp.style.paddingRight='46px';
+    var b=document.createElement('button'); b.type='button'; b.setAttribute('aria-label','Show password'); b.textContent='👁';
+    b.style.cssText='position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;font-size:18px;line-height:1;padding:6px 8px;opacity:.75;color:inherit';
+    b.addEventListener('click',function(){ var show=inp.type==='password'; inp.type=show?'text':'password'; b.textContent=show?'🙈':'👁'; b.setAttribute('aria-label',show?'Hide password':'Show password'); inp.focus(); });
+    wrap.appendChild(b);
+  }
+  function pins(){
+    var box=document.querySelector('#setupOverlay .setup-pins'); if(!box||box.getAttribute('data-eye')) return; box.setAttribute('data-eye','1');
+    var ids=['setupAdminPin','setupEditorPin','setupViewerPin','setupEmPin'];
+    var b=document.createElement('button'); b.type='button'; b.textContent='👁 Show PINs';
+    b.style.cssText='display:block;margin:10px 0 0 auto;background:none;border:0;cursor:pointer;font-size:12.5px;font-weight:600;color:inherit;opacity:.8;padding:4px 2px';
+    b.addEventListener('click',function(){ var el=document.getElementById(ids[0]); var show=el&&el.type==='password'; ids.forEach(function(x){ var e=document.getElementById(x); if(e) e.type=show?'text':'password'; }); b.textContent=show?'🙈 Hide PINs':'👁 Show PINs'; });
+    box.appendChild(b);
+  }
+  function run(){ eye('saasLoginPwd'); eye('saasSignupPwd'); pins(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); else run();
 })();
 </script>
 </body>
