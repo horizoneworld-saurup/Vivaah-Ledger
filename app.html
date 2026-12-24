@@ -2494,6 +2494,8 @@ window.vlpAll = function(){
       var p = (pr.plans || [])[0] || {}, own = ps[pr.id] && ps[pr.id].ok;
       h += '<button class="vlp-plan" onclick="vlPlansOpen(\'' + esc(pr.id) + '\')"><div><div class="vlp-pn">' + (VLP_ICON[pr.id] || '🎉') + ' ' + esc(pr.name) + '</div><div class="vlp-pd">' + (own ? 'Active on your account' : (p.ready ? 'Valid for ' + monthsTxt(p) : 'Price coming soon')) + '</div></div><div class="vlp-price">' + (p.ready ? inr(p.amount) : '—') + '</div></button>';
     });
+    var _b = null, _bp = null; r2.products.filter(function(x){ return x.family; }).forEach(function(pr){ (pr.plans||[]).forEach(function(p){ if (p.id === 'fall' && !_b) { _b = p; _bp = pr.id; } }); });
+    if (_b) h += '<div class="vlp-all-h" style="margin-top:14px">⭐ Best value · all family events</div><button class="vlp-plan" onclick="vlPlansOpen(\'' + esc(_bp) + '\')"><div><div class="vlp-pn">' + esc(_b.name) + '</div><div class="vlp-pd">Every family event type, one sign-in, valid for ' + monthsTxt(_b) + '</div></div><div class="vlp-price">' + inr(_b.amount) + '<small>+ GST</small></div></button>';
     show(h);
   };
   if (r && r.products) go(); else { show(top() + '<div class="vlp-center">Loading…</div>'); api('GET', '/plans').then(function(x){ if (x && x.ok) st.all = x; go(); }).catch(go); }
@@ -9307,7 +9309,7 @@ document.addEventListener('DOMContentLoaded', function() {
     else { if(lb) lb.textContent='🎉'; if(h1) h1.textContent='Jashn by RMS'; }
     var h2=ov.querySelector('.setup-h2'); if(h2) h2.textContent='Set up your celebration';
     var sl=ov.querySelector('.setup-lbl'); if(sl) sl.textContent='Your details';
-    lbl('setupBrideName','YOUR NAME','e.g. Rupa');
+    lbl('setupBrideName','YOUR NAME','e.g. Bunty');
     lbl('setupGroomName','FAMILY / HOST NAME','e.g. Shah Family');
     lbl('setupWeddingDate','EVENT DATE');
     lbl('setupVenue','VENUE (OPTIONAL)','e.g. Aarohi Crest, Ahmedabad');
