@@ -2032,6 +2032,19 @@ body.role-eventmanager #mobNavPrint,body.role-eventmanager #mobTabSeat,body.role
 .ev-gc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .ev-rs{padding:6px 8px;border:1px solid var(--ev-line);border-radius:9px;font-size:13px;background:#fff}
 .ev-rs.y{border-color:#2e7d32;color:#2e7d32}.ev-rs.n{border-color:#a32d2d;color:#a32d2d}.ev-rs.m{border-color:#b8860b;color:#8a6508}
+.ev-cd{margin:10px 0;padding:12px 14px;border:1.5px solid #E7C873;border-radius:12px;background:#FFFCF3}
+.ev-cd-h{font-weight:700;font-size:15px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ev-cd .ev-x{background:none;border:0;font-size:16px;cursor:pointer;padding:4px 8px}
+.ev-cd-s{font-size:12.5px;font-weight:600;color:#5b5b70;margin:6px 0 4px}
+.ev-cd-det{background:#fff;border:1px solid var(--ev-line);border-radius:9px;padding:8px 10px;font-size:13.5px;line-height:1.6}
+.ev-cd-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
+.ev-cd-nw{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:10px 0 4px;line-height:1.4}
+.ev-cd-w textarea,.ev-cd-out{width:100%;box-sizing:border-box;font-size:13.5px;border:1px solid var(--ev-line);border-radius:9px;padding:8px 10px;font-family:inherit}
+.ev-cd-out{font-size:12.5px;background:#fff;color:#333;white-space:pre-wrap}
+.ev-cp-wrap{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.ev-cp-img{max-width:100%;max-height:420px;border-radius:10px;border:1px solid var(--ev-line);display:block;margin:6px 0}
+.ev-cp-l{margin:4px 0 6px 18px;padding:0;font-size:14px;line-height:1.6}
+.ev-cd .btn.on{outline:2px solid #C2185B}
 .ev-food{margin:10px 0;padding:12px 14px;border:1.5px solid var(--ev-line);border-radius:12px;background:#fff}
 .ev-food-h{font-weight:700;margin-bottom:6px}
 .ev-food-n{display:flex;gap:16px;flex-wrap:wrap;font-size:15px}
@@ -24509,6 +24522,166 @@ window.renderRsvpTracker = function() {
     }catch(x){ toast('Could not upload the card. Check your connection and try again.'); }
     cardBusy=false; render();
   }
+  /* ---- Card designer: ChatGPT request, our text on artwork, check before upload ---- */
+  var CD_STYLE={trad:['Traditional','Traditional Indian style: rich festive colours, mandala and paisley patterns'],royal:['Royal','Royal style: deep maroon, navy or emerald with gold details'],floral:['Floral','Floral style: soft flowers, leaves and pastel colours'],modern:['Modern','Modern and minimal: clean layout, elegant fonts, lots of empty space'],kids:['Kids fun','Bright, playful and colourful, fun for children']};
+  var CD_HINT={engagement:'two rings, flowers, a soft romantic frame',babyshower:'a decorated cradle (jhula), baby footprints, moon and stars, soft pastel colours (Godh Bharai / Shrimant)',housewarming:'a decorated main door with a toran, a kalash, diyas and rangoli at the doorstep (Griha Pravesh)',birthday:'balloons, a birthday cake with candles, confetti and stars',anniversary:'hearts, flowers, a couple silhouette and a golden frame',puja:'a lit diya, a kalash with mango leaves, marigold garlands and rangoli',custom:'festive Indian decorations, lights and flowers'};
+  var CD_FROM={en:'With love from',hi:'सस्नेह',gu:'સ્નેહ સહિત'}, CD_LN={en:'English',hi:'Hindi',gu:'Gujarati'};
+  var cdOpenId='', cardPrev=null, art=null;
+  function cdGet(e){ var c=e.cd||{}; return {l:langOk(c.l||e.lang||'en'),s:CD_STYLE[c.s]?c.s:'trad',z:c.z==='tall'?'tall':'sq',w:String(c.w||''),nw:c.nw?1:0}; }
+  function cdSet(f,v){ var e=curEv(); if(!e||!can()) return; var c=cdGet(e); if(f==='w') c.w=String(v||'').slice(0,600); else if(f==='nw') c.nw=v?1:0; else if(f==='l') c.l=langOk(v); else if(f==='s'&&CD_STYLE[v]) c.s=v; else if(f==='z') c.z=v==='tall'?'tall':'sq'; e.cd=c; queueSave(); if(f!=='w') render(); else { var o=$('evCdOut'); if(o) o.value=cdPrompt(e); } }
+  function cdLines(e,l){
+    var T=TYPES[e.type]||TYPES.custom, L=[];
+    L.push((l==='en'&&e.title&&e.title.trim())?e.title.trim():T.name[l]||T.name.en);
+    if(e.names) L.push(e.names);
+    if(e.host) L.push((CD_FROM[l]||CD_FROM.en)+' '+e.host);
+    var dt=[e.date?fmtDate(e.date,l):'',e.time?fmtTime(e.time,l):''].filter(function(x){ return x; }).join(', '); if(dt) L.push(dt);
+    if(e.venue) L.push(e.venue);
+    var nt=noteFor(e,l); if(nt) L.push(nt);
+    return L;
+  }
+  function cdPrompt(e){
+    var c=cdGet(e), T=TYPES[e.type]||TYPES.custom, P=[];
+    var sz=c.z==='tall'?'tall 9:16 picture for a WhatsApp status':'square 1:1 picture for sending on WhatsApp';
+    if(c.nw){
+      P.push('Please design only the background artwork for an Indian invitation card for this occasion: '+T.name.en+'.');
+      P.push('Size: '+sz+'.'); P.push('Style: '+CD_STYLE[c.s][1]+'.'); P.push('Design ideas: '+(CD_HINT[e.type]||CD_HINT.custom)+'.');
+      P.push('IMPORTANT: do not put any words, letters or numbers anywhere on the picture. Keep the decorations around the edges and leave a clear, plain area in the middle (about half of the card) where I will add the text myself.');
+    } else {
+      P.push('Please design a beautiful Indian invitation card for this occasion: '+T.name.en+(T.name[c.l]&&c.l!=='en'?' ('+T.name[c.l]+')':'')+'.');
+      P.push('Size: '+sz+'.'); P.push('Style: '+CD_STYLE[c.s][1]+'.'); P.push('Design ideas: '+(CD_HINT[e.type]||CD_HINT.custom)+'.');
+      P.push('The card is in '+CD_LN[c.l]+'. Put exactly this text on the card, one item per line, with correct spelling:');
+      cdLines(e,c.l).forEach(function(x){ P.push('- '+x); });
+      P.push('Write the names and the address exactly as given above. Do not translate them or change their spelling. Do not add any other text, phone numbers or dates. Keep the text large, clear and easy to read on a phone.');
+    }
+    if(c.w.trim()) P.push('My own wishes for the design: '+c.w.trim());
+    P.push('Make one picture. I may ask you for small changes after that.');
+    return P.join('\n');
+  }
+  function cdCopyOpen(){
+    var e=curEv(); if(!e) return; var txt=cdPrompt(e), w=null;
+    try{ w=window.open('https://chatgpt.com/','_blank','noopener'); }catch(x){}
+    var done=function(ok){ toast(ok?'Request copied. In ChatGPT, tap the message box, Paste, then Send.':'Copy the request from the box, then paste it in ChatGPT.'); };
+    try{ navigator.clipboard.writeText(txt).then(function(){ done(true); },function(){ done(false); var o=$('evCdOut'); if(o){ o.focus(); o.select(); } }); }catch(x){ done(false); }
+    if(!w){ try{ location.href='https://chatgpt.com/'; }catch(y){} }
+  }
+  function cdPanel(e){
+    var c=cdGet(e), T=TYPES[e.type]||TYPES.custom;
+    var opt=function(list,val){ return list.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+esc(o[1])+'</option>'; }).join(''); };
+    var det=[T.name.en,e.names,e.host?'From '+e.host:'',[e.date?fmtDate(e.date,'en'):'',e.time?fmtTime(e.time,'en'):''].filter(function(x){return x;}).join(', '),e.venue,noteFor(e,'en')].filter(function(x){ return x; });
+    var miss=[]; if(!e.date) miss.push('date'); if(!e.venue) miss.push('venue'); if(!e.names&&!e.host) miss.push('names or host family');
+    return '<div class="ev-cd">'
+      +'<div class="ev-cd-h">🎨 Design my card with ChatGPT <button type="button" class="ev-x" data-ev="cdclose" aria-label="Close">✕</button></div>'
+      +'<div class="ev-cd-s">1. Your event details (from above)</div><div class="ev-cd-det">'+det.map(esc).join('<br>')+'</div>'
+      +(miss.length?'<div class="ev-hint" style="color:#b3261e">Fill in the '+miss.join(', ')+' above first, so they appear on your card.</div>':'')
+      +'<div class="ev-cd-g"><label class="ev-f"><span>2. Card language</span><select data-cd="l">'+opt([['en','English'],['hi','हिन्दी Hindi'],['gu','ગુજરાતી Gujarati']],c.l)+'</select></label>'
+      +'<label class="ev-f"><span>Style</span><select data-cd="s">'+opt(Object.keys(CD_STYLE).map(function(k){ return [k,CD_STYLE[k][0]]; }),c.s)+'</select></label>'
+      +'<label class="ev-f"><span>Size</span><select data-cd="z">'+opt([['sq','Square (WhatsApp)'],['tall','Tall (Status)']],c.z)+'</select></label></div>'
+      +'<label class="ev-cd-nw"><input type="checkbox" data-cd="nw"'+(c.nw?' checked':'')+'> Backup, only if ChatGPT spells something wrong: ChatGPT makes the designer artwork without words, and our app writes your details on it in gold or colour lettering</label>'
+      +'<label class="ev-f ev-cd-w"><span>3. Tell ChatGPT how you want your card (any language)</span><textarea data-cd="w" data-keep="1" rows="3" maxlength="600" placeholder="e.g. Maroon and gold colours. Show our new home with a toran and diyas. Add a small Ganesh ji at the top. Keep it elegant.">'+esc(c.w)+'</textarea></label>'
+      +'<div class="ev-cd-s">4. What we will send to ChatGPT (you can check it here)</div><textarea id="evCdOut" class="ev-cd-out" rows="9" readonly>'+esc(cdPrompt(e))+'</textarea>'
+      +'<div class="ev-row"><button type="button" class="btn btn-primary" data-ev="cdcopy">📋 Copy and open ChatGPT</button>'
+      +(c.nw?'<button type="button" class="btn btn-ghost" data-ev="artpick">🖊️ Add our text to my artwork</button>':'<button type="button" class="btn btn-ghost" data-ev="cardpick">📤 Upload my card</button>')+'</div>'
+      +'<div class="ev-hint">In ChatGPT: paste and send, ask for changes until you like it, then download the picture and come back here to upload it.</div>'
+      +'<input type="file" id="evArtIn" accept="image/png,image/jpeg,image/webp" style="display:none">'
+      +'</div>';
+  }
+  /* our text on the artwork */
+  var ART_COL={gold:{fill:'gold',shadow:'rgba(40,10,0,.55)',glow:'rgba(30,8,10,.38)',line:'#E9C46A'},maroon:{fill:'#6B1530',shadow:'rgba(255,250,235,.9)',glow:'rgba(255,250,238,.45)',line:'#B8862B'},navy:{fill:'#1F2260',shadow:'rgba(255,255,255,.9)',glow:'rgba(255,252,245,.45)',line:'#B8862B'},white:{fill:'#FFFFFF',shadow:'rgba(0,0,0,.6)',glow:'rgba(0,0,0,.35)',line:'#F3D58A'}};
+  function artFonts(){
+    if(document.getElementById('vlArtFonts')) return document.fonts?document.fonts.ready:Promise.resolve();
+    var lk=document.createElement('link'); lk.id='vlArtFonts'; lk.rel='stylesheet'; lk.href='https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Great+Vibes&family=Playfair+Display:ital,wght@0,600;1,500&family=Noto+Serif+Devanagari:wght@600;700&family=Noto+Serif+Gujarati:wght@600;700&display=swap'; document.head.appendChild(lk);
+    return new Promise(function(res){ lk.onload=function(){ if(!document.fonts) return res(); Promise.all(['600 40px "Cinzel"','400 40px "Great Vibes"','600 40px "Playfair Display"','italic 500 40px "Playfair Display"','700 40px "Noto Serif Gujarati"','600 40px "Noto Serif Gujarati"','700 40px "Noto Serif Devanagari"','600 40px "Noto Serif Devanagari"'].map(function(f){ return document.fonts.load(f,'અ अ Aa'); })).then(res,res); }; lk.onerror=function(){ res(); }; setTimeout(res,4000); });
+  }
+  function artScript(t){ return /[\u0A80-\u0AFF]/.test(t)?'gu':(/[\u0900-\u097F]/.test(t)?'hi':'en'); }
+  function artFont(role,t,px){
+    var sc=artScript(t), ind=sc==='gu'?'"Noto Serif Gujarati", serif':(sc==='hi'?'"Noto Serif Devanagari", serif':'');
+    if(ind) return (role==='names'||role==='title'?'700 ':'600 ')+px+'px '+ind;
+    if(role==='names') return '400 '+Math.round(px*1.25)+'px "Great Vibes", "Playfair Display", serif';
+    if(role==='title'||role==='date') return '600 '+px+'px "Cinzel", "Playfair Display", serif';
+    if(role==='from'||role==='note') return 'italic 500 '+px+'px "Playfair Display", Georgia, serif';
+    return '600 '+px+'px "Playfair Display", Georgia, serif';
+  }
+  function artDraw(){
+    var e=curEv(); if(!e||!art) return;
+    var im=art.img, sc=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)), W=Math.round(im.naturalWidth*sc), H=Math.round(im.naturalHeight*sc);
+    var cv=document.createElement('canvas'); cv.width=W; cv.height=H; var x=cv.getContext('2d'); x.drawImage(im,0,0,W,H);
+    var c=cdGet(e), l=c.l, T=TYPES[e.type]||TYPES.custom, C=ART_COL[art.col]||ART_COL.gold;
+    var items=[{r:'title',t:(l==='en'&&e.title&&e.title.trim())?e.title.trim():(T.name[l]||T.name.en),k:l==='en'?0.05:0.066,up:l==='en'}];
+    if(e.names) items.push({r:'names',t:e.names,k:0.105});
+    if(e.host) items.push({r:'from',t:(CD_FROM[l]||CD_FROM.en)+' '+e.host,k:0.04});
+    items.push({r:'div'});
+    if(e.date) items.push({r:'date',t:fmtDate(e.date,l),k:0.04,up:l==='en'});
+    if(e.time) items.push({r:'date',t:fmtTime(e.time,l),k:0.04,up:l==='en'});
+    if(e.venue) items.push({r:'venue',t:e.venue,k:0.04});
+    var nt=noteFor(e,l); if(nt){ items.push({r:'div2'}); items.push({r:'note',t:nt,k:0.036}); }
+    var base=Math.min(W,H*0.85)*art.sz, mw=W*0.74, rows=[];
+    items.forEach(function(it){
+      if(it.r==='div'||it.r==='div2'){ rows.push({div:1,h:base*0.055}); return; }
+      var px=Math.round(base*it.k), txt=it.up?String(it.t).toUpperCase():String(it.t); x.font=artFont(it.r,txt,px);
+      var lh=px*(it.r==='names'?1.35:1.5), words=txt.split(' '), line='', sp=(it.up?Math.round(base*0.005):0);
+      var push=function(s){ x.font=artFont(it.r,s,px); rows.push({t:s,f:x.font,h:lh,r:it.r,sp:sp}); };
+      var wid=function(s){ x.font=artFont(it.r,s,px); return x.measureText(s).width+sp*s.length; };
+      words.forEach(function(w){ var tr=line?line+' '+w:w; if(wid(tr)>mw&&line){ push(line); line=w; } else line=tr; });
+      if(line) push(line);
+    });
+    var th=rows.reduce(function(s,r){ return s+r.h; },0);
+    var by=art.pos==='top'?H*0.1:(art.pos==='bot'?H*0.9-th:(H-th)/2);
+    var g=x.createRadialGradient(W/2,by+th/2,th*0.1,W/2,by+th/2,Math.max(th,mw)*0.75); g.addColorStop(0,C.glow); g.addColorStop(1,'rgba(0,0,0,0)');
+    x.fillStyle=g; x.fillRect(0,by-th*0.4,W,th*1.8);
+    x.textAlign='center'; x.textBaseline='middle'; var y=by;
+    rows.forEach(function(r){
+      if(r.div){
+        var cy=y+r.h/2, half=Math.min(mw*0.32,W*0.22), d=r.h*0.16;
+        x.save(); x.strokeStyle=C.line; x.fillStyle=C.line; x.lineWidth=Math.max(1.5,W/700);
+        [-1,1].forEach(function(s){ var lg=x.createLinearGradient(W/2+s*d*2,0,W/2+s*(half+d*2),0); lg.addColorStop(0,C.line); lg.addColorStop(1,'rgba(233,196,106,0)'); x.strokeStyle=lg; x.beginPath(); x.moveTo(W/2+s*d*2.2,cy); x.lineTo(W/2+s*(half+d*2),cy); x.stroke(); x.beginPath(); x.arc(W/2+s*d*3.6,cy,d*0.32,0,Math.PI*2); x.fill(); });
+        x.beginPath(); x.moveTo(W/2,cy-d); x.lineTo(W/2+d,cy); x.lineTo(W/2,cy+d); x.lineTo(W/2-d,cy); x.closePath(); x.fill(); x.restore();
+        y+=r.h; return;
+      }
+      var cy2=y+r.h/2; x.font=r.f;
+      try{ x.letterSpacing=(r.sp||0)+'px'; }catch(q){}
+      x.save(); x.shadowColor=C.shadow; x.shadowBlur=Math.max(4,W/220); x.shadowOffsetY=Math.max(1,W/900);
+      if(C.fill==='gold'){ var fs=parseInt(r.f.match(/(\d+)px/)[1],10), gg=x.createLinearGradient(0,cy2-fs/2,0,cy2+fs/2); gg.addColorStop(0,'#FFF1B8'); gg.addColorStop(0.45,'#F2C95C'); gg.addColorStop(0.75,'#C8912E'); gg.addColorStop(1,'#F7DC86'); x.fillStyle=gg; }
+      else x.fillStyle=C.fill;
+      x.fillText(r.t,W/2,cy2); x.restore(); y+=r.h;
+    });
+    try{ x.letterSpacing='0px'; }catch(q){}
+    art.out=cv.toDataURL('image/jpeg',0.92);
+  }
+  function artPickFile(file){
+    if(!file||!/^image\//.test(file.type)){ toast('Please choose a picture (PNG, JPG or WEBP).'); return; }
+    var u=URL.createObjectURL(file), im=new Image();
+    im.onload=function(){ art={img:im,url:u,col:'gold',pos:'mid',sz:1,out:''}; artFonts().then(function(){ artDraw(); render(); }); };
+    im.onerror=function(){ toast('Could not open this picture.'); };
+    im.src=u;
+  }
+  function artPanel(e){
+    if(!art) return '';
+    var b=function(k,v,t){ return '<button type="button" class="btn btn-ghost'+(art[k]===v?' on':'')+'" data-art="'+k+'" data-v="'+v+'">'+t+'</button>'; };
+    return '<div class="ev-cd"><div class="ev-cd-h">🖊️ Your text on the artwork <button type="button" class="ev-x" data-ev="artcancel" aria-label="Close">✕</button></div>'
+      +'<img class="ev-cp-img" src="'+art.out+'" alt="Card preview">'
+      +'<div class="ev-row"><span class="ev-cd-s">Text colour</span>'+b('col','gold','Gold')+b('col','maroon','Maroon')+b('col','navy','Navy')+b('col','white','White')+'</div>'
+      +'<div class="ev-row"><span class="ev-cd-s">Place</span>'+b('pos','top','Top')+b('pos','mid','Middle')+b('pos','bot','Bottom')+'</div>'
+      +'<div class="ev-row"><span class="ev-cd-s">Text size</span>'+b('sz',0.85,'Small')+b('sz',1,'Medium')+b('sz',1.15,'Large')+'</div>'
+      +'<div class="ev-hint">The text comes from your event details and card language. Change them above and the card updates.</div>'
+      +'<div class="ev-row"><button type="button" class="btn btn-primary" data-ev="artuse">✅ Use this as my card</button><button type="button" class="btn btn-ghost" data-ev="artdl">⬇️ Download</button></div></div>';
+  }
+  function dataUrlFile(d,name){ var p=d.split(','), bin=atob(p[1]), u=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new File([u],name,{type:'image/jpeg'}); }
+  /* check before upload */
+  function cardCheck(file){
+    if(!file) return; if(file.type==='application/pdf'){ uploadCard(file); return; }
+    if(!/^image\//.test(file.type)){ uploadCard(file); return; }
+    if(cardPrev&&cardPrev.url) try{ URL.revokeObjectURL(cardPrev.url); }catch(x){}
+    cardPrev={file:file,url:URL.createObjectURL(file)}; render();
+    setTimeout(function(){ var p=document.querySelector('#vsEvtApp .ev-cp'); if(p) p.scrollIntoView({block:'center',behavior:'smooth'}); },100);
+  }
+  function cardPrevPanel(e){
+    if(!cardPrev) return '';
+    var c=cdGet(e), L=cdLines(e,c.l);
+    return '<div class="ev-cd ev-cp"><div class="ev-cd-h">👀 Check your card before it goes to your guests</div>'
+      +'<div class="ev-cp-wrap"><img class="ev-cp-img" src="'+cardPrev.url+'" alt="Your card"><div><div class="ev-cd-s">Make sure the card shows these correctly:</div><ul class="ev-cp-l">'+L.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>'
+      +'<div class="ev-hint">Spelling of names, the date, the time and the address are the most common mistakes.</div></div></div>'
+      +'<div class="ev-row"><button type="button" class="btn btn-primary" data-ev="cpok">✅ Looks right, use this card</button><button type="button" class="btn btn-ghost" data-ev="cpno">Cancel</button></div></div>';
+  }
   function setGuest(gid,f,v){
     if(!can()) return; var g=guestOf(gid); if(!g) return;
     if(f==='l') g.l=langOk(v); else if(f==='c') g.c=v?1:0; else if(f==='n') g.n=String(v).trim().slice(0,60)||g.n; else if(f==='p') g.p=String(v).replace(/[^\d+]/g,'').slice(0,16);
@@ -24805,6 +24978,8 @@ window.renderRsvpTracker = function() {
       +'</div>';
     h+='<div class="ev-card"><div class="ev-h">🖼️ Invitation card (optional)</div>'
       +'<div class="ev-hint">Add your own card (a picture or PDF). It is saved in your own Google Drive, and its link is added to the invitation message. To let your guests open it, the link is set so anyone who has the link can view it. Please do not upload anything private.</div>'
+      +(cdOpenId!==e.id?'<div class="ev-row"><button type="button" class="btn btn-gold" data-ev="cdopen">🎨 Design my card with ChatGPT</button></div>':cdPanel(e))
+      +artPanel(e)+cardPrevPanel(e)
       +'<div class="ev-cardbox">'+(cardUrl(e)?'<span class="nm">'+esc((e.card&&e.card.n)||'Invitation card')+'</span><a class="btn btn-ghost" href="'+esc(cardUrl(e))+'" target="_blank" rel="noopener">Open</a><button type="button" class="btn btn-ghost" data-ev="cardpick">Replace card</button><button type="button" class="btn btn-ghost" data-ev="cardrm">Remove from message</button>':'<button type="button" class="btn btn-ghost" data-ev="cardpick">Choose card (picture or PDF)</button>')
       +'<input type="file" id="evCardIn" accept="image/png,image/jpeg,image/webp,application/pdf" style="display:none"></div>'
       +(cardBusy?'<div class="ev-hint">Uploading…</div>':'')+'</div>';
@@ -24850,8 +25025,18 @@ window.renderRsvpTracker = function() {
   document.addEventListener('click',function(ev){
     var t=ev.target; if(!t||!t.closest) return;
     if(t.closest('.vs-tile[data-h="vsEvtHeader"]')){ setTimeout(openTab,60); return; }
+    var ab=t.closest('#vsEvtApp [data-art]'); if(ab&&art){ var ak=ab.getAttribute('data-art'), av=ab.getAttribute('data-v'); art[ak]=ak==='sz'?parseFloat(av):av; artDraw(); render(); return; }
     var b=t.closest('#vsEvtApp [data-ev]'); if(!b) return; var a=b.getAttribute('data-ev'), gid=b.getAttribute('data-g'), v=b.getAttribute('data-v');
     if(a==='lockedtype') lockedTypeAct(v);
+    else if(a==='cdopen'){ var ecd=curEv(); if(ecd){ cdOpenId=ecd.id; render(); } }
+    else if(a==='cdclose'){ cdOpenId=''; render(); }
+    else if(a==='cdcopy') cdCopyOpen();
+    else if(a==='artpick'){ if(!can()) return; var ai=$('evArtIn'); if(ai){ ai.value=''; ai.click(); } }
+    else if(a==='artcancel'){ if(art&&art.url) try{ URL.revokeObjectURL(art.url); }catch(x){} art=null; render(); }
+    else if(a==='artdl'){ if(art&&art.out){ var ec2=curEv(); saveBlob(dataUrlFile(art.out,'card.jpg'),'Invitation_card_'+fileBase(ec2||{}).replace(/^Guest_Report_?/,'')+'.jpg'); } }
+    else if(a==='artuse'){ if(art&&art.out){ var fz=dataUrlFile(art.out,'Invitation card.jpg'); if(art.url) try{ URL.revokeObjectURL(art.url); }catch(x){} art=null; cardCheck(fz); } }
+    else if(a==='cpok'){ var cf=cardPrev&&cardPrev.file; if(cardPrev&&cardPrev.url) try{ URL.revokeObjectURL(cardPrev.url); }catch(x){} cardPrev=null; if(cf) uploadCard(cf); else render(); }
+    else if(a==='cpno'){ if(cardPrev&&cardPrev.url) try{ URL.revokeObjectURL(cardPrev.url); }catch(x){} cardPrev=null; render(); }
     else if(a==='unlockbtn'){ var e0=curEv(); if(e0&&window.vlProd) window.vlProd.unlock(e0.type); }
     else if(a==='testsend') testSend();
     else if(a==='new'){ creating=true; render(); }
@@ -24898,13 +25083,16 @@ window.renderRsvpTracker = function() {
   document.addEventListener('change',function(ev){
     var t=ev.target; if(!t||!t.closest||!t.closest('#vsEvtApp')) return;
     if(t.id==='evSel'){ cur=t.value; delArm=''; render(); return; }
-    if(t.id==='evCardIn'){ if(t.files&&t.files[0]) uploadCard(t.files[0]); return; }
+    if(t.id==='evCardIn'){ if(t.files&&t.files[0]) cardCheck(t.files[0]); return; }
+    if(t.id==='evArtIn'){ if(t.files&&t.files[0]) artPickFile(t.files[0]); return; }
+    var cdf=t.getAttribute('data-cd'); if(cdf){ cdSet(cdf,t.type==='checkbox'?t.checked:t.value); if(art){ artDraw(); render(); } return; }
     var f=t.getAttribute('data-evf'); if(f){ setField(f,t.value); return; }
     if(t.getAttribute('data-evc')){ var cid=t.getAttribute('data-c'); if(t.checked) pickSel[cid]=1; else delete pickSel[cid]; return; }
     var g=t.getAttribute('data-evg'); if(g){ setGuest(t.getAttribute('data-g'),g,t.type==='checkbox'?t.checked:t.value); }
   });
   document.addEventListener('input',function(ev){
-    var t=ev.target; if(!t||t.id!=='evPQ') return; pickQ=t.value; var q=pickQ.trim().toLowerCase();
+    var t=ev.target; if(t&&t.getAttribute&&t.getAttribute('data-cd')==='w'){ var ecw=curEv(); if(ecw){ var cw=cdGet(ecw); cw.w=String(t.value).slice(0,600); ecw.cd=cw; var o=$('evCdOut'); if(o) o.value=cdPrompt(ecw); } return; }
+    if(!t||t.id!=='evPQ') return; pickQ=t.value; var q=pickQ.trim().toLowerCase();
     var rs=document.querySelectorAll('#vsEvtApp .ev-pk'); for(var i=0;i<rs.length;i++){ rs[i].style.display=(!q||(rs[i].getAttribute('data-t')||'').indexOf(q)>-1)?'':'none'; }
   });
   function findAll(q){
