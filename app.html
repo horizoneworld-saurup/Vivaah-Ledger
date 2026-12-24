@@ -24280,7 +24280,7 @@ window.renderRsvpTracker = function() {
   function guestOf(gid){ var e=curEv(); if(!e) return null; for(var i=0;i<e.g.length;i++){ if(e.g[i].i===gid) return e.g[i]; } return null; }
   function send(gid,k){
     if(!can()) return; if(lockedSend()) return; var e=curEv(), g=guestOf(gid); if(!e||!g) return;
-    if(k==='inv'&&e.rr!==0&&tlOn(e)&&!tlLink(e,g)&&!(window.vlProd&&window.vlProd.isTrial(e.type))){
+    if(k==='inv'&&e.rr!==0&&tlOn(e)&&!tlLink(e,g)){
       // no reply link for this family yet: do not send an invitation without one
       if(!tlErr[e.k||'']&&tlRoleOk()){ tlNext[e.k||'']=0; tlSync(e); toast('Reply links not ready yet. Preparing them… tap again in a few seconds.'); return false; }
       var er=tlErr[e.k||''];
@@ -24443,7 +24443,6 @@ window.renderRsvpTracker = function() {
   function tlMsgs(e){ if(!RM[e.k]){ var c=null; try{ c=JSON.parse(localStorage.getItem('vs-evtm-'+e.k)||'null'); }catch(x){} RM[e.k]=(c&&typeof c==='object')?c:{}; } return RM[e.k]; }
   function tlStatus(e){
     if(!tlOn(e)) return '';
-    if(window.vlProd&&window.vlProd.isTrial(e.type)) return '<div class="ev-tl">Reply links are made when you unlock sending.</div>';
     if(!e.g.length) return '<div class="ev-tl">Reply links are made as you add families.</div>';
     if(!tlRoleOk()) return '';
     var k=e.k||'', c=tlCache(e), ready=c?e.g.filter(function(g){ return c.t[g.i]; }).length:0, err=tlErr[k];
@@ -24459,13 +24458,11 @@ window.renderRsvpTracker = function() {
   }
   function tlAfterRender(e){
     if(!e||!tlOn(e)||!tlRoleOk()||!S||loadState!=='ok'||viewer()) return;
-    if(window.vlProd&&window.vlProd.isTrial(e.type)) return;
     if(e.g.length&&(!e.k||tlNeed(e))&&!tlBusy[e.k||'']&&!tlErr[e.k||'']&&Date.now()>=(tlNext[e.k||'']||0)){ clearTimeout(tlTimer); tlTimer=setTimeout(function(){ var c2=curEv(); if(c2&&c2.id===e.id) tlSync(c2); },1200); }
     if(e.k) setTimeout(function(){ var c3=curEv(); if(c3&&c3.id===e.id) tlPull(c3,false); },300);
   }
   async function tlSync(e){
     if(!tlOn(e)||!S||loadState!=='ok'||!tlRoleOk()||viewer()||!e.g.length) return;
-    if(window.vlProd&&window.vlProd.isTrial(e.type)) return;
     if(!e.k){ e.k=rid(); queueSave(); }
     var k=e.k, id=sid(); if(tlBusy[k]||!tlNeed(e)) return;
     tlBusy[k]=1; tlNext[k]=Date.now()+60000;
@@ -24566,7 +24563,7 @@ window.renderRsvpTracker = function() {
     }).join('');
   }
   var limAt=0;
-  function lockedSend(){ var e=curEv(), VP=window.vlProd; if(VP&&e&&VP.isTrial(e.type)){ toast('Sending is locked during the free trial. Unlock to send to your guests.'); VP.unlock(e.type); return true; } return false; }
+  function lockedSend(){ return false; }   /* free trial: sending works for its 5 guests, so customers see the whole flow */
   function lockedTypeAct(type){ var VP=window.vlProd; if(!VP) return; if(!VP.entOf(type)) VP.startTrial(type); else VP.unlock(type); }
   function testSend(){
     if(!can()) return; var e=curEv(); if(!e) return;
@@ -24630,8 +24627,8 @@ window.renderRsvpTracker = function() {
       +'<input type="file" id="evCardIn" accept="image/png,image/jpeg,image/webp,application/pdf" style="display:none"></div>'
       +(cardBusy?'<div class="ev-hint">Uploading…</div>':'')+'</div>';
     /* guests */
-    var VPr=window.vlProd, trialNow=!!(VPr&&VPr.isTrial(e.type)), lockT=trialNow?'🔒 ':'';
-    if(trialNow){ h+='<div class="ev-trial"><b>Free trial: '+esc(VPr.nameOf(e.type))+'.</b> Set everything up, see the finished messages and add up to 5 guests. Sending to your guests unlocks when you buy this event.<div class="ev-row"><button type="button" class="btn btn-gold" data-ev="unlockbtn">Unlock sending</button><input id="evTestNo" data-keep="1" placeholder="Your own WhatsApp number" inputmode="tel" maxlength="16"><button type="button" class="btn btn-ghost" data-ev="testsend">Send one test to my number</button></div></div>'; }
+    var VPr=window.vlProd, trialNow=!!(VPr&&VPr.isTrial(e.type)), lockT='';
+    if(trialNow){ h+='<div class="ev-trial"><b>Free trial: '+esc(VPr.nameOf(e.type))+'.</b> Try everything with up to 5 guests: send the invitations and thank-yous on WhatsApp and see their replies arrive. Buy this event to add more guests.<div class="ev-row"><button type="button" class="btn btn-gold" data-ev="unlockbtn">Buy this event</button><input id="evTestNo" data-keep="1" placeholder="Your own WhatsApp number" inputmode="tel" maxlength="16"><button type="button" class="btn btn-ghost" data-ev="testsend">Send one test to my number</button></div></div>'; }
     var inv=0,ty=0; e.g.forEach(function(g){ if(g.s) inv++; if(g.t) ty++; });
     h+='<div class="ev-card"><div class="ev-h">👥 Guests ('+e.g.length+')</div>'
       +'<div class="ev-add"><input id="evGn" placeholder="Family name" maxlength="60"><input id="evGp" placeholder="WhatsApp number" inputmode="tel" maxlength="16"><select id="evGl">'+LANGS.map(function(l){ return '<option value="'+l[0]+'"'+(e.lang===l[0]?' selected':'')+'>'+l[1]+'</option>'; }).join('')+'</select><button type="button" class="btn btn-primary" data-ev="addg">+ Add</button></div>'
