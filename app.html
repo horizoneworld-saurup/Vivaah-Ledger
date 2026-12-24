@@ -24527,8 +24527,8 @@ window.renderRsvpTracker = function() {
   var CD_HINT={engagement:'two rings, flowers, a soft romantic frame',babyshower:'a decorated cradle (jhula), baby footprints, moon and stars, soft pastel colours (Godh Bharai / Shrimant)',housewarming:'a decorated main door with a toran, a kalash, diyas and rangoli at the doorstep (Griha Pravesh)',birthday:'balloons, a birthday cake with candles, confetti and stars',anniversary:'hearts, flowers, a couple silhouette and a golden frame',puja:'a lit diya, a kalash with mango leaves, marigold garlands and rangoli',custom:'festive Indian decorations, lights and flowers'};
   var CD_FROM={en:'With love from',hi:'सस्नेह',gu:'સ્નેહ સહિત'}, CD_LN={en:'English',hi:'Hindi',gu:'Gujarati'};
   var cdOpenId='', cardPrev=null, art=null;
-  function cdGet(e){ var c=e.cd||{}; return {l:langOk(c.l||e.lang||'en'),s:CD_STYLE[c.s]?c.s:'trad',z:c.z==='tall'?'tall':'sq',w:String(c.w||''),nw:c.nw?1:0}; }
-  function cdSet(f,v){ var e=curEv(); if(!e||!can()) return; var c=cdGet(e); if(f==='w') c.w=String(v||'').slice(0,600); else if(f==='nw') c.nw=v?1:0; else if(f==='l') c.l=langOk(v); else if(f==='s'&&CD_STYLE[v]) c.s=v; else if(f==='z') c.z=v==='tall'?'tall':'sq'; e.cd=c; queueSave(); if(f!=='w') render(); else { var o=$('evCdOut'); if(o) o.value=cdPrompt(e); } }
+  function cdGet(e){ var c=e.cd||{}; return {l:langOk(c.l||e.lang||'en'),s:CD_STYLE[c.s]?c.s:'trad',z:(c.z==='tall'||c.z==='sq')?c.z:'port',w:String(c.w||''),nw:c.nw?1:0}; }
+  function cdSet(f,v){ var e=curEv(); if(!e||!can()) return; var c=cdGet(e); if(f==='w') c.w=String(v||'').slice(0,600); else if(f==='nw') c.nw=v?1:0; else if(f==='l') c.l=langOk(v); else if(f==='s'&&CD_STYLE[v]) c.s=v; else if(f==='z') c.z=(v==='tall'||v==='sq')?v:'port'; e.cd=c; queueSave(); if(f!=='w') render(); else { var o=$('evCdOut'); if(o) o.value=cdPrompt(e); } }
   function cdLines(e,l){
     var T=TYPES[e.type]||TYPES.custom, L=[];
     L.push((l==='en'&&e.title&&e.title.trim())?e.title.trim():T.name[l]||T.name.en);
@@ -24541,7 +24541,7 @@ window.renderRsvpTracker = function() {
   }
   function cdPrompt(e){
     var c=cdGet(e), T=TYPES[e.type]||TYPES.custom, P=[];
-    var sz=c.z==='tall'?'tall 9:16 picture for a WhatsApp status':'square 1:1 picture for sending on WhatsApp';
+    var sz=c.z==='tall'?'tall 9:16 picture for a WhatsApp status':(c.z==='sq'?'square 1:1 picture':'portrait 2:3 card (taller than wide, like a printed invitation card), for sending on WhatsApp');
     if(c.nw){
       P.push('Please design only the background artwork for an Indian invitation card for this occasion: '+T.name.en+'.');
       P.push('Size: '+sz+'.'); P.push('Style: '+CD_STYLE[c.s][1]+'.'); P.push('Design ideas: '+(CD_HINT[e.type]||CD_HINT.custom)+'.');
@@ -24575,7 +24575,7 @@ window.renderRsvpTracker = function() {
       +(miss.length?'<div class="ev-hint" style="color:#b3261e">Fill in the '+miss.join(', ')+' above first, so they appear on your card.</div>':'')
       +'<div class="ev-cd-g"><label class="ev-f"><span>2. Card language</span><select data-cd="l">'+opt([['en','English'],['hi','हिन्दी Hindi'],['gu','ગુજરાતી Gujarati']],c.l)+'</select></label>'
       +'<label class="ev-f"><span>Style</span><select data-cd="s">'+opt(Object.keys(CD_STYLE).map(function(k){ return [k,CD_STYLE[k][0]]; }),c.s)+'</select></label>'
-      +'<label class="ev-f"><span>Size</span><select data-cd="z">'+opt([['sq','Square (WhatsApp)'],['tall','Tall (Status)']],c.z)+'</select></label></div>'
+      +'<label class="ev-f"><span>Size</span><select data-cd="z">'+opt([['port','Portrait card (best for WhatsApp)'],['tall','Tall (WhatsApp Status)'],['sq','Square']],c.z)+'</select></label></div>'
       +'<label class="ev-cd-nw"><input type="checkbox" data-cd="nw"'+(c.nw?' checked':'')+'> Backup, only if ChatGPT spells something wrong: ChatGPT makes the designer artwork without words, and our app writes your details on it in gold or colour lettering</label>'
       +'<label class="ev-f ev-cd-w"><span>3. Tell ChatGPT how you want your card (any language)</span><textarea data-cd="w" data-keep="1" rows="3" maxlength="600" placeholder="e.g. Maroon and gold colours. Show our new home with a toran and diyas. Add a small Ganesh ji at the top. Keep it elegant.">'+esc(c.w)+'</textarea></label>'
       +'<div class="ev-cd-s">4. What we will send to ChatGPT (you can check it here)</div><textarea id="evCdOut" class="ev-cd-out" rows="9" readonly>'+esc(cdPrompt(e))+'</textarea>'
