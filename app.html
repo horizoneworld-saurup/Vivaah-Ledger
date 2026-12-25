@@ -24523,65 +24523,105 @@ window.renderRsvpTracker = function() {
     cardBusy=false; render();
   }
   /* ---- Card designer: ChatGPT request, our text on artwork, check before upload ---- */
-  var CD_STYLE={trad:['Traditional','Traditional Indian style: rich festive colours, mandala and paisley patterns'],royal:['Royal','Royal style: deep maroon, navy or emerald with gold details'],floral:['Floral','Floral style: soft flowers, leaves and pastel colours'],modern:['Modern','Modern and minimal: clean layout, elegant fonts, lots of empty space'],kids:['Kids fun','Bright, playful and colourful, fun for children']};
+  var CD_STYLE={trad:['Traditional','Traditional Indian style: rich festive colours, mandala and paisley patterns'],royal:['Royal','Royal style: deep maroon, navy or emerald with gold details'],floral:['Floral','Floral style: soft flowers, leaves and pastel colours'],modern:['Modern','Modern and minimal: clean layout, elegant fonts, lots of empty space'],kids:['Kids fun','Bright, playful and colourful, fun for children'],photo:['Elegant photo','Elegant photo style: a realistic, photo-like setting with soft natural sunlight, calm and premium, very little decoration and plenty of empty space; text in thin, elegant serif and script fonts in cream and soft gold']};
   var CD_HINT={engagement:'two rings, flowers, a soft romantic frame',babyshower:'a decorated cradle (jhula), baby footprints, moon and stars, soft pastel colours (Godh Bharai / Shrimant)',housewarming:'a decorated main door with a toran, a kalash, diyas and rangoli at the doorstep (Griha Pravesh)',birthday:'balloons, a birthday cake with candles, confetti and stars',anniversary:'hearts, flowers, a couple silhouette and a golden frame',puja:'a lit diya, a kalash with mango leaves, marigold garlands and rangoli',custom:'festive Indian decorations, lights and flowers'};
   var CD_FROM={en:'With love from',hi:'सस्नेह',gu:'સ્નેહ સહિત'}, CD_LN={en:'English',hi:'Hindi',gu:'Gujarati'};
   var cdOpenId='', cardPrev=null, art=null;
-  function cdGet(e){ var c=e.cd||{}; return {l:langOk(c.l||e.lang||'en'),s:CD_STYLE[c.s]?c.s:'trad',z:(c.z==='tall'||c.z==='sq')?c.z:'port',w:String(c.w||''),nw:c.nw?1:0}; }
-  function cdSet(f,v){ var e=curEv(); if(!e||!can()) return; var c=cdGet(e); if(f==='w') c.w=String(v||'').slice(0,600); else if(f==='nw') c.nw=v?1:0; else if(f==='l') c.l=langOk(v); else if(f==='s'&&CD_STYLE[v]) c.s=v; else if(f==='z') c.z=(v==='tall'||v==='sq')?v:'port'; e.cd=c; queueSave(); if(f!=='w') render(); else { var o=$('evCdOut'); if(o) o.value=cdPrompt(e); } }
-  function cdLines(e,l){
-    var T=TYPES[e.type]||TYPES.custom, L=[];
-    L.push((l==='en'&&e.title&&e.title.trim())?e.title.trim():T.name[l]||T.name.en);
-    if(e.names) L.push(e.names);
-    if(e.host) L.push((CD_FROM[l]||CD_FROM.en)+' '+e.host);
-    var dt=[e.date?fmtDate(e.date,l):'',e.time?fmtTime(e.time,l):''].filter(function(x){ return x; }).join(', '); if(dt) L.push(dt);
-    if(e.venue) L.push(e.venue);
-    var nt=noteFor(e,l); if(nt) L.push(nt);
-    return L;
+  var CD_GODS=[['','None'],['ganesh','Ganesh ji','Ganesh ji','॥ श्री गणेशाय नमः ॥','॥ શ્રી ગણેશાય નમઃ ॥'],['lakshmi','Lakshmi Mata','Lakshmi Mata','॥ श्री महालक्ष्म्यै नमः ॥','॥ શ્રી મહાલક્ષ્મ્યૈ નમઃ ॥'],['shiv','Shiv ji (Shankar Bhagwan)','Shiv ji (Shankar Bhagwan)','॥ ॐ नमः शिवाय ॥','॥ ૐ નમઃ શિવાય ॥'],['krishna','Shri Krishna','Shri Krishna','॥ जय श्री कृष्ण ॥','॥ જય શ્રી કૃષ્ણ ॥'],['ram','Shri Ram','Shri Ram','॥ जय श्री राम ॥','॥ જય શ્રી રામ ॥'],['hanuman','Hanuman ji','Hanuman ji','॥ ॐ श्री हनुमते नमः ॥','॥ ૐ શ્રી હનુમતે નમઃ ॥'],['mataji','Mataji (Durga / Amba Maa)','Mataji (Durga / Amba Maa)','॥ जय माताजी ॥','॥ જય માતાજી ॥'],['saraswati','Saraswati Mata','Saraswati Mata','॥ ॐ श्री सरस्वत्यै नमः ॥','॥ ૐ શ્રી સરસ્વત્યૈ નમઃ ॥'],['swaminarayan','Swaminarayan Bhagwan','Swaminarayan Bhagwan','॥ जय स्वामिनारायण ॥','॥ જય સ્વામિનારાયણ ॥'],['sai','Sai Baba','Sai Baba','॥ ॐ साई राम ॥','॥ ૐ સાંઈ રામ ॥'],['jain','Jain (Mahavir Swami / Navkar)','Mahavir Swami or a Jain symbol','॥ नमो अरिहंताणं ॥','॥ નમો અરિહંતાણં ॥'],['sikh','Sikh (Ik Onkar ੴ)','the Ik Onkar symbol (ੴ)','ੴ ਸਤਿ ਨਾਮੁ','ੴ ਸਤਿ ਨਾਮੁ'],['buddha','Lord Buddha','Lord Buddha','॥ नमो बुद्धाय ॥','॥ નમો બુદ્ધાય ॥'],['islam','Islamic (Bismillah calligraphy)','"Bismillah" in beautiful Arabic calligraphy (no pictures of people)','بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ','بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'],['christian','Christian (cross)','a simple, elegant cross','',''],['om','Om symbol','the Om symbol (ॐ)','ॐ','ૐ'],['swastik','Swastik with Shubh-Labh','a sacred swastik with the words Shubh and Labh','॥ शुभ लाभ ॥','॥ શુભ લાભ ॥'],['other','Other (write your own)','','','']];
+  var CD_GS={line:['Simple gold line art','as a small, simple gold line drawing'],trad:['Traditional picture','as a beautiful traditional picture'],min:['Modern symbol','as a minimal modern symbol']};
+  var CD_LANGS=[['en','English'],['hi','हिन्दी Hindi'],['gu','ગુજરાતી Gujarati'],['mr','मराठी Marathi'],['pa','ਪੰਜਾਬੀ Punjabi'],['bn','বাংলা Bengali'],['ta','தமிழ் Tamil'],['te','తెలుగు Telugu'],['kn','ಕನ್ನಡ Kannada'],['ml','മലയാളം Malayalam'],['or','ଓଡ଼ିଆ Odia'],['as','অসমীয়া Assamese'],['ur','اردو Urdu'],['sd','सिन्धी Sindhi'],['kok','कोंकणी Konkani'],['ne','नेपाली Nepali'],['raj','राजस्थानी Rajasthani / Marwari']];
+  var CD_LNAME={}; CD_LANGS.forEach(function(x){ CD_LNAME[x[0]]=x[1].split(' ').slice(1).join(' ')||x[1]; }); CD_LNAME.en='English';
+  var CD_STD={en:'SAVE THE DATE'};
+  function cdGod(k){ for(var i=0;i<CD_GODS.length;i++) if(CD_GODS[i][0]===k) return CD_GODS[i]; return null; }
+  function cdBase(l){ return (l==='hi'||l==='gu')?l:'en'; }
+  function cdGet(e){
+    var c=e.cd||{}, l=CD_LNAME[c.l]?c.l:langOk(e.lang||'en');
+    var gd=cdGod(c.gd)?c.gd:(c.gn?'ganesh':''), gs=CD_GS[c.gs]?c.gs:(c.gn==='idol'?'trad':(c.gn==='min'?'min':'line'));
+    var bt=typeof c.bt==='string'?c.bt:(c.bl==='hi'?'॥ श्री गणेशाय नमः ॥':(c.bl==='gu'?'॥ શ્રી ગણેશાય નમઃ ॥':(c.bl==='om'?'ॐ':'')));
+    return {l:l,s:CD_STYLE[c.s]?c.s:'trad',z:(c.z==='tall'||c.z==='sq')?c.z:'port',w:String(c.w||''),nw:c.nw?1:0,t:c.t==='std'?'std':'full',gd:gd,gs:gs,go:String(c.go||''),bt:bt,tx:typeof c.tx==='string'?c.tx:'',ph:c.ph?1:0,smp:c.smp?1:0};
   }
+  function cdBlessFor(gd,l){ var g=cdGod(gd); return g?((l==='gu'?g[4]:g[3])||''):''; }
+  function cdSet(f,v){ var e=curEv(); if(!e||!can()) return; var c=cdGet(e), re=true;
+    if(f==='w'){ c.w=String(v||'').slice(0,600); re=false; }
+    else if(f==='tx'){ c.tx=String(v||'').slice(0,900); re=false; }
+    else if(f==='bt'){ c.bt=String(v||'').slice(0,160); re=false; }
+    else if(f==='go'){ c.go=String(v||'').slice(0,120); re=false; }
+    else if(f==='nw'||f==='ph'||f==='smp') c[f]=v?1:0;
+    else if(f==='l'){ var ob=cdBlessFor(c.gd,c.l); c.l=CD_LNAME[v]?v:'en'; if(!c.bt||c.bt===ob) c.bt=cdBlessFor(c.gd,c.l); if(c.tx&&cdBase(v)!==cdBase(c.l)) {} }
+    else if(f==='s'&&CD_STYLE[v]) c.s=v; else if(f==='z') c.z=(v==='tall'||v==='sq')?v:'port';
+    else if(f==='t'){ c.t=v==='std'?'std':'full'; c.tx=''; }
+    else if(f==='gd'){ var old=cdBlessFor(c.gd,c.l); c.gd=cdGod(v)?v:''; if(!c.bt||c.bt===old||c.bt==='ॐ'||c.bt==='॥ श्री गणेशाय नमः ॥'||c.bt==='॥ શ્રી ગણેશાય નમઃ ॥') c.bt=cdBlessFor(c.gd,c.l); }
+    else if(f==='gs'&&CD_GS[v]) c.gs=v;
+    e.cd=c; queueSave(); if(re){ var ae=document.activeElement; if(ae&&ae.getAttribute&&ae.getAttribute('data-keep')&&ae.closest&&ae.closest('.ev-cd')){ try{ ae.blur(); }catch(x){} } render(); } else { var o=$('evCdOut'); if(o) o.value=cdPrompt(e); } }
+  function cdTitle(e,l){ var T=TYPES[e.type]||TYPES.custom; return (e.title&&e.title.trim())?e.title.trim():(T.name[l]||T.name.en); }
+  function cdAuto(e,l,c){
+    var L=[]; c=c||cdGet(e);
+    if(c.t==='std'){ L.push('SAVE THE DATE'); if(e.date) L.push(fmtDate(e.date,l)); L.push(cdTitle(e,l)); if(e.names) L.push(e.names); if(e.host) L.push((CD_FROM[l]||CD_FROM.en)+' '+e.host); return L; }
+    L.push(cdTitle(e,l)); if(e.names) L.push(e.names); if(e.host) L.push((CD_FROM[l]||CD_FROM.en)+' '+e.host);
+    var dt=[e.date?fmtDate(e.date,l):'',e.time?fmtTime(e.time,l):''].filter(function(x){ return x; }).join(', '); if(dt) L.push(dt);
+    if(e.venue) L.push(e.venue); var nt=noteFor(e,l); if(nt) L.push(nt); return L;
+  }
+  function cdLines(e,l){ var c=cdGet(e); if(c.tx.trim()) return c.tx.split('\n').map(function(x){ return x.trim(); }).filter(function(x){ return x; }); return cdAuto(e,cdBase(l||c.l),c); }
   function cdPrompt(e){
-    var c=cdGet(e), T=TYPES[e.type]||TYPES.custom, P=[];
+    var c=cdGet(e), T=TYPES[e.type]||TYPES.custom, P=[], ln=CD_LNAME[c.l]||'English', base=cdBase(c.l)===c.l;
+    var occ=(e.title&&e.title.trim())?e.title.trim()+' (a '+T.name.en+')':T.name.en;
+    var kind=c.t==='std'?'"Save the date" card':'invitation card';
     var sz=c.z==='tall'?'tall 9:16 picture for a WhatsApp status':(c.z==='sq'?'square 1:1 picture':'portrait 2:3 card (taller than wide, like a printed invitation card), for sending on WhatsApp');
-    if(c.nw){
-      P.push('Please design only the background artwork for an Indian invitation card for this occasion: '+T.name.en+'.');
-      P.push('Size: '+sz+'.'); P.push('Style: '+CD_STYLE[c.s][1]+'.'); P.push('Design ideas: '+(CD_HINT[e.type]||CD_HINT.custom)+'.');
-      P.push('IMPORTANT: do not put any words, letters or numbers anywhere on the picture. Keep the decorations around the edges and leave a clear, plain area in the middle (about half of the card) where I will add the text myself.');
-    } else {
-      P.push('Please design a beautiful Indian invitation card for this occasion: '+T.name.en+(T.name[c.l]&&c.l!=='en'?' ('+T.name[c.l]+')':'')+'.');
-      P.push('Size: '+sz+'.'); P.push('Style: '+CD_STYLE[c.s][1]+'.'); P.push('Design ideas: '+(CD_HINT[e.type]||CD_HINT.custom)+'.');
-      P.push('The card is in '+CD_LN[c.l]+'. Put exactly this text on the card, one item per line, with correct spelling:');
-      cdLines(e,c.l).forEach(function(x){ P.push('- '+x); });
-      P.push('Write the names and the address exactly as given above. Do not translate them or change their spelling. Do not add any other text, phone numbers or dates. Keep the text large, clear and easy to read on a phone.');
+    P.push((c.nw?'Please design only the background artwork for an Indian ':'Please design a beautiful Indian ')+kind+' for this occasion: '+occ+'.');
+    P.push('Size: '+sz+'.');
+    if(c.ph){ P.push('I have attached a real photo of our home. Use this photo as the background of the card: keep it real and recognisable (do not change the building or add things that are not there). You may gently improve the light and colours and add soft decorations only around the edges. Place the text on calm areas of the photo (sky, wall or floor) so it is easy to read.'); P.push('Style for the text and decorations: '+CD_STYLE[c.s][1]+'.'); }
+    else { P.push('Style: '+CD_STYLE[c.s][1]+'.'); P.push('Design ideas: '+(CD_HINT[e.type]||CD_HINT.custom)+'.'); }
+    var g=cdGod(c.gd), who=c.gd==='other'?c.go.trim():(g&&g[2]), top=[];
+    if(who) top.push(who+(c.gd==='islam'||c.gd==='sikh'||c.gd==='om'||c.gd==='christian'||c.gd==='swastik'?'':' '+CD_GS[c.gs][1]));
+    if(c.bt.trim()&&!c.nw) top.push('the blessing "'+c.bt.trim()+'" in elegant calligraphy, written exactly like this');
+    if(top.length) P.push('At the top: '+top.join(', with ')+'. Show it with respect and devotion.');
+    if(c.nw){ P.push('IMPORTANT: do not put any words, letters or numbers anywhere on the picture. Leave a clear, calm area (about half of the card) where I will add the text myself.'); }
+    else {
+      var L=cdLines(e,c.l);
+      if(base){ P.push('The card is in '+ln+'. Put exactly this text on the card, one item per line, with correct spelling:'); }
+      else { P.push('The card is in '+ln+'. Put the text below on the card, one item per line. Any line written in English: translate it into natural, respectful '+ln+'. Lines already written in '+ln+' stay exactly as they are. Keep the names and the address in their original spelling.'); }
+      L.forEach(function(x){ P.push('- '+x); });
+      P.push('Use a tasteful mix of fonts: a classic serif for the main heading, a graceful script for the names or occasion, and a clean font for the details. Do not change the spelling of names. Do not add any other text, phone numbers or dates. Keep the text clear and easy to read on a phone.');
     }
+    if(c.smp) P.push((c.ph?'I have also attached a sample card I like (the other picture). ':'I have attached a sample card I like. ')+'Follow its style, mood, fonts and layout, but use my text'+(c.ph?' and my home photo':'')+', and make a new picture, not a copy of the sample.');
     if(c.w.trim()) P.push('My own wishes for the design: '+c.w.trim());
     P.push('Make one picture. I may ask you for small changes after that.');
     return P.join('\n');
   }
   function cdCopyOpen(){
-    var e=curEv(); if(!e) return; var txt=cdPrompt(e), w=null;
+    var e=curEv(); if(!e) return; var c=cdGet(e), txt=cdPrompt(e), w=null;
     try{ w=window.open('https://chatgpt.com/','_blank','noopener'); }catch(x){}
-    var done=function(ok){ toast(ok?'Request copied. In ChatGPT, tap the message box, Paste, then Send.':'Copy the request from the box, then paste it in ChatGPT.'); };
+    var att=(c.ph||c.smp)?' First tap + in ChatGPT and attach '+(c.ph&&c.smp?'your home photo and the sample card':(c.ph?'your home photo':'the sample card'))+'.':'';
+    var done=function(ok){ toast((ok?'Request copied.':'Copy the request from the box.')+att+' Then paste the request and Send.'); };
     try{ navigator.clipboard.writeText(txt).then(function(){ done(true); },function(){ done(false); var o=$('evCdOut'); if(o){ o.focus(); o.select(); } }); }catch(x){ done(false); }
     if(!w){ try{ location.href='https://chatgpt.com/'; }catch(y){} }
   }
   function cdPanel(e){
-    var c=cdGet(e), T=TYPES[e.type]||TYPES.custom;
+    var c=cdGet(e), T=TYPES[e.type]||TYPES.custom, base=cdBase(c.l)===c.l;
     var opt=function(list,val){ return list.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+esc(o[1])+'</option>'; }).join(''); };
-    var det=[T.name.en,e.names,e.host?'From '+e.host:'',[e.date?fmtDate(e.date,'en'):'',e.time?fmtTime(e.time,'en'):''].filter(function(x){return x;}).join(', '),e.venue,noteFor(e,'en')].filter(function(x){ return x; });
     var miss=[]; if(!e.date) miss.push('date'); if(!e.venue) miss.push('venue'); if(!e.names&&!e.host) miss.push('names or host family');
+    var lines=cdLines(e,c.l).join('\n');
     return '<div class="ev-cd">'
       +'<div class="ev-cd-h">🎨 Design my card with ChatGPT <button type="button" class="ev-x" data-ev="cdclose" aria-label="Close">✕</button></div>'
-      +'<div class="ev-cd-s">1. Your event details (from above)</div><div class="ev-cd-det">'+det.map(esc).join('<br>')+'</div>'
-      +(miss.length?'<div class="ev-hint" style="color:#b3261e">Fill in the '+miss.join(', ')+' above first, so they appear on your card.</div>':'')
-      +'<div class="ev-cd-g"><label class="ev-f"><span>2. Card language</span><select data-cd="l">'+opt([['en','English'],['hi','हिन्दी Hindi'],['gu','ગુજરાતી Gujarati']],c.l)+'</select></label>'
+      +(miss.length?'<div class="ev-hint" style="color:#b3261e">Fill in the '+miss.join(', ')+' in the event details above, so they appear on your card.</div>':'')
+      +'<div class="ev-cd-g"><label class="ev-f"><span>1. Card language</span><select data-cd="l">'+opt(CD_LANGS,c.l)+'</select></label>'
+      +'<label class="ev-f"><span>Card type</span><select data-cd="t">'+opt([['full','Full invitation (all details)'],['std','Save the date (short)']],c.t)+'</select></label>'
       +'<label class="ev-f"><span>Style</span><select data-cd="s">'+opt(Object.keys(CD_STYLE).map(function(k){ return [k,CD_STYLE[k][0]]; }),c.s)+'</select></label>'
       +'<label class="ev-f"><span>Size</span><select data-cd="z">'+opt([['port','Portrait card (best for WhatsApp)'],['tall','Tall (WhatsApp Status)'],['sq','Square']],c.z)+'</select></label></div>'
+      +'<div class="ev-cd-g"><label class="ev-f"><span>2. God or sacred symbol at the top</span><select data-cd="gd">'+opt(CD_GODS,c.gd)+'</select></label>'
+      +(c.gd==='other'?'<label class="ev-f"><span>Write the god or symbol</span><input type="text" data-cd="go" data-keep="1" maxlength="120" value="'+esc(c.go)+'" placeholder="e.g. Khodiyar Maa, Jalaram Bapa, Tirupati Balaji"></label>':'')
+      +(c.gd&&!/^(islam|sikh|om|christian|swastik)$/.test(c.gd)?'<label class="ev-f"><span>Picture style</span><select data-cd="gs">'+opt(Object.keys(CD_GS).map(function(k){ return [k,CD_GS[k][0]]; }),c.gs)+'</select></label>':'')
+      +'<label class="ev-f"><span>Blessing line (edit in your own words)</span><input type="text" data-cd="bt" data-keep="1" maxlength="160" value="'+esc(c.bt)+'" placeholder="e.g. ॥ श्री गणेशाय नमः ॥ or leave empty"></label></div>'
+      +'<label class="ev-f ev-cd-w"><span>3. Words on the card (one line each; change them in your own words)</span><textarea data-cd="tx" data-keep="1" rows="6" maxlength="900">'+esc(lines)+'</textarea></label>'
+      +'<div class="ev-row" style="margin-top:2px"><button type="button" class="btn btn-ghost" data-ev="cdreset">↺ Use my event details again</button>'+(!base?'<span class="ev-hint" style="margin:0">Write lines in '+esc(CD_LNAME[c.l])+' yourself, or leave them in English and ChatGPT will translate them.</span>':'')+'</div>'
+      +'<label class="ev-cd-nw"><input type="checkbox" data-cd="ph"'+(c.ph?' checked':'')+'> 🏠 I will attach a real photo of our home (or venue) in ChatGPT, to use as the card background</label>'
+      +'<label class="ev-cd-nw"><input type="checkbox" data-cd="smp"'+(c.smp?' checked':'')+'> 🖼️ I will attach a sample card I like in ChatGPT, to follow its style</label>'
       +'<label class="ev-cd-nw"><input type="checkbox" data-cd="nw"'+(c.nw?' checked':'')+'> Backup, only if ChatGPT spells something wrong: ChatGPT makes the designer artwork without words, and our app writes your details on it in gold or colour lettering</label>'
-      +'<label class="ev-f ev-cd-w"><span>3. Tell ChatGPT how you want your card (any language)</span><textarea data-cd="w" data-keep="1" rows="3" maxlength="600" placeholder="e.g. Maroon and gold colours. Show our new home with a toran and diyas. Add a small Ganesh ji at the top. Keep it elegant.">'+esc(c.w)+'</textarea></label>'
-      +'<div class="ev-cd-s">4. What we will send to ChatGPT (you can check it here)</div><textarea id="evCdOut" class="ev-cd-out" rows="9" readonly>'+esc(cdPrompt(e))+'</textarea>'
+      +'<label class="ev-f ev-cd-w"><span>4. Anything else about the design (any language)</span><textarea data-cd="w" data-keep="1" rows="3" maxlength="600" placeholder="e.g. Maroon and gold colours. Show our new home with a toran and diyas. Keep it elegant.">'+esc(c.w)+'</textarea></label>'
+      +'<div class="ev-cd-s">5. What we will send to ChatGPT (you can check it here)</div><textarea id="evCdOut" class="ev-cd-out" rows="9" readonly>'+esc(cdPrompt(e))+'</textarea>'
       +'<div class="ev-row"><button type="button" class="btn btn-primary" data-ev="cdcopy">📋 Copy and open ChatGPT</button>'
       +(c.nw?'<button type="button" class="btn btn-ghost" data-ev="artpick">🖊️ Add our text to my artwork</button>':'<button type="button" class="btn btn-ghost" data-ev="cardpick">📤 Upload my card</button>')+'</div>'
-      +'<div class="ev-hint">In ChatGPT: paste and send, ask for changes until you like it, then download the picture and come back here to upload it.</div>'
+      +'<div class="ev-hint">In ChatGPT: '+((c.ph||c.smp)?'tap <b>+</b> and attach '+(c.ph&&c.smp?'your home photo and the sample card':(c.ph?'your home photo':'the sample card'))+', then ':'')+'paste and send. Ask for changes until you like it, then download the picture and come back here to upload it.</div>'
       +'<input type="file" id="evArtIn" accept="image/png,image/jpeg,image/webp" style="display:none">'
       +'</div>';
   }
@@ -24606,7 +24646,13 @@ window.renderRsvpTracker = function() {
     var im=art.img, sc=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)), W=Math.round(im.naturalWidth*sc), H=Math.round(im.naturalHeight*sc);
     var cv=document.createElement('canvas'); cv.width=W; cv.height=H; var x=cv.getContext('2d'); x.drawImage(im,0,0,W,H);
     var c=cdGet(e), l=c.l, T=TYPES[e.type]||TYPES.custom, C=ART_COL[art.col]||ART_COL.gold;
-    var items=[{r:'title',t:(l==='en'&&e.title&&e.title.trim())?e.title.trim():(T.name[l]||T.name.en),k:l==='en'?0.05:0.066,up:l==='en'}];
+    l=cdBase(l); var items=[];
+    if(c.bt.trim()) items.push({r:'from',t:c.bt.trim(),k:0.042});
+    if(c.tx.trim()){
+      cdLines(e,l).forEach(function(t,i){ items.push(i===0?{r:'title',t:t,k:artScript(t)==='en'?0.055:0.066,up:artScript(t)==='en'&&t.length<34}:(i===1?{r:'names',t:t,k:0.095}:{r:'venue',t:t,k:0.042})); if(i===1) items.push({r:'div'}); });
+    } else if(c.t==='std'){ var ttl=cdTitle(e,l); items.push({r:'title',t:'SAVE THE DATE',k:0.06,up:true}); if(e.date) items.push({r:'date',t:fmtDate(e.date,l),k:0.04,up:l==='en'}); items.push({r:'div'}); items.push({r:'names',t:ttl,k:artScript(ttl)==='en'?0.085:0.07}); if(e.names) items.push({r:'venue',t:e.names,k:0.045}); if(e.host) items.push({r:'from',t:(CD_FROM[l]||CD_FROM.en)+' '+e.host,k:0.04}); }
+    else {
+    var ttl2=cdTitle(e,l); items.push({r:'title',t:ttl2,k:artScript(ttl2)==='en'?0.05:0.066,up:artScript(ttl2)==='en'});
     if(e.names) items.push({r:'names',t:e.names,k:0.105});
     if(e.host) items.push({r:'from',t:(CD_FROM[l]||CD_FROM.en)+' '+e.host,k:0.04});
     items.push({r:'div'});
@@ -24614,6 +24660,7 @@ window.renderRsvpTracker = function() {
     if(e.time) items.push({r:'date',t:fmtTime(e.time,l),k:0.04,up:l==='en'});
     if(e.venue) items.push({r:'venue',t:e.venue,k:0.04});
     var nt=noteFor(e,l); if(nt){ items.push({r:'div2'}); items.push({r:'note',t:nt,k:0.036}); }
+    }
     var base=Math.min(W,H*0.85)*art.sz, mw=W*0.74, rows=[];
     items.forEach(function(it){
       if(it.r==='div'||it.r==='div2'){ rows.push({div:1,h:base*0.055}); return; }
@@ -24930,7 +24977,15 @@ window.renderRsvpTracker = function() {
     var w=null; try{ w=window.open(url,'_blank','noopener'); }catch(x){} if(!w){ try{ location.href=url; }catch(x2){} }
   }
   function sync(){ var id=sid(); if(loadedFor&&loadedFor!==id){ PASS=null; TL={}; RM={}; tlErr={}; tlNext={}; SKT={}; tplState='idle'; tplTry=0; resetC(); S=null; loadedFor=null; loadState='idle'; dirty=false; clearTimeout(saveTimer); cur=''; creating=false; sigLast=''; batch={inv:0,ty:0}; delArm=''; saveMsg=''; } }
+  var _rIn=false, _rPend=false;
   function render(){
+    if(_rIn){ _rPend=true; return; }
+    var r0=$('vsEvtApp'), st0=document.activeElement;
+    if(r0&&st0&&st0!==document.body&&st0.closest&&st0.closest('#vsEvtApp')&&!(st0.getAttribute&&st0.getAttribute('data-keep')==='1')&&(st0.tagName==='INPUT'||st0.tagName==='SELECT'||st0.tagName==='TEXTAREA')){ _rIn=true; try{ st0.blur(); }catch(x){} _rIn=false; _rPend=false; }
+    _rIn=true; try{ renderNow(); } finally { _rIn=false; }
+    if(_rPend){ _rPend=false; setTimeout(render,0); }
+  }
+  function renderNow(){
     var root=$('vsEvtApp'); if(!root) return; sync();
     if(tplState==='idle') loadTpl();
     var st=document.activeElement; if(st&&st.closest&&st.closest('#vsEvtApp')&&(st.tagName==='TEXTAREA'||st.tagName==='INPUT')&&st.getAttribute('data-keep')==='1') return;
@@ -24950,7 +25005,7 @@ window.renderRsvpTracker = function() {
     var T=TYPES[e.type]||TYPES.custom;
     /* details */
     h+='<div class="ev-card"><div class="ev-h">'+T.ic+' Event details</div><div class="ev-grid">'
-      +fld('Event name','title',e.title,'text',T.name.en)+fld('From (host family)','host',e.host,'text','e.g. Shah Family')+fld('For (names, optional)','names',e.names,'text','e.g. Riya and Karan')
+      +fld('Event name (shown on top of the message and card)','title',e.title,'text',({engagement:'e.g. Sagai Ceremony',babyshower:'e.g. Godh Bharai / Shrimant',housewarming:'e.g. Griha Pravesh / Vastu Puja',birthday:'e.g. Aarav\'s 5th Birthday',anniversary:'e.g. 25th Wedding Anniversary',puja:'e.g. Vastu Pujan & Navchandi Yagna'})[e.type]||T.name.en)+fld('From (host family)','host',e.host,'text','e.g. Shah Family')+fld('For (names, optional)','names',e.names,'text','e.g. Riya and Karan')
       +fld('Date','date',e.date,'date','')+fld('Time','time',e.time,'time','')+fld('Venue / address','venue',e.venue,'text','Hall or home address')
       +fld('Extra line (optional)','note',e.note,'text','e.g. Dinner will be served')
       +'<label class="ev-f"><span>Or a ready-made line (in each guest\'s language)</span><select data-evf="np"><option value="">— type my own —</option>'
@@ -25031,6 +25086,7 @@ window.renderRsvpTracker = function() {
     else if(a==='cdopen'){ var ecd=curEv(); if(ecd){ cdOpenId=ecd.id; render(); } }
     else if(a==='cdclose'){ cdOpenId=''; render(); }
     else if(a==='cdcopy') cdCopyOpen();
+    else if(a==='cdreset'){ var er0=curEv(); if(er0&&can()){ var c0=cdGet(er0); c0.tx=''; er0.cd=c0; queueSave(); render(); } }
     else if(a==='artpick'){ if(!can()) return; var ai=$('evArtIn'); if(ai){ ai.value=''; ai.click(); } }
     else if(a==='artcancel'){ if(art&&art.url) try{ URL.revokeObjectURL(art.url); }catch(x){} art=null; render(); }
     else if(a==='artdl'){ if(art&&art.out){ var ec2=curEv(); saveBlob(dataUrlFile(art.out,'card.jpg'),'Invitation_card_'+fileBase(ec2||{}).replace(/^Guest_Report_?/,'')+'.jpg'); } }
@@ -25091,7 +25147,7 @@ window.renderRsvpTracker = function() {
     var g=t.getAttribute('data-evg'); if(g){ setGuest(t.getAttribute('data-g'),g,t.type==='checkbox'?t.checked:t.value); }
   });
   document.addEventListener('input',function(ev){
-    var t=ev.target; if(t&&t.getAttribute&&t.getAttribute('data-cd')==='w'){ var ecw=curEv(); if(ecw){ var cw=cdGet(ecw); cw.w=String(t.value).slice(0,600); ecw.cd=cw; var o=$('evCdOut'); if(o) o.value=cdPrompt(ecw); } return; }
+    var t=ev.target; var cdk=t&&t.getAttribute&&t.getAttribute('data-cd'); if(cdk==='w'||cdk==='tx'||cdk==='bt'||cdk==='go'){ var ecw=curEv(); if(ecw){ var cw=cdGet(ecw); cw[cdk]=String(t.value).slice(0,cdk==='tx'?900:(cdk==='w'?600:160)); ecw.cd=cw; var o=$('evCdOut'); if(o) o.value=cdPrompt(ecw); } return; }
     if(!t||t.id!=='evPQ') return; pickQ=t.value; var q=pickQ.trim().toLowerCase();
     var rs=document.querySelectorAll('#vsEvtApp .ev-pk'); for(var i=0;i<rs.length;i++){ rs[i].style.display=(!q||(rs[i].getAttribute('data-t')||'').indexOf(q)>-1)?'':'none'; }
   });
