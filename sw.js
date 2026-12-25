@@ -1,9 +1,10 @@
-/* Vivaah Suite - Service Worker v4
+/* Vivaah Suite - Service Worker v5
+   v5 (26 Dec 2026): manifest.json is fetched fresh (network first), so the phone icon opens the home page.
    v4 (22 Dec 2026): the app moved to /app and the main address is now the home page.
       The offline copy of the app is /app; the version bump also refreshes manifest.json.
    v3: audio/video and any Range request now bypass the worker, so the song plays continuously.
    The version bump also clears the old cache (which could hold a broken copy of the song). */
-var CACHE = 'vivaah-v4';
+var CACHE = 'vivaah-v5';
 var ASSETS = ['/', '/app', '/manifest.json'];
 
 self.addEventListener('install', function(e){
@@ -41,7 +42,7 @@ self.addEventListener('fetch', function(e){
   if(url.origin !== self.location.origin) return;
 
   /* Network-first for HTML - always get latest index.html */
-  if(req.mode === 'navigate' || req.url.endsWith('.html') || req.url.endsWith('/')){
+  if(req.mode === 'navigate' || req.url.endsWith('.html') || req.url.endsWith('/') || url.pathname === '/manifest.json'){
     e.respondWith(
       fetch(req).then(function(response){
         if(response.status === 200){
