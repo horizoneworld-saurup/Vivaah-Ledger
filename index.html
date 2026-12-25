@@ -62,6 +62,8 @@
   .plan ul{ margin:0 0 16px; padding-left:18px; font-size:14px; color:var(--soft); } .plan li{ margin:3px 0; } .plan li b{ color:var(--ink); }
   .plan a{ margin-top:auto; text-align:center; text-decoration:none; font-weight:700; padding:11px; border-radius:11px; border:1.5px solid var(--wine); color:var(--wine); }
   .plan.pop a, .plan a:hover{ background:var(--wine); color:#fff; }
+  .plan a.more{ margin:0 0 14px; padding:0; border:0; text-align:left; font-size:13.5px; color:var(--wine); text-decoration:underline; } .plan a.more:hover{ background:none; color:var(--wine); }
+  .countnote{ text-align:center; max-width:640px; margin:-8px auto 22px; padding:10px 14px; background:#FBF1DC; border:1px solid #E7C873; border-radius:12px; font-size:14.5px; color:var(--ink,#3E101D); }
   .feat{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; }
   @media (min-width:860px){ .feat{ grid-template-columns:repeat(3,1fr); } }
   .f{ background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; }
@@ -117,10 +119,11 @@
 
   <h2 class="sec" id="plans">Choose your plan</h2>
   <p class="secsub">One wedding, every function, for 12 months. Pick the size of your guest list.</p>
+  <p class="countnote"><b>We count adults only. Kids are free.</b> A family of 2 adults and 2 kids counts as 2, and a family coming to several functions is counted once.</p>
   <section class="plans">
-    <div class="plan"><h3 data-n="p150">Up to 150 guests</h3><div class="who">Intimate weddings</div><div class="pr" data-p="p150">₹5,499 <small>/ 12 months</small></div><div class="gst">plus GST</div><ul><li><b>150 guests</b> in your list</li><li><b>5 relatives</b> help with their own login</li><li>Everything listed below</li></ul><a href="/app?signup=wedding">Start free trial</a></div>
-    <div class="plan pop"><div class="badge">Most families choose this</div><h3 data-n="p400">151 to 400 guests</h3><div class="who">Most Indian weddings</div><div class="pr" data-p="p400">₹12,999 <small>/ 12 months</small></div><div class="gst">plus GST</div><ul><li><b>400 guests</b> in your list</li><li><b>10 relatives</b> help with their own login</li><li>Everything listed below</li></ul><a href="/app?signup=wedding">Start free trial</a></div>
-    <div class="plan"><h3 data-n="p400p">Above 400 guests</h3><div class="who">Grand celebrations</div><div class="pr" data-p="p400p">₹29,999 <small>/ 12 months</small></div><div class="gst">plus GST</div><ul><li><b>Up to 1,200 guests</b> in your list</li><li><b>20 relatives</b> help with their own login</li><li>Everything listed below</li></ul><a href="/app?signup=wedding">Start free trial</a></div>
+    <div class="plan"><h3 data-n="p150">Up to 150 guests</h3><div class="who">Intimate weddings</div><div class="pr" data-p="p150">₹5,499 <small>/ 12 months</small></div><div class="gst">plus GST</div><ul><li><b>150 adults</b> in your list, kids free</li><li><b>5 relatives</b> help with their own login</li><li>Everything listed below</li></ul><a href="/app?signup=wedding">Start free trial</a></div>
+    <div class="plan pop"><div class="badge">Most families choose this</div><h3 data-n="p400">151 to 400 guests</h3><div class="who">Most Indian weddings</div><div class="pr" data-p="p400">₹12,999 <small>/ 12 months</small></div><div class="gst">plus GST</div><ul><li><b>400 adults</b> in your list, kids free</li><li><b>10 relatives</b> help with their own login</li><li>Everything listed below</li></ul><a href="/app?signup=wedding">Start free trial</a></div>
+    <div class="plan"><h3 data-n="p400p">401 to 1,200 guests</h3><div class="who">Grand celebrations</div><div class="pr" data-p="p400p">₹29,999 <small>/ 12 months</small></div><div class="gst">plus GST</div><ul><li><b>1,200 adults</b> in your list, kids free</li><li><b>20 relatives</b> help with their own login</li><li>Everything listed below</li></ul><a class="more" target="_blank" rel="noopener" href="https://wa.me/919913888611?text=Hi%2C%20our%20wedding%20will%20have%20more%20than%201%2C200%20adult%20guests.%20Please%20share%20a%20price%20for%20Vivaah%20Suite.">More than 1,200 adults? WhatsApp us</a><a href="/app?signup=wedding">Start free trial</a></div>
   </section>
 
   <h2 class="sec">Every plan includes</h2>
@@ -147,6 +150,7 @@
 
   <h2 class="sec">Questions</h2>
   <section class="faq">
+    <details><summary>How are guests counted for my plan?</summary><p>We count adults only; kids are free and never counted. Each family counts once, at the largest number of adults it brings to any function. For example, if the Sharma family brings 2 adults and 2 kids to Haldi and 3 adults to the Reception, it counts as 3. A family with no numbers filled in yet counts as 1. Kids are still shown everywhere for food and seating.</p></details>
     <details><summary>Do my guests need to install anything?</summary><p>No. They tap the link in your WhatsApp message and reply on a simple page. No app, no sign-up.</p></details>
     <details><summary>Can I try before paying?</summary><p>Yes. Every new account gets 7 days free, with no payment details needed.</p></details>
     <details><summary>How do I pay?</summary><p>By UPI from the app. Send us the payment reference, and we email you as soon as it is active. Prices are shown before GST; the app shows the total with GST before you pay.</p></details>
