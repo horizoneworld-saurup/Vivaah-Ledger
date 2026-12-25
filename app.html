@@ -2516,7 +2516,8 @@ window.vlpAll = function(){
       h += '<button class="vlp-plan" onclick="vlPlansOpen(\'' + esc(pr.id) + '\')"><div><div class="vlp-pn">' + (VLP_ICON[pr.id] || '🎉') + ' ' + esc(pr.name) + '</div><div class="vlp-pd">' + (own ? 'Active on your account' : (p.ready ? 'Valid for ' + monthsTxt(p) : 'Price coming soon')) + '</div></div><div class="vlp-price">' + (p.ready ? inr(p.amount) : '—') + '</div></button>';
     });
     var _b = null, _bp = null; r2.products.filter(function(x){ return x.family; }).forEach(function(pr){ (pr.plans||[]).forEach(function(p){ if (p.id === 'fall' && !_b) { _b = p; _bp = pr.id; } }); });
-    if (_b) h += '<div class="vlp-all-h" style="margin-top:14px">⭐ Best value · all family events</div><button class="vlp-plan" onclick="vlPlansOpen(\'' + esc(_bp) + '\')"><div><div class="vlp-pn">' + esc(_b.name) + '</div><div class="vlp-pd">Every family event type, one sign-in, valid for ' + monthsTxt(_b) + '</div></div><div class="vlp-price">' + inr(_b.amount) + '<small>+ GST</small></div></button>';
+    /* all-events package: price on request, by WhatsApp (no fixed price shown) */
+    h += '<a class="vlp-btn2" style="margin-top:14px" target="_blank" rel="noopener" href="' + waLink('Hi, I am planning several family events this year. Please share a package price for Jashn by RMS. Email: ' + mail()) + '">Planning several events? Ask us on WhatsApp for a package price</a>';
     show(h);
   };
   if (r && r.products) go(); else { show(top() + '<div class="vlp-center">Loading…</div>'); api('GET', '/plans').then(function(x){ if (x && x.ok) st.all = x; go(); }).catch(go); }
@@ -2608,7 +2609,7 @@ window.vlPlansOpen = function(product, reason){
     if (st.product === 'wedding') { if (r && r.ok && r.plans && r.plans.length) PLANS = r.plans.map(function(p){ return { id:p.id, name:p.name, amount:p.amount, months:p.months || 12 }; }); }
     else {
       var pr = r && r.ok && r.products && r.products.filter(function(x){ return x.id === st.product; })[0];
-      var ok = pr && pr.plans ? pr.plans.filter(function(x){ return x.ready; }) : [];
+      var ok = pr && pr.plans ? pr.plans.filter(function(x){ return x.ready && x.id !== 'fall'; }) : [];
       if (ok.length) PLANS = ok.map(function(p){ return { id:p.id, name:p.name, amount:p.amount, months:p.months || 3 }; }); else soon = true;
     }
   }).catch(function(){ if (st.product !== 'wedding') soon = true; }).then(function(){
