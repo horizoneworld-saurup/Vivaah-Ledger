@@ -3068,7 +3068,7 @@ function vlLinkExtra(){
     if (!o || vlIsOwnerEmail(o)) return '';
     var fd = '';
     try {
-      fd = Object.keys(eventTimeline||{}).map(function(ev){
+      fd = Object.keys(vlFnTl(eventTimeline)).map(function(ev){
         var t = eventTimeline[ev]||{};
         if (!t.date) return '';
         return [ev, t.date, t.startTime||'', t.venue||''].map(function(x){return String(x).replace(/[~|]/g,' ');}).join('~');
@@ -10381,7 +10381,7 @@ function printSection(section) {
       '</table>';
 
   } else if (section === 'timeline') {
-    var evRows = Object.keys(eventTimeline).map(function(ev){
+    var evRows = Object.keys(vlFnTl(eventTimeline)).map(function(ev){
       var t = eventTimeline[ev]||{};
       return '<tr><td><strong>'+escapeHtml(ev)+'</strong></td>' +
         '<td>'+(t.date||'—')+'</td>' +
@@ -10671,12 +10671,12 @@ function updateSectionBadges() {
   if (document.getElementById('notesHeaderCount')) document.getElementById('notesHeaderCount').textContent = notesCount;
 
   // Timeline badge
-  const timelineCount = Object.values(eventTimeline||{}).filter(e=>e.date).length;
+  const timelineCount = Object.values(vlFnTl(eventTimeline)).filter(e=>e&&e.date).length;
   if (document.getElementById('timelineHeaderBadge')) document.getElementById('timelineHeaderBadge').textContent = timelineCount + ' events';
 
   // Next event
-  const upcomingEvents = Object.entries(eventTimeline||{})
-    .filter(([k,e]) => e.date && new Date(e.date) >= new Date())
+  const upcomingEvents = Object.entries(vlFnTl(eventTimeline))
+    .filter(([k,e]) => e&&e.date && new Date(e.date) >= new Date())
     .sort((a,b) => new Date(a[1].date) - new Date(b[1].date));
   if (upcomingEvents.length > 0) {
     const [name, ev] = upcomingEvents[0];
@@ -11435,6 +11435,8 @@ function vlFnCfg(){ try{ var c=(typeof branding!=='undefined'&&branding&&brandin
 function vlFnIsOwn(ev){ return VL_FN_BASE.indexOf(ev)<0; }
 function vlFnOn(ev){ return WEDDING_EVENTS.indexOf(ev)>=0; }
 function vlFnAll(){ return WEDDING_EVENTS.slice(); }
+/* timeline entries for functions in the list now (removed ones keep their details saved, but are not counted or shown) */
+function vlFnTl(tl){ var o={}; try{ Object.keys(tl||{}).forEach(function(k){ if(WEDDING_EVENTS.indexOf(k)>=0) o[k]=tl[k]; }); }catch(e){ return tl||{}; } return o; }
 function vlFnNoKank(){ return WEDDING_EVENTS.filter(function(e){ return e!=='Kankotri'; }); }
 /* tables of emoji, colour and short names: a function of the customer's own gets a sensible fallback */
 function vlFnMap(o,kind){
@@ -12068,7 +12070,7 @@ async function saveReminders(){
       var _payload=JSON.stringify({
           email:     googleUserEmail,
           reminders: reminders,
-          timeline:  eventTimeline  || {},
+          timeline:  vlFnTl(eventTimeline),
           branding:  branding       || {},
           ep:        eventPlanner   || {},
           vendorSchedules: vendors.map(function(v){
@@ -15236,7 +15238,7 @@ function printPageSection(mode,eventFilter){
 
   // Timeline section
   if(mode==='all'||mode==='timeline'){
-    var evRows2=Object.keys(eventTimeline).map(function(ev){
+    var evRows2=Object.keys(vlFnTl(eventTimeline)).map(function(ev){
       var t=eventTimeline[ev]||{};
       return '<tr><td><strong>'+escapeHtml(ev)+'</strong></td>'
         +'<td>'+(t.date||'—')+'</td>'
@@ -20605,8 +20607,8 @@ function mobUpdateDash(){
   var prem = gs.filter(function(g){return g.invTier==='premium';}).length;
   var norm = gs.filter(function(g){return g.invTier==='normal';}).length;
   var cards = gs.reduce(function(s,g){return s+(parseInt(g.invCards)||0);},0);
-  var evCount = Object.values(tl).filter(function(e){return e&&e.date;}).length;
-  var upcoming = Object.entries(tl).filter(function(kv){return kv[1]&&kv[1].date&&new Date(kv[1].date)>=new Date();})
+  var evCount = Object.values(vlFnTl(tl)).filter(function(e){return e&&e.date;}).length;
+  var upcoming = Object.entries(vlFnTl(tl)).filter(function(kv){return kv[1]&&kv[1].date&&new Date(kv[1].date)>=new Date();})
     .sort(function(a,b){return new Date(a[1].date)-new Date(b[1].date);});
   var cTotal = fn.reduce(function(s,f){return s+((parseInt(f.guests)||0)*(parseInt(f.rate)||0));},0);
   var cGuests = fn.reduce(function(s,f){return s+(parseInt(f.guests)||0);},0);
@@ -21093,7 +21095,7 @@ function mobRenderReminders(){
 // ── Render Timeline ───────────────────────────────────────────────
 function mobRenderTimeline(){
   var tl=getTimeline();
-  var entries=Object.entries(tl).filter(function(kv){return kv[1]&&kv[1].date;}).sort(function(a,b){return new Date(a[1].date)-new Date(b[1].date);});
+  var entries=Object.entries(vlFnTl(tl)).filter(function(kv){return kv[1]&&kv[1].date;}).sort(function(a,b){return new Date(a[1].date)-new Date(b[1].date);});
   var now=new Date();
   document.getElementById('mobTlBadges').innerHTML='<span class="mob-sbadge">'+entries.length+' events</span>';
   if(!entries.length){document.getElementById('mobTlList').innerHTML='<div class="mob-empty">No events added yet</div>';return;}
