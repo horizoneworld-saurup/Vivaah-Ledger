@@ -2759,7 +2759,7 @@ function screenPick(notice){
     if (st.reason) notice = '<b>' + esc(st.reason) + '</b>' + (notice ? '<br><br>' + notice : '');
     if (notice) hv += '<div class="vlp-note">' + notice + '</div>';
     PLANS.forEach(function(p){ hv += '<button class="vlp-plan" onclick="vlpChoose(\'' + esc(p.id) + '\')"><div><div class="vlp-pn">' + esc(p.name) + '</div><div class="vlp-pd">Valid for ' + monthsTxt(p) + ', then renew each year</div></div><div class="vlp-price">' + inr(p.amount) + '<small>+ GST</small></div></button>'; });
-    hv += '<div class="vlp-note" style="margin-top:10px">Have a Vivaah Suite or Jashn by RMS plan? Your first year of Vyavhar is free, from the day that plan starts. If you do not renew, your register stays open to view and download.</div>';
+    hv += '<div class="vlp-note" style="margin-top:10px">Have a Vivaah Suite or Jashn by RMS plan? Your first year of Vyavhar is free, from the day that plan starts. When the year ends, the login stops until you renew, so download your Excel report first if you will not renew. Every entry also stays in your own Google Sheet.</div>';
     hv += '<a class="vlp-btn2" target="_blank" rel="noopener" href="' + waLink('Hi, I have a question about Vyavhar by RMS.') + '">Questions? WhatsApp us</a>';
     show(hv); return;
   }
@@ -2936,7 +2936,7 @@ function screenNag(days, isTrial){
   var when = days <= 0 ? 'today' : days === 1 ? 'tomorrow' : 'in ' + days + ' days';
   var o = $('vlPlansOverlay'); o.style.display = 'block'; document.body.style.overflow = 'hidden';
   show(top() + '<div class="vlp-ok">&#9200;</div><div class="vlp-h" style="text-align:center">Your ' + (isTrial ? 'free trial' : 'plan') + ' ends ' + when + '</div>' +
-    '<div class="vlp-sub" style="text-align:center">' + (window.VL_VY ? 'Renew now to keep adding entries. Your register stays open to view and download either way.' : 'Choose a plan now so your wedding planning does not stop. Your data stays safe either way.') + '</div>' +
+    '<div class="vlp-sub" style="text-align:center">' + (window.VL_VY ? 'Renew now: when the plan ends, your Vyavhar login stops until you renew. Not renewing? Tap Excel report to download your register first. Every entry also stays in your own Google Sheet.' : 'Choose a plan now so your wedding planning does not stop. Your data stays safe either way.') + '</div>' +
     '<button class="vlp-btn" onclick="vlPlansOpen()">Choose plan</button><button class="vlp-btn2" onclick="vlPlansClose()">Remind me later</button>');
 }
 function nagOnce(sub){
@@ -2961,7 +2961,7 @@ window.vlPlansExpired = function(sub){
   var blocked = !!(sub && sub.reason === 'blocked');
   var b = $('vlExpRenewBtn'); if (b) b.style.display = blocked ? 'none' : 'inline-block';
   if (!blocked && deepLink()) { clearDeepLink(); setTimeout(function(){ window.vlPlansOpen(); }, 400); }
-  var t = $('vlExpMsg'); if (t) t.textContent = blocked ? 'Your account is paused. Please contact us on WhatsApp to continue.' : (window.VL_VY ? 'Your Vyavhar by RMS register is not set up on this account yet. Choose a plan to start. ' : 'Your ' + CFG.product + ' access has ended. Choose a plan to keep planning your wedding. ') + 'Your data has not been deleted.';
+  var t = $('vlExpMsg'); if (t) t.textContent = (sub && sub.reason === 'vyavhar_locked') ? 'Your Vyavhar plan ended'+(sub.endedOn?' on '+fmtDate(sub.endedOn):'')+'. Renew for ₹799 + GST a year to open your register again. Every entry is still in your own Google Sheet in your Google Drive: nothing has been deleted.' : blocked ? 'Your account is paused. Please contact us on WhatsApp to continue.' : (window.VL_VY ? 'Your Vyavhar by RMS register is not set up on this account yet. Choose a plan to start. ' : 'Your ' + CFG.product + ' access has ended. Choose a plan to keep planning your wedding. ') + 'Your data has not been deleted.';
 };
 })();
 </script>
@@ -25917,7 +25917,7 @@ window.renderRsvpTracker = function() {
   }
   function banner(){
     var sb=window.__vlSub||{}; if(!window.VL_VY) return '';
-    if(sb.viewOnly) return '<div class="vy-banner end"><span>Your Vyavhar plan ended'+(sb.endedOn?' on <b>'+esc(fmtD(String(sb.endedOn).slice(0,10)))+'</b>':'')+'. Your register is open to view and download. Renew for <b>₹799 + GST a year</b> to add new entries.</span><button type="button" class="btn btn-primary" data-fm="renew">Renew</button></div>';
+    if(sb.viewOnly) return '<div class="vy-banner end"><span>Your Vyavhar plan ended'+(sb.endedOn?' on <b>'+esc(fmtD(String(sb.endedOn).slice(0,10)))+'</b>':'')+'. Your register is open to view and download'+(sb.viewUntil?' until <b>'+esc(fmtD(String(sb.viewUntil).slice(0,10)))+'</b>':' for 2 years')+'. Renew for <b>₹799 + GST a year</b> to add new entries. Every entry also stays in your own Google Sheet.</span><button type="button" class="btn btn-primary" data-fm="renew">Renew</button></div>';
     if(sb.free&&sb.expiryDate) return '<div class="vy-banner free"><span>🎁 Free first year with your Vivaah or Jashn plan, until <b>'+esc(fmtD(String(sb.expiryDate).slice(0,10)))+'</b>.</span></div>';
     return '';
   }
