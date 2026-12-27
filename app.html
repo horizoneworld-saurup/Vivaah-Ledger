@@ -240,7 +240,7 @@ if(window.VL_OC){ (function(){
     color:var(--ink);
     min-height:100vh;
   }
-  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 80px;}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 16px;}
 
   /* ---------- Header ---------- */
   .topbar{
@@ -2376,7 +2376,7 @@ html.vl-vy #mobTopSub{color:#E0AE45!important}
 html.vl-vy #pageFooter{background:#0A2D5E!important}
 html.vl-vy #pageFooter span[style*="E8C77F"],html.vl-vy #footerCoupleName{color:#E0AE45!important}
 html.vl-vy #vlPlanPill{background:#0A2D5E;border-color:rgba(224,174,69,.6)}
-html.vl-vy #vlPlanPillGo{background:#0A2D5E!important;color:#fff!important}
+html.vl-vy #vlPlanPillGo{background:#E0AE45!important;color:#0A2D5E!important}
 html.vl-vy #vsEvtBody{background:#FAF6EE}
 html.vl-vy button.vs-backbtn{background:#0A2D5E;border-color:#0A2D5E;color:#fff}
 html.vl-vy button.vs-backbtn:hover{background:#16427F}
@@ -2410,7 +2410,7 @@ html.vl-vy .vlp-note{background:#FFF4E2;border-color:#F2C27A;color:#7A4A0B}
 html.vl-vy .vlp-err{color:#C53030}
 html.vl-vy .vlp-copy{background:#fff;border-color:#CBBE9C;color:#0A2D5E}
 html.vl-vy .vlp-upi{background:#F4EFE4;color:#0A1E3F}
-html.vl-vy #vlPlanPill button.go{background:#0A2D5E}
+html.vl-vy #vlPlanPill button.go{background:#E0AE45;color:#0A2D5E}
 html.vl-vy #defaultLogo{display:none!important}
 html.vl-vy .vj-mark{display:block;text-align:center;padding:4px 0 2px}
 html.vl-vy .vj-mark img{display:block;margin:0 auto;width:200px;height:auto}
@@ -2568,7 +2568,7 @@ html.vl-oc #mobTopSub{color:#B08880!important}
 html.vl-oc #pageFooter{background:#1B2A4E!important}
 html.vl-oc #pageFooter span[style*="E8C77F"],html.vl-oc #footerCoupleName{color:#B08880!important}
 html.vl-oc #vlPlanPill{background:#1B2A4E;border-color:rgba(176,136,128,.6)}
-html.vl-oc #vlPlanPillGo{background:#1B2A4E!important;color:#fff!important}
+html.vl-oc #vlPlanPillGo{background:#E2B8AE!important;color:#1B2A4E!important}
 html.vl-oc #vsEvtBody{background:#FAF6EE}
 html.vl-oc button.vs-backbtn{background:#1B2A4E;border-color:#1B2A4E;color:#fff}
 html.vl-oc button.vs-backbtn:hover{background:#2A3F6E}
@@ -2602,7 +2602,7 @@ html.vl-oc .vlp-note{background:#FBEFEA;border-color:#D9B3A9;color:#7A4A0B}
 html.vl-oc .vlp-err{color:#C53030}
 html.vl-oc .vlp-copy{background:#fff;border-color:#CBBE9C;color:#1B2A4E}
 html.vl-oc .vlp-upi{background:#F7EFE8;color:#121D38}
-html.vl-oc #vlPlanPill button.go{background:#1B2A4E}
+html.vl-oc #vlPlanPill button.go{background:#E2B8AE;color:#1B2A4E}
 html.vl-oc #defaultLogo{display:none!important}
 html.vl-oc .vj-mark{display:block;text-align:center;padding:4px 0 2px}
 html.vl-oc .vj-mark img{display:block;margin:0 auto;width:270px;height:auto}
@@ -19641,7 +19641,7 @@ function runGlobalSearch(q, gsInput, gsResults){
 </div>
 
   <!-- FOOTER -->
-  <footer id="pageFooter" style="background:linear-gradient(135deg,#3E0F1C,#5C1A2B);padding:14px 28px;margin-top:8px;font-family:'Inter',sans-serif;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;">
+  <footer id="pageFooter" style="background:linear-gradient(135deg,#3E0F1C,#5C1A2B);padding:14px 28px;margin-top:0;font-family:'Inter',sans-serif;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;">
     <div style="display:flex;align-items:center;gap:12px;min-width:0;">
       <img data-vl="rms" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="RMS Fincore Solutions" style="width:96px;height:auto;display:block;">
       <div style="color:rgba(255,255,255,0.8);font-size:12px;line-height:1.5;"><span style="color:#E8C77F;font-size:10px;letter-spacing:.18em;text-transform:uppercase;">A product of</span><br>RMS Fincore Solutions &middot; Ahmedabad, Gujarat</div>
@@ -27055,6 +27055,27 @@ window.vlCal=(function(){
    +'.rfr-p i{font-style:normal;color:#fff;font-weight:700;font-size:12px;border-radius:999px;padding:5px 11px;flex:none}'
    +'@media (prefers-reduced-motion:reduce){.rfr-t{animation:none}.rfr-w{overflow-x:auto}}';
     document.head.appendChild(cs); }
+  /* On computers, when the footer comes into view, the "Your plan ends…" / "Free trial" pill moves to the middle of the footer,
+     just above the Feedback link, so it no longer covers the RMS logo. It goes back to the bottom-left when you scroll up. */
+  function dockPill(){
+    var pl=document.getElementById('vlPlanPill'), fb=document.getElementById('vlFbFoot');
+    if(!pl) return;
+    var on=false;
+    if(fb&&pl.style.display!=='none'&&window.innerWidth>=1000){
+      var r=fb.getBoundingClientRect();
+      if(r.top<window.innerHeight&&r.bottom>0){
+        var w=pl.offsetWidth, lnk=fb.querySelector('a'), lr=lnk?lnk.getBoundingClientRect():r, cx=lr.left+lr.width/2;
+        pl.style.left=Math.max(12,Math.round(cx-w/2))+'px'; pl.style.bottom=Math.round(window.innerHeight-r.top+6)+'px'; on=true;
+      }
+    }
+    if(!on&&pl.getAttribute('data-dock')){ pl.style.left=''; pl.style.bottom=''; }
+    if(on) pl.setAttribute('data-dock','1'); else pl.removeAttribute('data-dock');
+  }
+  window.addEventListener('scroll',function(){ try{ dockPill(); }catch(x){} },{passive:true});
+  window.addEventListener('resize',function(){ try{ dockPill(); }catch(x){} });
+  setInterval(function(){ try{ dockPill(); }catch(x){} },1500);
+  /* safety net: a customer never sees the platform owner's built-in names, even for a moment (owner accounts are left alone) */
+  setInterval(function(){ try{ var em=(typeof vlOwner==='function')?vlOwner():''; if(!window.VL_JASHN&&!window.VL_SOLO&&tok()&&em&&!vlIsOwnerEmail(em)){ var fc=document.getElementById('footerCoupleName'), cd=document.getElementById('countdownCoupleNames'); if((fc&&/Mrishana|Spandan/.test(fc.textContent))||(cd&&/Mrishana|Spandan/.test(cd.textContent))) vlApplyCoupleToPage(); } }catch(x){} },1200);
   setInterval(function(){ try{ placeRibbon(); }catch(x){} },2500);
   setTimeout(function(){ try{ placeRibbon(); }catch(x){} },4000);
   setInterval(function(){ try{ place(); }catch(x){} },2500);
