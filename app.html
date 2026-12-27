@@ -2663,6 +2663,7 @@ html.vl-jashn .vlfn,html.vl-oc .vlfn{display:none}
 html.vl-oc .oc-today{background:#F6E9E3;border-color:#B08880}
 .ev-cal{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ev-cal .ev-hint{font-size:13px;color:#6b6b6b}
 .event-timeline-head .tl-phcal{display:inline-flex}.tl-phcal-m{padding:10px 12px 0}.tl-phcal-m .tl-phcal{width:100%}
+.oc-yrs{margin-top:2px;padding:8px 12px;border-radius:10px;background:#F6EFE3;color:#3b3b3b;font-size:14px;min-height:0}.oc-yrs:empty{display:none}
 .oc-new{margin-top:10px;padding:10px 12px;border-radius:12px;background:#FFF6E5;border:1px solid #F0D9A8;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .oc-steps{margin:10px 0 12px 20px;padding:0;font-size:15px;line-height:1.6}.oc-steps li{margin:4px 0}
 .oc-step{margin:10px 0}.oc-qr{margin:10px 0;width:180px;height:180px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #E5DED2;border-radius:12px}.oc-qr svg{width:170px;height:170px}
@@ -2944,7 +2945,7 @@ function screenPick(notice){
     if (st.reason) notice = '<b>' + esc(st.reason) + '</b>' + (notice ? '<br><br>' + notice : '');
     if (notice) ho += '<div class="vlp-note">' + notice + '</div>';
     PLANS.forEach(function(p){ ho += '<button class="vlp-plan" onclick="vlpChoose(\'' + esc(p.id) + '\')"><div><div class="vlp-pn">' + esc(p.name) + '</div><div class="vlp-pd">Valid for ' + monthsTxt(p) + ', then renew each year</div></div><div class="vlp-price">' + inr(p.amount) + '<small>+ GST</small></div></button>'; });
-    ho += '<div class="vlp-note" style="margin-top:10px">Have a Vivaah Suite or Jashn by RMS plan? Your first year of Occasion Calendar is free, from the day that plan starts. When the year ends, the login stops until you renew, so download your Excel report first if you will not renew. Every date also stays in your own Google Sheet.</div>';
+    ho += '<div class="vlp-note" style="margin-top:10px">Have a Vivaah Suite or Jashn by RMS plan? Occasion Calendar is free while that plan runs, for up to one year from the day it starts. When the free use ends, the login stops until you renew, so download your Excel report first if you will not renew. Every date also stays in your own Google Sheet.</div>';
     ho += '<a class="vlp-btn2" target="_blank" rel="noopener" href="' + waLink('Hi, I have a question about Occasion Calendar by RMS.') + '">Questions? WhatsApp us</a>';
     show(ho); return;
   }
@@ -2953,7 +2954,7 @@ function screenPick(notice){
     if (st.reason) notice = '<b>' + esc(st.reason) + '</b>' + (notice ? '<br><br>' + notice : '');
     if (notice) hv += '<div class="vlp-note">' + notice + '</div>';
     PLANS.forEach(function(p){ hv += '<button class="vlp-plan" onclick="vlpChoose(\'' + esc(p.id) + '\')"><div><div class="vlp-pn">' + esc(p.name) + '</div><div class="vlp-pd">Valid for ' + monthsTxt(p) + ', then renew each year</div></div><div class="vlp-price">' + inr(p.amount) + '<small>+ GST</small></div></button>'; });
-    hv += '<div class="vlp-note" style="margin-top:10px">Have a Vivaah Suite or Jashn by RMS plan? Your first year of Vyavhar is free, from the day that plan starts. When the year ends, the login stops until you renew, so download your Excel report first if you will not renew. Every entry also stays in your own Google Sheet.</div>';
+    hv += '<div class="vlp-note" style="margin-top:10px">Have a Vivaah Suite or Jashn by RMS plan? Vyavhar is free while that plan runs, for up to one year from the day it starts. When the free use ends, the login stops until you renew, so download your Excel report first if you will not renew. Every entry also stays in your own Google Sheet.</div>';
     hv += '<a class="vlp-btn2" target="_blank" rel="noopener" href="' + waLink('Hi, I have a question about Vyavhar by RMS.') + '">Questions? WhatsApp us</a>';
     show(hv); return;
   }
@@ -20525,7 +20526,7 @@ function runGlobalSearch(q, gsInput, gsResults){
 <div class="ep-modal-overlay" id="epClothesModal" onclick="if(event.target===this)this.classList.remove('show')">
   <div class="ep-modal">
     <div class="ep-modal-title">&#128087; Outfit Details</div>
-    <div class="ep-field"><label>Person Name</label><input type="text" id="epClothesPerson" placeholder="e.g. Mrishana, Spandan, Mum, Dad..."></div>
+    <div class="ep-field"><label>Person Name</label><input type="text" id="epClothesPerson" placeholder="e.g. Bride, Groom, Mum, Dad..."></div>
     <div class="ep-field"><label>Function</label><select id="epClothesEvent"></select></div>
     <div class="ep-field"><label>Outfit Description</label><textarea id="epClothesDesc" placeholder="e.g. Red lehenga with gold border, Size 38, 3 pieces..."></textarea></div>
     <div class="ep-field"><label>Vendor / Shop (from vendor list)</label>
@@ -24749,13 +24750,13 @@ window.renderRsvpTracker = function() {
     var box=$('saasProdChips'); if(!box) return; var cur=window.__vlSignupProduct||'wedding';
     if(window.VL_OC){
       window.__vlSignupProduct='occasion'; box.innerHTML='';
-      var fo=$('saasSignupFine'); if(fo&&!fo.getAttribute('data-o')){ fo.setAttribute('data-o','1'); fo.innerHTML='7-day free trial · No payment needed<br>Then <b>₹799 + GST a year</b>. Free for the first year with a Vivaah Suite or Jashn by RMS plan.'; }
+      var fo=$('saasSignupFine'); if(fo&&!fo.getAttribute('data-o')){ fo.setAttribute('data-o','1'); fo.innerHTML='7-day free trial · No payment needed<br>Then <b>₹799 + GST a year</b>. Free with a Vivaah Suite or Jashn by RMS plan, while that plan runs (up to one year).'; }
       var no=$('saasSignupName'); if(no) no.placeholder='Your name';
       return;
     }
     if(window.VL_VY){
       window.__vlSignupProduct='vyavhar'; box.innerHTML='';
-      var fv=$('saasSignupFine'); if(fv&&!fv.getAttribute('data-v')){ fv.setAttribute('data-v','1'); fv.innerHTML='7-day free trial · No payment needed<br>Then <b>₹799 + GST a year</b>. Free for the first year with a Vivaah Suite or Jashn by RMS plan.'; }
+      var fv=$('saasSignupFine'); if(fv&&!fv.getAttribute('data-v')){ fv.setAttribute('data-v','1'); fv.innerHTML='7-day free trial · No payment needed<br>Then <b>₹799 + GST a year</b>. Free with a Vivaah Suite or Jashn by RMS plan, while that plan runs (up to one year).'; }
       var nv=$('saasSignupName'); if(nv) nv.placeholder='Your name';
       return;
     }
@@ -24809,8 +24810,8 @@ window.renderRsvpTracker = function() {
   function unlock(pid){ if(typeof window.vlPlansOpen==='function') window.vlPlansOpen(pid==='custom'?(famOwned()[0]||{}).id||'babyshower':pid); }
   /* ---------- "More from Vivaah Suite" strip ---------- */
   function rmsCard(ic,n,b,href){ return '<div class="vp-card vp-rms"><div class="vp-c-ic">'+ic+'</div><div class="vp-c-n">'+esc(n)+'</div><div class="vp-c-b">'+esc(b)+'</div><a class="vp-btn" style="text-align:center;text-decoration:none;display:block" href="'+esc(href)+'" target="_blank" rel="noopener">Open</a></div>'; }
-  function vyCard(){ return rmsCard('<img src="https://vyavhar.rmsfincoresolutions.com/icons/icon-96x96.png" alt="" style="width:30px;height:30px;border-radius:7px;vertical-align:middle">','Vyavhar by RMS','Shagun register for life: who gave what, cash, gold, silver and gifts. First year free with your plan.','https://vyavhar.rmsfincoresolutions.com/'); }
-  function ocCard(){ return rmsCard('<img src="https://occasion.rmsfincoresolutions.com/icons/occasion-mark.png" alt="" style="width:30px;height:30px;border-radius:7px;vertical-align:middle">','Occasion Calendar by RMS','Birthdays, anniversaries and remembrance days, with phone reminders and ready wishes. First year free with your plan.','https://occasion.rmsfincoresolutions.com/'); }
+  function vyCard(){ return rmsCard('<img src="https://vyavhar.rmsfincoresolutions.com/icons/icon-96x96.png" alt="" style="width:30px;height:30px;border-radius:7px;vertical-align:middle">','Vyavhar by RMS','Shagun register for life: who gave what, cash, gold, silver and gifts. Free with your Vivaah or Jashn plan.','https://vyavhar.rmsfincoresolutions.com/'); }
+  function ocCard(){ return rmsCard('<img src="https://occasion.rmsfincoresolutions.com/icons/occasion-mark.png" alt="" style="width:30px;height:30px;border-radius:7px;vertical-align:middle">','Occasion Calendar by RMS','Birthdays, anniversaries and remembrance days, with phone reminders and ready wishes. Free with your Vivaah or Jashn plan.','https://occasion.rmsfincoresolutions.com/'); }
   function stripHtml(){
     if(window.VL_SOLO){
       if(!signedSaas()) return '';
@@ -26382,6 +26383,21 @@ window.vlCal=(function(){
       +'</div>';
     return h;
   }
+  /* live line under the date: works out the age / years and the next date by itself */
+  function yrsHint(f){
+    if(!f||!/^\d{4}-\d{2}-\d{2}$/.test(f.dt||'')) return '';
+    var now=new Date(), d=nextOcc(f,now); if(!d) return '';
+    var n=f.yr?yrs(f,d):0, dn=daysTo(d), when=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+', '+d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+' '+d.getFullYear(), ln=dn===0?'today':dn===1?'tomorrow':'in '+dn+' days';
+    var lbl=f.t==='other'?(f.lb||'Occasion'):(OTYPES[f.t]||OTYPES.other)[0], ic=(OTYPES[f.t]||OTYPES.other)[1];
+    if(!f.yr) return ic+' Next '+esc(lbl.toLowerCase())+': <b>'+when+'</b> ('+ln+'). Tick <b>The year is right</b> to show the age or years.';
+    if(n<=0) return ic+' Next: <b>'+when+'</b> ('+ln+').';
+    if(f.t==='bday') return '🎂 Turns <b>'+n+'</b> on <b>'+when+'</b> ('+ln+') · now '+(n-1)+' years old';
+    if(f.t==='anniv') return '💐 <b>'+ord(n)+' wedding anniversary</b> on <b>'+when+'</b> ('+ln+') · married '+(n-1)+' years';
+    if(f.t==='punya') return '🙏 <b>'+n+' years</b> on <b>'+when+'</b> ('+ln+')';
+    return ic+' <b>'+n+' years</b> of '+esc(lbl)+' on <b>'+when+'</b> ('+ln+')';
+  }
+  document.addEventListener('input',function(e){ var el=e.target; if(!el||!el.getAttribute||!el.closest||!el.closest('#vsFamApp')) return; var k=el.getAttribute('data-of'); if(['dt','yr','t','lb'].indexOf(k)<0||!oform) return; try{ readOForm(); var h=$('ocYrsHint'); if(h) h.innerHTML=yrsHint(oform); }catch(x){} },true);
+  document.addEventListener('change',function(e){ var el=e.target; if(!el||!el.getAttribute||!el.closest||!el.closest('#vsFamApp')) return; var k=el.getAttribute('data-of'); if(['dt','yr'].indexOf(k)<0||!oform) return; try{ readOForm(); var h=$('ocYrsHint'); if(h) h.innerHTML=yrsHint(oform); }catch(x){} },true);
   function oFormView(){
     var f=oform, opts=families();
     return '<div class="ev-card"><div class="ev-h">'+(f.i?'Edit occasion':'Add an occasion')+'</div><div class="vy-grid">'
@@ -26391,6 +26407,7 @@ window.vlCal=(function(){
       +(f.t==='other'?'<label class="ev-f"><span>Name of the occasion</span><input type="text" data-of="lb" data-keep="1" value="'+esc(f.lb)+'" placeholder="e.g. Engagement day"></label>':'')
       +'<label class="ev-f"><span>Date</span><input type="date" data-of="dt" value="'+esc(f.dt)+'"></label>'
       +'<label class="vy-ck" style="align-self:end"><input type="checkbox" data-of="yr"'+(f.yr?' checked':'')+'> The year is right (shows age or years)</label>'
+      +'<div id="ocYrsHint" class="oc-yrs" style="grid-column:1/-1">'+yrsHint(f)+'</div>'
       +'<label class="ev-f"><span>WhatsApp number (optional)</span><input type="tel" data-of="ph" data-keep="1" value="'+esc(f.ph)+'" placeholder="98XXXXXXXX"></label>'
       +'<label class="ev-f"><span>Language of the wish</span><select data-of="l">'+[['en','English'],['hi','हिन्दी Hindi'],['gu','ગુજરાતી Gujarati']].map(function(x){ return '<option value="'+x[0]+'"'+(f.l===x[0]?' selected':'')+'>'+x[1]+'</option>'; }).join('')+'</select></label></div>'
       +'<div class="vy-sub" style="margin:10px 0 4px">Remind me (in the app, and in your phone calendar)</div><div class="ev-row" style="margin-top:0">'
