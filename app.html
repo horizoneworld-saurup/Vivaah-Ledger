@@ -2422,7 +2422,7 @@ html.vl-vy #saasRoleWrap,html.vl-oc #saasRoleWrap{display:none!important}
 html.vl-vy #btnMusicStyle,html.vl-vy #btnAddVendor,html.vl-vy #btnTemplate,html.vl-vy #btnImportGuests,html.vl-vy #btnExport,html.vl-vy #btnRestoreTop,html.vl-vy #btnAutoRestoreTop,html.vl-vy #btnBackupTop,html.vl-vy .utility-group{display:none!important}
 html.vl-vy #mobCdWrap,html.vl-vy #mobSampleBar,html.vl-vy #globalSearchWrap,html.vl-vy #countdownWrap,html.vl-vy #vsSampleBar,html.vl-vy #vsSponsors,html.vl-vy #vsHome,html.vl-vy #vsBack{display:none!important}
 html.vl-vy .sec-header,html.vl-vy .sec-body{display:none!important}
-html.vl-vy #mobVDash>*:not(#vyHomeMob):not(#vpStripMob){display:none!important}
+html.vl-vy #mobVDash>*:not(#vyHomeMob):not(#vpStripMob):not(#vlFbMob){display:none!important}
 html.vl-vy #mobTopTabs,html.vl-vy .mob-top-tabs,html.vl-vy .mob-bnav{display:none!important}
 html.vl-vy #mobApp .mob-view.active{padding-bottom:16px}
 #vyHome{margin:6px 0 10px}
@@ -2613,7 +2613,7 @@ html.vl-oc #saasSignupBrideWrap,html.vl-oc #saasSignupPartnerWrap,html.vl-oc #sa
 html.vl-oc #btnMusicStyle,html.vl-oc #btnAddVendor,html.vl-oc #btnTemplate,html.vl-oc #btnImportGuests,html.vl-oc #btnExport,html.vl-oc #btnRestoreTop,html.vl-oc #btnAutoRestoreTop,html.vl-oc #btnBackupTop,html.vl-oc .utility-group{display:none!important}
 html.vl-oc #mobCdWrap,html.vl-oc #mobSampleBar,html.vl-oc #globalSearchWrap,html.vl-oc #countdownWrap,html.vl-oc #vsSampleBar,html.vl-oc #vsSponsors,html.vl-oc #vsHome,html.vl-oc #vsBack{display:none!important}
 html.vl-oc .sec-header,html.vl-oc .sec-body{display:none!important}
-html.vl-oc #mobVDash>*:not(#vyHomeMob):not(#vpStripMob){display:none!important}
+html.vl-oc #mobVDash>*:not(#vyHomeMob):not(#vpStripMob):not(#vlFbMob){display:none!important}
 html.vl-oc #mobTopTabs,html.vl-oc .mob-top-tabs,html.vl-oc .mob-bnav{display:none!important}
 html.vl-oc #mobApp .mob-view.active{padding-bottom:16px}
 html.vl-oc .ev{--ev-a:#1B2A4E;--ev-bg:#F7EFE8;--ev-line:#E4D9C2;--ev-navy:#1B2A4E;--ev-grey:#9C726A}
@@ -25842,6 +25842,7 @@ window.vlCal=(function(){
     var r0=$('vsEvtApp'), st0=document.activeElement;
     if(r0&&st0&&st0!==document.body&&st0.closest&&st0.closest('#vsEvtApp')&&!(st0.getAttribute&&st0.getAttribute('data-keep')==='1')&&(st0.tagName==='INPUT'||st0.tagName==='SELECT'||st0.tagName==='TEXTAREA')){ _rIn=true; try{ st0.blur(); }catch(x){} _rIn=false; _rPend=false; }
     _rIn=true; try{ renderNow(); } finally { _rIn=false; }
+    try{ var td=new Date(); td=td.getFullYear()+'-'+String(td.getMonth()+1).padStart(2,'0')+'-'+String(td.getDate()).padStart(2,'0'); if(window.vlFbNudge&&S&&S.events&&S.events.some(function(e){ return e.date&&e.date<td&&(e.g||[]).length; })) window.vlFbNudge('jashn-event-done'); }catch(e){}
     if(_rPend){ _rPend=false; setTimeout(render,0); }
   }
   function renderNow(){
@@ -26153,7 +26154,7 @@ window.vlCal=(function(){
       return true;
     }catch(e){ if(sid()===id){ st='failed'; var a=cGet(LSV+id), b=cGet(LSO+id); V=okList(a)?a:null; O=okList(b)?b:null; } return false; }
   }
-  function saveV(){ vDirty=true; saveMsg='Saving…'; paint(); clearTimeout(vT); var id=sid(); vT=setTimeout(function(){ doSave(id,'v'); },800); }
+  function saveV(){ try{ if(window.vlFbNudge&&V&&V.list&&V.list.length>=10) window.vlFbNudge('vyavhar-10'); }catch(e){} vDirty=true; saveMsg='Saving…'; paint(); clearTimeout(vT); var id=sid(); vT=setTimeout(function(){ doSave(id,'v'); },800); }
   function saveO(){ oDirty=true; saveMsg='Saving…'; paint(); clearTimeout(oT); var id=sid(); oT=setTimeout(function(){ doSave(id,'o'); },800); }
   async function doSave(id,w){
     var obj=w==='v'?V:O; if(!obj||st!=='ok'||sid()!==id||forId!==id||viewer()) return;
@@ -26627,7 +26628,7 @@ window.vlCal=(function(){
       gptOpen('Please design a beautiful Indian '+(oo.t==='anniv'?'wedding anniversary':oo.t==='bday'?'birthday':'greeting')+' card picture, portrait 2:3, for sending on WhatsApp.\nPut exactly this text on the card, with correct spelling:\n- '+(oo.t==='bday'?'Happy '+(n3?ord(n3)+' ':'')+'Birthday':oo.t==='anniv'?'Happy '+(n3?ord(n3)+' ':'')+'Anniversary':(oo.lb||'Best wishes'))+'\n- '+oo.n+'\n- With love, '+fromName()+'\nThe card is in '+LN3+': translate the first line into natural '+LN3+' if it is not English, but keep the names exactly as written.\nStyle: elegant and festive Indian, '+(oo.t==='bday'?'balloons, flowers and a cake':'flowers, hearts and a golden frame')+'.\nMake one picture. I may ask for small changes after that.'); return;
     }
     if(a==='share'){ var ci=$('ocCard'); if(ci){ ci.value=''; ci.click(); } return; }
-    if(a==='wa'&&oo){ var ta2=$('ocWish'); var txt=ta2?ta2.value:wish.txt; var url=(oo.ph?'https://wa.me/'+waNum(oo.ph):'https://wa.me/')+'?text='+encodeURIComponent(txt||''); try{ window.open(url,'_blank','noopener'); }catch(x){ location.href=url; } return; }
+    if(a==='wa'&&oo){ setTimeout(function(){ try{ window.vlFbNudge&&window.vlFbNudge('occasion-wish'); }catch(e){} },4000); var ta2=$('ocWish'); var txt=ta2?ta2.value:wish.txt; var url=(oo.ph?'https://wa.me/'+waNum(oo.ph):'https://wa.me/')+'?text='+encodeURIComponent(txt||''); try{ window.open(url,'_blank','noopener'); }catch(x){ location.href=url; } return; }
   });
   document.addEventListener('input',function(ev){
     var t=ev.target; if(!t) return;
@@ -26930,6 +26931,95 @@ window.vlCal=(function(){
   }
   function run(){ eye('saasLoginPwd'); eye('saasSignupPwd'); pins(); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); else run();
+})();
+</script>
+<script>
+/* Customer feedback, the same in all four apps (27 Dec 2026). One KV write per message, at most 2 a day.
+   A gentle question is asked once (per device and account), at a good moment; the 💬 Feedback card is always there. */
+(function(){
+  function acct(){ try{ return (sessionStorage.getItem('vivaah_saas_email')||localStorage.getItem('vl-active-owner')||'').toLowerCase(); }catch(e){ return ''; } }
+  function tok(){ try{ return sessionStorage.getItem('vivaah_saas_token')||''; }catch(e){ return ''; } }
+  function appId(){ return window.VL_SOLO_ID||(window.VL_JASHN?'jashn':'wedding'); }
+  function appName(){ return {wedding:'Vivaah Suite',jashn:'Jashn by RMS',vyavhar:'Vyavhar by RMS',occasion:'Occasion Calendar by RMS'}[appId()]; }
+  function tc(){ var m=document.querySelector('meta[name=theme-color]'); return (m&&m.content)||'#5C1A2B'; }
+  function lsg(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lss(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function e(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function screenName(){ var a=document.querySelector('.mob-sec.active,.mob-sec.on'); if(a&&a.id) return a.id; var t=document.querySelector('.vs-tile.on,.ftab.on'); return (t&&(t.getAttribute('data-h')||t.textContent||'').trim().slice(0,40))||'home'; }
+  function dev(){ var u=navigator.userAgent||''; return (/iPhone|iPad/.test(u)?'iPhone/iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':'Other')+' · '+(window.innerWidth<720?'phone size':'computer size')+(matchMedia&&matchMedia('(display-mode: standalone)').matches?' · home-screen app':''); }
+  var FACES=[['😞','Poor'],['😐','Okay'],['🙂','Good'],['😊','Very good'],['😍','Excellent']];
+  function open(prompt){
+    if(document.getElementById('vlFbBox')) return;
+    if(!tok()){ try{ (window.showToast||window.toast||alert)('Please sign in first, then send your feedback.'); }catch(x){} return; }
+    var c=tc(), st={rating:0,helpful:'',kind:'',prompt:prompt||''};
+    var ov=document.createElement('div'); ov.id='vlFbBox';
+    ov.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(20,20,40,.55);display:flex;align-items:flex-end;justify-content:center;padding:0';
+    var chip='border:1.5px solid #ddd;background:#fff;border-radius:999px;padding:8px 12px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;color:#333';
+    ov.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="vlFbT" style="background:#fff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 20px 16px;font:15px/1.5 Inter,system-ui,sans-serif;color:#222;box-shadow:0 -8px 30px rgba(0,0,0,.2)">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center"><div id="vlFbT" style="font-weight:800;font-size:18px;color:'+c+'">'+(prompt?'Quick question: how is it going?':'💬 Your feedback')+'</div><button type="button" data-fb="x" aria-label="Close" style="border:0;background:none;font-size:22px;cursor:pointer;color:#777">✕</button></div>'
+      +'<div style="color:#666;font-size:13px;margin-top:2px">About '+e(appName())+'. It takes 30 seconds, and we read every message.</div>'
+      +'<div style="margin-top:14px;font-weight:700">How was it?</div><div id="vlFbFaces" style="display:flex;gap:6px;margin-top:6px">'+FACES.map(function(f,i){ return '<button type="button" data-fb="r" data-v="'+(i+1)+'" aria-label="'+f[1]+'" style="flex:1;border:1.5px solid #ddd;background:#fff;border-radius:12px;padding:8px 0 6px;cursor:pointer;font:12px Inter,system-ui,sans-serif;color:#555"><div style="font-size:26px;line-height:1.1">'+f[0]+'</div>'+f[1]+'</button>'; }).join('')+'</div>'
+      +'<div id="vlFbErr" aria-live="polite" style="color:#B3261E;font-size:13px;min-height:0;margin-top:4px"></div>'
+      +'<div style="margin-top:10px;font-weight:700">Was it helpful?</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+[['yes','Yes'],['some','Somewhat'],['no','No']].map(function(h){ return '<button type="button" data-fb="h" data-v="'+h[0]+'" style="'+chip+'">'+h[1]+'</button>'; }).join('')+'</div>'
+      +'<div style="margin-top:12px;font-weight:700">What kind?</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+[['idea','💡 Idea'],['missing','🧩 Something missing'],['problem','🐞 Problem'],['praise','💛 Praise']].map(function(k){ return '<button type="button" data-fb="k" data-v="'+k[0]+'" style="'+chip+'">'+k[1]+'</button>'; }).join('')+'</div>'
+      +'<div style="margin-top:12px;font-weight:700">Tell us more <span style="font-weight:400;color:#888">(optional)</span></div>'
+      +'<textarea id="vlFbTxt" rows="4" maxlength="1500" placeholder="What did you like? What is missing? What should we add?" style="width:100%;box-sizing:border-box;margin-top:6px;border:1.5px solid #ddd;border-radius:12px;padding:10px;font:15px Inter,system-ui,sans-serif;resize:vertical"></textarea>'
+      +'<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:14px;cursor:pointer"><input type="checkbox" id="vlFbC" checked style="margin-top:3px"> You may contact me about this</label>'
+      +'<label id="vlFbShowL" style="display:none;gap:8px;align-items:flex-start;margin-top:6px;font-size:14px;cursor:pointer"><input type="checkbox" id="vlFbS" style="margin-top:3px"> You may show my comment on your website (first name only)</label>'
+      +'<button type="button" data-fb="send" style="width:100%;margin-top:14px;border:0;border-radius:12px;padding:14px;background:'+c+';color:#fff;font:800 16px Inter,system-ui,sans-serif;cursor:pointer">Send feedback</button>'
+      +(prompt?'<button type="button" data-fb="later" style="width:100%;margin-top:6px;border:0;background:none;padding:10px;color:#666;font:600 14px Inter,system-ui,sans-serif;cursor:pointer">Not now</button>':'')
+      +'</div>';
+    function pick(sel,v,attr){ ov.querySelectorAll('[data-fb="'+sel+'"]').forEach(function(b){ var on=b.getAttribute('data-v')===String(v); b.style.borderColor=on?c:'#ddd'; b.style.background=on?c+'14':'#fff'; b.style.color=on?c:(sel==='r'?'#555':'#333'); b.setAttribute('aria-pressed',on?'true':'false'); }); }
+    ov.addEventListener('click',function(ev){
+      if(ev.target===ov){ close(); return; }
+      var b=ev.target.closest&&ev.target.closest('[data-fb]'); if(!b) return; var k=b.getAttribute('data-fb'), v=b.getAttribute('data-v');
+      if(k==='x'||k==='later'){ close(); return; }
+      if(k==='r'){ st.rating=+v; pick('r',v); ov.querySelector('#vlFbErr').textContent=''; ov.querySelector('#vlFbShowL').style.display=st.rating>=4?'flex':'none'; return; }
+      if(k==='h'){ st.helpful=v; pick('h',v); return; }
+      if(k==='k'){ st.kind=v; pick('k',v); return; }
+      if(k==='send'){
+        if(!st.rating){ ov.querySelector('#vlFbErr').textContent='Please choose how it was first.'; return; }
+        b.disabled=true; b.textContent='Sending…';
+        var body={ app:appId(), rating:st.rating, helpful:st.helpful, kind:st.kind, text:(ov.querySelector('#vlFbTxt').value||'').trim(), contact:ov.querySelector('#vlFbC').checked, show:st.rating>=4&&ov.querySelector('#vlFbS').checked, screen:screenName(), device:dev(), prompt:st.prompt };
+        fetch((typeof SAAS_WORKER!=='undefined'?SAAS_WORKER:'https://vivaah-saas.rms-d21.workers.dev')+'/feedback',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok()},body:JSON.stringify(body)})
+          .then(function(r){ return r.json().catch(function(){ return {}; }); })
+          .then(function(d){
+            if(d&&d.ok){ lss('vl-fb-asked-'+acct(),'sent'); ov.querySelector('[role=dialog]').innerHTML='<div style="text-align:center;padding:26px 6px 14px"><div style="font-size:46px">🙏</div><div style="font-weight:800;font-size:19px;color:'+c+';margin-top:6px">Thank you!</div><div style="color:#555;margin-top:6px">We read every message'+(body.contact?' and may call or WhatsApp you about it':'')+'. Your ideas help us make '+e(appName())+' better.</div><button type="button" data-fb="x" style="margin-top:16px;border:0;border-radius:12px;padding:12px 26px;background:'+c+';color:#fff;font:800 15px Inter,system-ui,sans-serif;cursor:pointer">Close</button></div>'; }
+            else { b.disabled=false; b.textContent='Send feedback'; ov.querySelector('#vlFbErr').textContent=(d&&d.error)||'Could not send. Please try again.'; }
+          }).catch(function(){ b.disabled=false; b.textContent='Send feedback'; ov.querySelector('#vlFbErr').textContent='Could not connect. Check your internet and try again.'; });
+      }
+    });
+    function close(){ if(st.prompt&&lsg('vl-fb-asked-'+acct())!=='sent') lss('vl-fb-asked-'+acct(),'asked'); ov.remove(); document.removeEventListener('keydown',esc1); }
+    function esc1(ev){ if(ev.key==='Escape') close(); }
+    document.addEventListener('keydown',esc1);
+    document.body.appendChild(ov); setTimeout(function(){ var f=ov.querySelector('[data-fb="r"]'); if(f) f.focus(); },50);
+  }
+  window.vlFbOpen=open;
+  /* the once-only question */
+  var nudged=false;
+  window.vlFbNudge=function(tag){
+    if(nudged||!tok()||!acct()) return; if(lsg('vl-fb-asked-'+acct())) return;
+    nudged=true; setTimeout(function(){ if(document.querySelector('.modal-overlay.show,.wa-modal-overlay.show,#vlSheetAsk,#vlFbBox')||[].some.call(document.querySelectorAll('#lockOverlay,#saasAuthOverlay,#setupOverlay,#vlPlansOverlay'),function(x){ return x.offsetParent||getComputedStyle(x).position==='fixed'&&getComputedStyle(x).display!=='none'&&!x.classList.contains('hidden'); })){ nudged=false; setTimeout(function(){ window.vlFbNudge(tag); },60000); return; } open(tag); },1800);
+  };
+  function timeChecks(){
+    var a=acct(); if(!a||!tok()) return;
+    var k='vl-fb-first-'+a, f=+lsg(k)||0; if(!f){ lss(k,String(Date.now())); f=Date.now(); }
+    if(Date.now()-f>=14*864e5) window.vlFbNudge('14-days');
+    try{ if(!window.VL_SOLO&&!window.VL_JASHN&&typeof eventTimeline!=='undefined'&&eventTimeline&&eventTimeline.Marriage&&eventTimeline.Marriage.date){ var md=new Date(eventTimeline.Marriage.date+'T00:00:00'); if(Date.now()-md.getTime()>=3*864e5) window.vlFbNudge('after-wedding'); } }catch(x){}
+  }
+  /* the always-there card and footer link */
+  function card(){ return '<div class="vl-fb-card" style="margin:12px 0 4px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff;border:1px solid #E8DFD3;border-radius:14px;padding:12px 14px"><div style="flex:1;min-width:200px"><div style="font-weight:800;color:'+tc()+'">💬 How is '+e(appName())+' for you?</div><div style="font-size:13px;color:#666">Tell us what you like, what is missing, or what we should add.</div></div><button type="button" class="btn btn-primary" onclick="vlFbOpen()" style="white-space:nowrap">Give feedback</button></div>'; }
+  function place(){
+    if(!tok()) { document.querySelectorAll('.vl-fb-slot').forEach(function(x){ x.innerHTML=''; }); return; }
+    [['vlFbLap','vpStripLap','vsSponsors'],['vlFbMob','vpStripMob',null]].forEach(function(r){
+      var s=document.getElementById(r[0]);
+      if(!s){ var anchor=document.getElementById(r[1])||(r[2]&&document.getElementById(r[2])); if(!anchor||!anchor.parentNode) return; s=document.createElement('div'); s.id=r[0]; s.className='vl-fb-slot'; anchor.parentNode.insertBefore(s,anchor.nextSibling); }
+      if(!s.firstChild){ s.innerHTML=card(); if(r[0]==='vlFbMob') s.style.cssText='padding:0 16px 8px'; }
+    });
+    var ft=document.getElementById('pageFooter'); if(ft&&!document.getElementById('vlFbFoot')){ var d=document.createElement('div'); d.id='vlFbFoot'; d.style.cssText='width:100%;text-align:center;font-size:12.5px'; d.innerHTML='<a href="#" onclick="vlFbOpen();return false" style="color:#E8C77F;text-decoration:none;font-weight:600">💬 Feedback: tell us what to improve</a>'; ft.appendChild(d); }
+  }
+  setInterval(function(){ try{ place(); }catch(x){} },2500);
+  setTimeout(function(){ try{ place(); timeChecks(); }catch(x){} },4000);
 })();
 </script>
 </body>
