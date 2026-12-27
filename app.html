@@ -2422,7 +2422,7 @@ html.vl-vy #saasRoleWrap,html.vl-oc #saasRoleWrap{display:none!important}
 html.vl-vy #btnMusicStyle,html.vl-vy #btnAddVendor,html.vl-vy #btnTemplate,html.vl-vy #btnImportGuests,html.vl-vy #btnExport,html.vl-vy #btnRestoreTop,html.vl-vy #btnAutoRestoreTop,html.vl-vy #btnBackupTop,html.vl-vy .utility-group{display:none!important}
 html.vl-vy #mobCdWrap,html.vl-vy #mobSampleBar,html.vl-vy #globalSearchWrap,html.vl-vy #countdownWrap,html.vl-vy #vsSampleBar,html.vl-vy #vsSponsors,html.vl-vy #vsHome,html.vl-vy #vsBack{display:none!important}
 html.vl-vy .sec-header,html.vl-vy .sec-body{display:none!important}
-html.vl-vy #mobVDash>*:not(#vyHomeMob):not(#vpStripMob):not(#vlFbMob){display:none!important}
+html.vl-vy #mobVDash>*:not(#vyHomeMob):not(#vpStripMob):not(#vlFbMob):not(#rmsFamRibMob){display:none!important}
 html.vl-vy #mobTopTabs,html.vl-vy .mob-top-tabs,html.vl-vy .mob-bnav{display:none!important}
 html.vl-vy #mobApp .mob-view.active{padding-bottom:16px}
 #vyHome{margin:6px 0 10px}
@@ -2613,7 +2613,7 @@ html.vl-oc #saasSignupBrideWrap,html.vl-oc #saasSignupPartnerWrap,html.vl-oc #sa
 html.vl-oc #btnMusicStyle,html.vl-oc #btnAddVendor,html.vl-oc #btnTemplate,html.vl-oc #btnImportGuests,html.vl-oc #btnExport,html.vl-oc #btnRestoreTop,html.vl-oc #btnAutoRestoreTop,html.vl-oc #btnBackupTop,html.vl-oc .utility-group{display:none!important}
 html.vl-oc #mobCdWrap,html.vl-oc #mobSampleBar,html.vl-oc #globalSearchWrap,html.vl-oc #countdownWrap,html.vl-oc #vsSampleBar,html.vl-oc #vsSponsors,html.vl-oc #vsHome,html.vl-oc #vsBack{display:none!important}
 html.vl-oc .sec-header,html.vl-oc .sec-body{display:none!important}
-html.vl-oc #mobVDash>*:not(#vyHomeMob):not(#vpStripMob):not(#vlFbMob){display:none!important}
+html.vl-oc #mobVDash>*:not(#vyHomeMob):not(#vpStripMob):not(#vlFbMob):not(#rmsFamRibMob){display:none!important}
 html.vl-oc #mobTopTabs,html.vl-oc .mob-top-tabs,html.vl-oc .mob-bnav{display:none!important}
 html.vl-oc #mobApp .mob-view.active{padding-bottom:16px}
 html.vl-oc .ev{--ev-a:#1B2A4E;--ev-bg:#F7EFE8;--ev-line:#E4D9C2;--ev-navy:#1B2A4E;--ev-grey:#9C726A}
@@ -27017,8 +27017,42 @@ window.vlCal=(function(){
       if(!s){ var anchor=document.getElementById(r[1])||(r[2]&&document.getElementById(r[2])); if(!anchor||!anchor.parentNode) return; s=document.createElement('div'); s.id=r[0]; s.className='vl-fb-slot'; anchor.parentNode.insertBefore(s,anchor.nextSibling); }
       if(!s.firstChild){ s.innerHTML=card(); if(r[0]==='vlFbMob') s.style.cssText='padding:0 16px 8px'; }
     });
-    var ft=document.getElementById('pageFooter'); if(ft&&!document.getElementById('vlFbFoot')){ var d=document.createElement('div'); d.id='vlFbFoot'; d.style.cssText='width:100%;text-align:center;font-size:12.5px'; d.innerHTML='<a href="#" onclick="vlFbOpen();return false" style="color:#E8C77F;text-decoration:none;font-weight:600">💬 Feedback: tell us what to improve</a>'; ft.appendChild(d); }
+    var ft=document.getElementById('pageFooter'); if(ft&&!document.getElementById('vlFbFoot')){ var d=document.createElement('div'); d.id='vlFbFoot'; d.style.cssText='width:100%;text-align:center;font-size:12.5px;margin-top:-16px;line-height:1.2'; d.innerHTML='<a href="#" onclick="vlFbOpen();return false" style="color:#E8C77F;text-decoration:none;font-weight:600">💬 Feedback: tell us what to improve</a>'; ft.appendChild(d); }
   }
+  /* "The RMS family of apps": a slow scrolling ribbon just above the footer, in all four apps, after sign-in (owners too) */
+  var FAM=[['wedding','Vivaah Suite','Weddings: guests, RSVPs, vendors, budget','https://vivaah-suite.rmsfincoresolutions.com','/icons/icon-96x96.png','#5C1A2B'],
+           ['jashn','Jashn by RMS','Family events: invitations and replies on WhatsApp','https://jashn.rmsfincoresolutions.com','/icons/icon-96x96.png','#2B2D6E'],
+           ['vyavhar','Vyavhar by RMS','Shagun register: who gave what, cash, gold, gifts','https://vyavhar.rmsfincoresolutions.com','/icons/icon-96x96.png','#0A2D5E'],
+           ['occasion','Occasion Calendar by RMS','Birthdays and anniversaries with phone reminders','https://occasion.rmsfincoresolutions.com','/icons/occasion-mark.png','#1B2A4E']];
+  function ribbon(){
+    var me=appId(), L=FAM.filter(function(a){ return a[0]!==me; });
+    var pill=function(a){ return '<a class="rfr-p" href="'+a[3]+'/" target="_blank" rel="noopener" style="border-color:'+a[5]+'33"><img src="'+a[3]+a[4]+'" alt="" loading="lazy"><span><b style="color:'+a[5]+'">'+e(a[1])+'</b><small>'+e(a[2])+'</small></span><i style="background:'+a[5]+'">Open</i></a>'; };
+    var row=L.map(pill).join('');
+    return '<div class="rfr-h">✨ The RMS family of apps <small>Same email, same sign-in</small></div><div class="rfr-w"><div class="rfr-t">'+row+row+row+'</div></div>';
+  }
+  function placeRibbon(){
+    var ft=document.getElementById('pageFooter'); if(!ft||!ft.parentNode) return;
+    var r=document.getElementById('rmsFamRib');
+    if(!tok()){ if(r) r.remove(); var q=document.getElementById('rmsFamRibMob'); if(q) q.remove(); return; }
+    if(!r){ r=document.createElement('div'); r.id='rmsFamRib'; ft.parentNode.insertBefore(r,ft); r.innerHTML=ribbon(); }
+    var fm=document.getElementById('vlFbMob'), rm=document.getElementById('rmsFamRibMob');
+    if(fm&&fm.parentNode&&!rm){ rm=document.createElement('div'); rm.id='rmsFamRibMob'; rm.className='rfr-mob'; rm.innerHTML=ribbon(); fm.parentNode.insertBefore(rm,fm.nextSibling); }
+  }
+  if(!document.getElementById('rfrCss')){ var cs=document.createElement('style'); cs.id='rfrCss'; cs.textContent=
+    '#rmsFamRib,#rmsFamRibMob{margin:14px 0 0;padding:10px 0 12px;background:rgba(255,255,255,.65);border-top:1px solid rgba(0,0,0,.06);overflow:hidden;font-family:Inter,system-ui,sans-serif}'
+   +'.rfr-h{font-weight:800;font-size:13px;color:#444;padding:0 16px 8px;letter-spacing:.02em}.rfr-h small{font-weight:500;color:#888;margin-left:6px}'
+   +'.rfr-w{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}'
+   +'.rfr-t{display:flex;gap:10px;width:max-content;animation:rfrRun 40s linear infinite;padding:0 8px}'
+   +'.rfr-mob .rfr-h small{display:block;margin:2px 0 0}.rfr-mob{border-radius:14px;margin:10px 16px 4px!important;border:1px solid rgba(0,0,0,.06)}#rmsFamRib:hover .rfr-t,#rmsFamRib:active .rfr-t,#rmsFamRib:focus-within .rfr-t,#rmsFamRibMob:active .rfr-t{animation-play-state:paused}'
+   +'@keyframes rfrRun{from{transform:translateX(0)}to{transform:translateX(-33.333%)}}'
+   +'.rfr-p{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #eee;border-radius:14px;padding:7px 8px 7px 8px;text-decoration:none;min-width:270px;max-width:320px;box-shadow:0 2px 8px rgba(0,0,0,.05)}'
+   +'.rfr-p img{width:36px;height:36px;border-radius:9px;object-fit:contain;flex:none;background:#fff}'
+   +'.rfr-p span{flex:1;min-width:0}.rfr-p b{display:block;font-size:13.5px;line-height:1.2}.rfr-p small{display:block;font-size:11.5px;color:#666;line-height:1.3;white-space:normal}'
+   +'.rfr-p i{font-style:normal;color:#fff;font-weight:700;font-size:12px;border-radius:999px;padding:5px 11px;flex:none}'
+   +'@media (prefers-reduced-motion:reduce){.rfr-t{animation:none}.rfr-w{overflow-x:auto}}';
+    document.head.appendChild(cs); }
+  setInterval(function(){ try{ placeRibbon(); }catch(x){} },2500);
+  setTimeout(function(){ try{ placeRibbon(); }catch(x){} },4000);
   setInterval(function(){ try{ place(); }catch(x){} },2500);
   setTimeout(function(){ try{ place(); timeChecks(); }catch(x){} },4000);
 })();
