@@ -26947,6 +26947,7 @@ window.vlCal=(function(){
   function e(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function screenName(){ var a=document.querySelector('.mob-sec.active,.mob-sec.on'); if(a&&a.id) return a.id; var t=document.querySelector('.vs-tile.on,.ftab.on'); return (t&&(t.getAttribute('data-h')||t.textContent||'').trim().slice(0,40))||'home'; }
   function dev(){ var u=navigator.userAgent||''; return (/iPhone|iPad/.test(u)?'iPhone/iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':'Other')+' · '+(window.innerWidth<720?'phone size':'computer size')+(matchMedia&&matchMedia('(display-mode: standalone)').matches?' · home-screen app':''); }
+  var KINDS=[['idea','💡 Idea','A suggestion to make it better','For example: Please add a seating plan printout.'],['missing','🧩 Something missing','A feature you looked for and could not find','For example: There is no place to note gold items.'],['problem','🐞 Problem','Something is not working or is confusing','For example: The invitation link did not open on my phone.'],['praise','💛 Praise','Something you liked','For example: Very easy, the whole family used it.']];
   var FACES=[['😞','Poor'],['😐','Okay'],['🙂','Good'],['😊','Very good'],['😍','Excellent']];
   function open(prompt){
     if(document.getElementById('vlFbBox')) return;
@@ -26961,7 +26962,7 @@ window.vlCal=(function(){
       +'<div style="margin-top:14px;font-weight:700">How was it?</div><div id="vlFbFaces" style="display:flex;gap:6px;margin-top:6px">'+FACES.map(function(f,i){ return '<button type="button" data-fb="r" data-v="'+(i+1)+'" aria-label="'+f[1]+'" style="flex:1;border:1.5px solid #ddd;background:#fff;border-radius:12px;padding:8px 0 6px;cursor:pointer;font:12px Inter,system-ui,sans-serif;color:#555"><div style="font-size:26px;line-height:1.1">'+f[0]+'</div>'+f[1]+'</button>'; }).join('')+'</div>'
       +'<div id="vlFbErr" aria-live="polite" style="color:#B3261E;font-size:13px;min-height:0;margin-top:4px"></div>'
       +'<div style="margin-top:10px;font-weight:700">Was it helpful?</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+[['yes','Yes'],['some','Somewhat'],['no','No']].map(function(h){ return '<button type="button" data-fb="h" data-v="'+h[0]+'" style="'+chip+'">'+h[1]+'</button>'; }).join('')+'</div>'
-      +'<div style="margin-top:12px;font-weight:700">What kind?</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+[['idea','💡 Idea'],['missing','🧩 Something missing'],['problem','🐞 Problem'],['praise','💛 Praise']].map(function(k){ return '<button type="button" data-fb="k" data-v="'+k[0]+'" style="'+chip+'">'+k[1]+'</button>'; }).join('')+'</div>'
+      +'<div style="margin-top:12px;font-weight:700">What is your message about?</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">'+KINDS.map(function(k){ return '<button type="button" data-fb="k" data-v="'+k[0]+'" style="'+chip.replace('border-radius:999px;padding:8px 12px','border-radius:12px;padding:8px 10px;text-align:left')+'">'+k[1]+'<span style="display:block;font-weight:400;font-size:12px;color:#777;margin-top:2px">'+k[2]+'</span></button>'; }).join('')+'</div>'
       +'<div style="margin-top:12px;font-weight:700">Tell us more <span style="font-weight:400;color:#888">(optional)</span></div>'
       +'<textarea id="vlFbTxt" rows="4" maxlength="1500" placeholder="What did you like? What is missing? What should we add?" style="width:100%;box-sizing:border-box;margin-top:6px;border:1.5px solid #ddd;border-radius:12px;padding:10px;font:15px Inter,system-ui,sans-serif;resize:vertical"></textarea>'
       +'<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:14px;cursor:pointer"><input type="checkbox" id="vlFbC" checked style="margin-top:3px"> You may contact me about this</label>'
@@ -26976,7 +26977,7 @@ window.vlCal=(function(){
       if(k==='x'||k==='later'){ close(); return; }
       if(k==='r'){ st.rating=+v; pick('r',v); ov.querySelector('#vlFbErr').textContent=''; ov.querySelector('#vlFbShowL').style.display=st.rating>=4?'flex':'none'; return; }
       if(k==='h'){ st.helpful=v; pick('h',v); return; }
-      if(k==='k'){ st.kind=v; pick('k',v); return; }
+      if(k==='k'){ st.kind=v; pick('k',v); var kk=KINDS.filter(function(x){ return x[0]===v; })[0]; if(kk) ov.querySelector('#vlFbTxt').placeholder=kk[3]; return; }
       if(k==='send'){
         if(!st.rating){ ov.querySelector('#vlFbErr').textContent='Please choose how it was first.'; return; }
         b.disabled=true; b.textContent='Sending…';
