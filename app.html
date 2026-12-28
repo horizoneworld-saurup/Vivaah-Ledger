@@ -128,7 +128,7 @@ function vlBrandRoute(sub){
       return;
     }
     var ov=document.createElement('div');
-    ov.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;font:600 16px Inter,Arial,sans-serif;text-align:center;padding:24px;'+(window.VL_JASHN?'background:#FFF8EE;color:#2B2D6E':'background:#FFF8EE;color:#2B2D6E');
+    ov.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;font:600 16px Inter,Arial,sans-serif;text-align:center;padding:24px;'+(window.VL_JASHN?'background:#FFF9EF;color:#25265E':'background:#FFF9EF;color:#25265E');
     ov.innerHTML=window.VL_JASHN?'<div style="font-size:34px">💍</div><div>Opening your wedding planner on Vivaah Suite…</div>':'<div style="font-size:34px">🎉</div><div>Opening your celebrations on Jashn by RMS…</div>';
     document.body.appendChild(ov);
     getCode().then(function(c){ location.replace(withCode(c)); });
@@ -2147,32 +2147,32 @@ body.role-eventmanager #mobNavPrint,body.role-eventmanager #mobTabSeat,body.role
 .vp-chip-out{text-decoration:none;border-style:dashed}
 .vj-mark{display:none}
 /* ===== Jashn by RMS look (jashn.rmsfincoresolutions.com) ===== */
-html.vl-jashn #saasAuthOverlay{background:#FFF8EE!important}
+html.vl-jashn #saasAuthOverlay{background:#FFF9EF!important}
 html.vl-jashn #saasAuthOverlay img[data-vl="logo"]{display:none!important}
-html.vl-jashn .vj-mark{display:block;text-align:center;font:800 40px/1 'Inter',sans-serif;color:#2B2D6E;letter-spacing:-.02em;padding:6px 0 2px}
-html.vl-jashn .vj-mark span{font-size:17px;color:#F2A93B;font-weight:800;letter-spacing:0;margin-left:2px}
+html.vl-jashn .vj-mark{display:block;text-align:center;font:800 40px/1 'Inter',sans-serif;color:#25265E;letter-spacing:-.02em;padding:6px 0 2px}
+html.vl-jashn .vj-mark span{font-size:17px;color:#E9A33A;font-weight:800;letter-spacing:0;margin-left:2px}
 html.vl-jashn .vj-mark img{display:block;margin:0 auto;width:170px;height:auto}
-html.vl-jashn .vj-mark small{display:block;font-size:13px;font-weight:500;color:#5B5D80;letter-spacing:0;margin-top:10px}
-html.vl-jashn #saasAuthOverlay>div>div:nth-child(2){background:#fff!important;border:1px solid #E8E2F2!important;box-shadow:0 10px 30px -12px rgba(43,45,110,.25)}
-html.vl-jashn #saasAuthOverlay label{color:#5B5D80!important}
-html.vl-jashn #saasAuthOverlay input{background:#fff!important;border:1.5px solid #DAD5EA!important;color:#1B1C3A!important;color-scheme:light}
-html.vl-jashn #saasAuthOverlay input:focus{border-color:#D6336C!important}
-html.vl-jashn #saasAuthOverlay input::placeholder{color:#9A9CB8}
-html.vl-jashn #saasTabLogin,html.vl-jashn #saasTabSignup{background:#fff!important;color:#5B5D80!important}
-html.vl-jashn #saasTabLogin.vj-on,html.vl-jashn #saasTabSignup.vj-on{background:#FDEFF4!important;color:#B0245A!important}
-html.vl-jashn #saasTabLogin{border-right:1px solid #E8E2F2!important}
-html.vl-jashn #saasAuthOverlay>div>div:nth-child(2)>div:first-child{border-color:#E8E2F2!important}
-html.vl-jashn #saasLoginBtn,html.vl-jashn #saasSignupBtn{background:#D6336C!important;color:#fff!important}
-html.vl-jashn #vlFamJoinBtn{border-color:#2B2D6E!important;color:#2B2D6E!important}
-html.vl-jashn #saasLoginForm>div:last-child{border-top-color:#EFEAF6!important}
-html.vl-jashn #saasLoginErr,html.vl-jashn #saasSignupErr,html.vl-jashn #vlFamJoinMsg{color:#C53030!important}
-html.vl-jashn #saasSignupFine{color:#6B6D8C!important}
-html.vl-jashn #saasAuthOverlay>div>div:nth-child(3)>div{color:#8A5F14!important}
-html.vl-jashn #saasAuthOverlay>div>div:nth-child(4){color:#6B6D8C!important}
-html.vl-jashn #saasAuthOverlay>div>div:nth-child(4) a{color:#B0245A!important}
-html.vl-jashn .vp-chip{border:1.5px solid #E3DDF0;background:#fff;color:#2B2D6E}
-html.vl-jashn .vp-chip.on{background:#FDEFF4;border:2px solid #D6336C;color:#8A1C45}
-html.vl-jashn .vp-chip-note{color:#6B6D8C}
+html.vl-jashn .vj-mark small{display:block;font-size:13px;font-weight:500;color:#625D69;letter-spacing:0;margin-top:10px}
+html.vl-jashn #saasAuthOverlay>div>div:nth-child(2){background:#fff!important;border:1px solid #DCC9B5!important;box-shadow:0 10px 30px -12px rgba(43,45,110,.25)}
+html.vl-jashn #saasAuthOverlay label{color:#625D69!important}
+html.vl-jashn #saasAuthOverlay input{background:#fff!important;border:1.5px solid #DCC9B5!important;color:#1B1C3A!important;color-scheme:light}
+html.vl-jashn #saasAuthOverlay input:focus{border-color:#E92D70!important}
+html.vl-jashn #saasAuthOverlay input::placeholder{color:#92909A}
+html.vl-jashn #saasTabLogin,html.vl-jashn #saasTabSignup{background:#fff!important;color:#625D69!important}
+html.vl-jashn #saasTabLogin.vj-on,html.vl-jashn #saasTabSignup.vj-on{background:#F8DCE6!important;color:#C81E5B!important}
+html.vl-jashn #saasTabLogin{border-right:1px solid #DCC9B5!important}
+html.vl-jashn #saasAuthOverlay>div>div:nth-child(2)>div:first-child{border-color:#DCC9B5!important}
+html.vl-jashn #saasLoginBtn,html.vl-jashn #saasSignupBtn{background:#E92D70!important;color:#fff!important}
+html.vl-jashn #vlFamJoinBtn{border-color:#25265E!important;color:#25265E!important}
+html.vl-jashn #saasLoginForm>div:last-child{border-top-color:#FFF9EF!important}
+html.vl-jashn #saasLoginErr,html.vl-jashn #saasSignupErr,html.vl-jashn #vlFamJoinMsg{color:#D93025!important}
+html.vl-jashn #saasSignupFine{color:#625D69!important}
+html.vl-jashn #saasAuthOverlay>div>div:nth-child(3)>div{color:#625D69!important}
+html.vl-jashn #saasAuthOverlay>div>div:nth-child(4){color:#625D69!important}
+html.vl-jashn #saasAuthOverlay>div>div:nth-child(4) a{color:#C81E5B!important}
+html.vl-jashn .vp-chip{border:1.5px solid #DCC9B5;background:#fff;color:#25265E}
+html.vl-jashn .vp-chip.on{background:#F8DCE6;border:2px solid #E92D70;color:#25265E}
+html.vl-jashn .vp-chip-note{color:#625D69}
 html.vl-jashn .vp-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 html.vl-jashn .vp-chip{justify-content:flex-start;width:100%;border-radius:12px;padding:9px 12px;min-height:44px;box-sizing:border-box}
 html.vl-jashn .vp-chip.on{padding:8.5px 11.5px}
@@ -2180,115 +2180,115 @@ html.vl-jashn .vp-chip span{width:22px;text-align:center;flex:0 0 22px}
 html.vl-jashn #saasSignupFine{line-height:1.7}
 html.vl-jashn #saasSignupFine b{white-space:nowrap;font-weight:600}
 /* Jashn: the app's own colours */
-html.vl-jashn{--maroon:#2B2D6E;--maroon-dark:#1B1C3A;--ivory:#FFF8EE;--ivory-deep:#F4EEFA;--gold:#D6336C;--gold-light:#F2A93B;--ink:#1B1C3A;--ink-soft:#5B5D80;--line:#E3DDF0;--rust:#C53030}
-html.vl-jashn .ev{--ev-a:#2B2D6E;--ev-bg:#F4EEFA;--ev-line:#E3DDF0;--ev-navy:#2B2D6E;--ev-grey:#D6336C}
+html.vl-jashn{--maroon:#25265E;--maroon-dark:#1B1C3A;--ivory:#FFF9EF;--ivory-deep:#FFF9EF;--gold:#E92D70;--gold-light:#E9A33A;--ink:#1B1C3A;--ink-soft:#625D69;--line:#DCC9B5;--rust:#D93025}
+html.vl-jashn .ev{--ev-a:#25265E;--ev-bg:#FFF9EF;--ev-line:#DCC9B5;--ev-navy:#25265E;--ev-grey:#E92D70}
 /* Jashn: first-time setup */
-html.vl-jashn .setup-overlay{background:#FFF8EE!important}
-html.vl-jashn .setup-card{background:#fff;border:1px solid #E8E2F2;box-shadow:0 10px 30px -12px rgba(43,45,110,.25);backdrop-filter:none}
+html.vl-jashn .setup-overlay{background:#FFF9EF!important}
+html.vl-jashn .setup-card{background:#fff;border:1px solid #DCC9B5;box-shadow:0 10px 30px -12px rgba(43,45,110,.25);backdrop-filter:none}
 html.vl-jashn .setup-glow1,html.vl-jashn .setup-glow2,html.vl-jashn .vj-hide{display:none!important}
-html.vl-jashn .setup-logo-box{background:#FDEFF4;box-shadow:none}
-html.vl-jashn .setup-h1{font-family:'Inter',sans-serif;font-weight:800;color:#2B2D6E;letter-spacing:-.02em}
-html.vl-jashn .setup-h2{color:#5B5D80}
+html.vl-jashn .setup-logo-box{background:#F8DCE6;box-shadow:none}
+html.vl-jashn .setup-h1{font-family:'Inter',sans-serif;font-weight:800;color:#25265E;letter-spacing:-.02em}
+html.vl-jashn .setup-h2{color:#625D69}
 html.vl-jashn .setup-approved{background:#EAF6EE;border-color:#BFE3CB;color:#1F6B3A}
-html.vl-jashn .setup-lbl{color:#B0245A}
-html.vl-jashn .setup-lbl::after{background:#EFEAF6}
-html.vl-jashn .setup-f label,html.vl-jashn .setup-pin-lbl{color:#5B5D80}
-html.vl-jashn .setup-f input,html.vl-jashn .setup-pin-input,html.vl-jashn #setupTagline{background:#fff!important;border:1.5px solid #DAD5EA!important;color:#1B1C3A!important;color-scheme:light}
-html.vl-jashn .setup-f input:focus,html.vl-jashn .setup-pin-input:focus{border-color:#D6336C!important}
-html.vl-jashn .setup-f input::placeholder,html.vl-jashn .setup-pin-input::placeholder{color:#9A9CB8}
-html.vl-jashn .setup-pins{background:#F8F5FC;border-color:#E3DDF0}
-html.vl-jashn .setup-pins div{color:#5B5D80}
-html.vl-jashn .setup-btn{background:#D6336C;border:none;box-shadow:none}
-html.vl-jashn .setup-note,html.vl-jashn .setup-inner>div[style*="font-size:10px"]{color:#6B6D8C!important}
+html.vl-jashn .setup-lbl{color:#C81E5B}
+html.vl-jashn .setup-lbl::after{background:#FFF9EF}
+html.vl-jashn .setup-f label,html.vl-jashn .setup-pin-lbl{color:#625D69}
+html.vl-jashn .setup-f input,html.vl-jashn .setup-pin-input,html.vl-jashn #setupTagline{background:#fff!important;border:1.5px solid #DCC9B5!important;color:#1B1C3A!important;color-scheme:light}
+html.vl-jashn .setup-f input:focus,html.vl-jashn .setup-pin-input:focus{border-color:#E92D70!important}
+html.vl-jashn .setup-f input::placeholder,html.vl-jashn .setup-pin-input::placeholder{color:#92909A}
+html.vl-jashn .setup-pins{background:#FFF9EF;border-color:#DCC9B5}
+html.vl-jashn .setup-pins div{color:#625D69}
+html.vl-jashn .setup-btn{background:#E92D70;border:none;box-shadow:none}
+html.vl-jashn .setup-note,html.vl-jashn .setup-inner>div[style*="font-size:10px"]{color:#625D69!important}
 /* Jashn: PIN screen */
-html.vl-jashn .lock-overlay{background:#FFF8EE}
-html.vl-jashn .lock-box{background:#fff;border:1px solid #E8E2F2;box-shadow:0 10px 30px -12px rgba(43,45,110,.25)}
+html.vl-jashn .lock-overlay{background:#FFF9EF}
+html.vl-jashn .lock-box{background:#fff;border:1px solid #DCC9B5;box-shadow:0 10px 30px -12px rgba(43,45,110,.25)}
 html.vl-jashn .lock-logo > img{display:none!important}
 html.vl-jashn .lock-logo .vj-mark img{display:block!important;width:160px!important;margin:0 auto!important}
 html.vl-jashn .lock-logo .vj-mark{font-size:32px}
 html.vl-jashn .lock-logo .vj-mark small{display:none}
-html.vl-jashn .lock-tab.active,html.vl-jashn .pin-dot.filled{background:#D6336C;border-color:#D6336C;color:#fff}
-html.vl-jashn .setup-pins div[style]{color:#5B5D80!important}
+html.vl-jashn .lock-tab.active,html.vl-jashn .pin-dot.filled{background:#E92D70;border-color:#E92D70;color:#fff}
+html.vl-jashn .setup-pins div[style]{color:#625D69!important}
 /* Jashn: home, headers, mobile bars, footer */
-html.vl-jashn body{background:#FFF8EE}
-html.vl-jashn #brandTitle{font-family:'Inter',sans-serif!important;font-weight:800;color:#2B2D6E;letter-spacing:-.02em}
-html.vl-jashn #brandTagline{color:#B0245A}
-html.vl-jashn .vs-tile,html.vl-jashn body.vs-on .sec-header{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M18 2L34 18L18 34L2 18Z' fill='none' stroke='%23F2A93B' stroke-opacity='0.18'/%3E%3Ccircle cx='18' cy='18' r='2' fill='%23F2A93B' fill-opacity='0.24'/%3E%3C/svg%3E"),linear-gradient(135deg,#2B2D6E 0%,#3A3D8C 100%)!important;box-shadow:0 4px 14px rgba(43,45,110,.22)}
+html.vl-jashn body{background:#FFF9EF}
+html.vl-jashn #brandTitle{font-family:'Inter',sans-serif!important;font-weight:800;color:#25265E;letter-spacing:-.02em}
+html.vl-jashn #brandTagline{color:#C81E5B}
+html.vl-jashn .vs-tile,html.vl-jashn body.vs-on .sec-header{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M18 2L34 18L18 34L2 18Z' fill='none' stroke='%23F2A93B' stroke-opacity='0.18'/%3E%3Ccircle cx='18' cy='18' r='2' fill='%23F2A93B' fill-opacity='0.24'/%3E%3C/svg%3E"),linear-gradient(135deg,#25265E 0%,#25265E 100%)!important;box-shadow:0 4px 14px rgba(43,45,110,.22)}
 html.vl-jashn .vs-tile:hover{box-shadow:0 8px 20px rgba(43,45,110,.32)}
 html.vl-jashn .vs-tt,html.vl-jashn body.vs-on .sec-header .sec-header-title{color:#fff!important;font-family:'Inter',sans-serif!important;font-weight:800;letter-spacing:-.01em}
 html.vl-jashn .vs-tt{font-size:19px}
 html.vl-jashn .vs-ts{color:rgba(255,255,255,.85)}
-html.vl-jashn .vs-ic{border-color:#F2A93B}
-html.vl-jashn .vs-go{color:#F2A93B}
-html.vl-jashn .vs-chip{background:#F2A93B;color:#1B1C3A}
-html.vl-jashn .vs-stat{color:#fff;border-color:rgba(242,169,59,.5)}
-html.vl-jashn .vp-st-h{font-family:'Inter',sans-serif;font-weight:800;color:#2B2D6E}
-html.vl-jashn .vp-card{border-color:#E3DDF0}
-html.vl-jashn .vp-c-n{color:#2B2D6E}
-html.vl-jashn .vp-c-b{color:#5B5D80}
-html.vl-jashn .vp-btn{background:#D6336C;border-color:#D6336C;color:#fff}
-html.vl-jashn .vp-btn2{color:#2B2D6E;border-color:#C9C3E0}
+html.vl-jashn .vs-ic{border-color:#E9A33A}
+html.vl-jashn .vs-go{color:#E9A33A}
+html.vl-jashn .vs-chip{background:#E9A33A;color:#1B1C3A}
+html.vl-jashn .vs-stat{color:#fff;border-color:rgba(233,163,58,.5)}
+html.vl-jashn .vp-st-h{font-family:'Inter',sans-serif;font-weight:800;color:#25265E}
+html.vl-jashn .vp-card{border-color:#DCC9B5}
+html.vl-jashn .vp-c-n{color:#25265E}
+html.vl-jashn .vp-c-b{color:#625D69}
+html.vl-jashn .vp-btn{background:#E92D70;border-color:#E92D70;color:#fff}
+html.vl-jashn .vp-btn2{color:#25265E;border-color:#DCC9B5}
 html.vl-jashn .vp-card[data-p="wedding"]{display:none}
-html.vl-jashn .mob-topbar{background:#2B2D6E!important}
-html.vl-jashn .mob-top-tabs{background:#23255C!important}
-html.vl-jashn .mob-top-tab.active,html.vl-jashn .mob-bnav-item.active .mob-bnav-lbl{color:#F2A93B}
-html.vl-jashn .mob-top-tab.active,html.vl-jashn .mob-bnav-item.active{border-color:#F2A93B}
-html.vl-jashn .mob-bnav{background:#2B2D6E!important}
+html.vl-jashn .mob-topbar{background:#25265E!important}
+html.vl-jashn .mob-top-tabs{background:#25265E!important}
+html.vl-jashn .mob-top-tab.active,html.vl-jashn .mob-bnav-item.active .mob-bnav-lbl{color:#E9A33A}
+html.vl-jashn .mob-top-tab.active,html.vl-jashn .mob-bnav-item.active{border-color:#E9A33A}
+html.vl-jashn .mob-bnav{background:#25265E!important}
 html.vl-jashn #mobTopTitle{color:#fff!important}
-html.vl-jashn #mobTopSub{color:#F2A93B!important}
-html.vl-jashn #pageFooter{background:#2B2D6E!important}
-html.vl-jashn #pageFooter span[style*="E8C77F"],html.vl-jashn #footerCoupleName{color:#F2A93B!important}
-html.vl-jashn #vlPlanPill{background:#2B2D6E;border-color:rgba(242,169,59,.6)}
-html.vl-jashn #vlPlanPillGo{background:#D6336C!important;color:#fff!important}
+html.vl-jashn #mobTopSub{color:#E9A33A!important}
+html.vl-jashn #pageFooter{background:#25265E!important}
+html.vl-jashn #pageFooter span[style*="E8C77F"],html.vl-jashn #footerCoupleName{color:#E9A33A!important}
+html.vl-jashn #vlPlanPill{background:#25265E;border-color:rgba(233,163,58,.6)}
+html.vl-jashn #vlPlanPillGo{background:#E92D70!important;color:#fff!important}
 /* a family-only customer on Jashn does not see the wedding ledger tools */
 html.vl-jashn body.vp-nowed #btnMusicStyle,html.vl-jashn body.vp-nowed #btnAddVendor,html.vl-jashn body.vp-nowed #btnTemplate,
 html.vl-jashn body.vp-nowed #btnImportGuests,html.vl-jashn body.vp-nowed #btnExport,html.vl-jashn body.vp-nowed #btnRestoreTop,
 html.vl-jashn body.vp-nowed #btnAutoRestoreTop,html.vl-jashn body.vp-nowed #btnBackupTop{display:none!important}
 html.vl-jashn body.vp-nowed .utility-group{display:none!important}
-html.vl-jashn #vsEvtBody{background:#F8F5FC}
-html.vl-jashn button.vs-backbtn{background:#2B2D6E;border-color:#2B2D6E;color:#fff}
-html.vl-jashn button.vs-backbtn:hover{background:#3A3D8C}
-html.vl-jashn #vsBackTitle{font-family:'Inter',sans-serif;font-weight:800;color:#2B2D6E}
-html.vl-jashn #mobApp .mob-sec-head,html.vl-jashn #mobApp .mob-sec-head[style]{background:linear-gradient(135deg,#2B2D6E 0%,#3A3D8C 100%)!important}
+html.vl-jashn #vsEvtBody{background:#FFF9EF}
+html.vl-jashn button.vs-backbtn{background:#25265E;border-color:#25265E;color:#fff}
+html.vl-jashn button.vs-backbtn:hover{background:#25265E}
+html.vl-jashn #vsBackTitle{font-family:'Inter',sans-serif;font-weight:800;color:#25265E}
+html.vl-jashn #mobApp .mob-sec-head,html.vl-jashn #mobApp .mob-sec-head[style]{background:linear-gradient(135deg,#25265E 0%,#25265E 100%)!important}
 html.vl-jashn #mobApp .mob-sec-head .mob-sec-title{color:#fff!important;font-family:'Inter',sans-serif!important;font-weight:800}
-html.vl-jashn .mob-btn-back{color:#F2A93B!important}
-html.vl-jashn .ev-type.ev-lock{border-color:#E6A6BF}
-html.vl-jashn .ev-type.ev-lock small{color:#5B5D80}
-html.vl-jashn .ev h2,html.vl-jashn .ev h3{font-family:'Inter',sans-serif!important;font-weight:800;color:#2B2D6E}
+html.vl-jashn .mob-btn-back{color:#E9A33A!important}
+html.vl-jashn .ev-type.ev-lock{border-color:#E8B5C7}
+html.vl-jashn .ev-type.ev-lock small{color:#625D69}
+html.vl-jashn .ev h2,html.vl-jashn .ev h3{font-family:'Inter',sans-serif!important;font-weight:800;color:#25265E}
 html.vl-jashn .ev-h{font-family:'Inter',sans-serif;font-weight:800}
-html.vl-jashn .btn-gold{background:#D6336C!important;border-color:#D6336C!important;color:#fff!important}
-html.vl-jashn .ev-trial{background:#FFF4E2;border-color:#F2C27A;color:#1B1C3A}
-html.vl-jashn .ev-hint{color:#5B5D80}
+html.vl-jashn .btn-gold{background:#E92D70!important;border-color:#E92D70!important;color:#fff!important}
+html.vl-jashn .ev-trial{background:#FFF9EF;border-color:#E9A33A;color:#1B1C3A}
+html.vl-jashn .ev-hint{color:#625D69}
 /* Jashn: plans and payment window */
-html.vl-jashn #vlPlansOverlay{background:#FFF8EE;color:#1B1C3A}
-html.vl-jashn .vlp-brand{font-family:'Inter',sans-serif;font-weight:800;color:#2B2D6E}
-html.vl-jashn .vlp-x{background:#fff;border-color:#E3DDF0;color:#2B2D6E}
-html.vl-jashn .vlp-h{font-family:'Inter',sans-serif;font-weight:800;color:#2B2D6E;letter-spacing:-.01em}
-html.vl-jashn .vlp-sub,html.vl-jashn .vlp-pd,html.vl-jashn .vlp-help,html.vl-jashn .vlp-steps,html.vl-jashn .vlp-row,html.vl-jashn .vlp-center,html.vl-jashn .vlp-price small{color:#5B5D80}
-html.vl-jashn .vlp-lbl{color:#5B5D80}
-html.vl-jashn .vlp-all-h{color:#2B2D6E;opacity:1}
-html.vl-jashn .vlp-plan,html.vl-jashn .vlp-card{background:#fff;border-color:#E3DDF0;color:#1B1C3A}
-html.vl-jashn .vlp-plan:hover,html.vl-jashn .vlp-plan:focus{border-color:#D6336C;background:#FDEFF4}
-html.vl-jashn .vlp-pn{color:#2B2D6E}
-html.vl-jashn .vlp-price{font-family:'Inter',sans-serif;font-weight:800;color:#D6336C}
-html.vl-jashn .vlp-row.t{color:#1B1C3A;border-top-color:#E3DDF0}
-html.vl-jashn .vlp-btn{background:#D6336C}
-html.vl-jashn .vlp-btn2{background:#fff;border-color:#C9C3E0;color:#2B2D6E}
+html.vl-jashn #vlPlansOverlay{background:#FFF9EF;color:#1B1C3A}
+html.vl-jashn .vlp-brand{font-family:'Inter',sans-serif;font-weight:800;color:#25265E}
+html.vl-jashn .vlp-x{background:#fff;border-color:#DCC9B5;color:#25265E}
+html.vl-jashn .vlp-h{font-family:'Inter',sans-serif;font-weight:800;color:#25265E;letter-spacing:-.01em}
+html.vl-jashn .vlp-sub,html.vl-jashn .vlp-pd,html.vl-jashn .vlp-help,html.vl-jashn .vlp-steps,html.vl-jashn .vlp-row,html.vl-jashn .vlp-center,html.vl-jashn .vlp-price small{color:#625D69}
+html.vl-jashn .vlp-lbl{color:#625D69}
+html.vl-jashn .vlp-all-h{color:#25265E;opacity:1}
+html.vl-jashn .vlp-plan,html.vl-jashn .vlp-card{background:#fff;border-color:#DCC9B5;color:#1B1C3A}
+html.vl-jashn .vlp-plan:hover,html.vl-jashn .vlp-plan:focus{border-color:#E92D70;background:#F8DCE6}
+html.vl-jashn .vlp-pn{color:#25265E}
+html.vl-jashn .vlp-price{font-family:'Inter',sans-serif;font-weight:800;color:#E92D70}
+html.vl-jashn .vlp-row.t{color:#1B1C3A;border-top-color:#DCC9B5}
+html.vl-jashn .vlp-btn{background:#E92D70}
+html.vl-jashn .vlp-btn2{background:#fff;border-color:#DCC9B5;color:#25265E}
 html.vl-jashn .vlp-btn2.vlp-wa{background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;border:none}
-html.vl-jashn .vlp-in{background:#fff;border-color:#DAD5EA;color:#1B1C3A}
-html.vl-jashn .vlp-in:focus{border-color:#D6336C}
-html.vl-jashn .vlp-note{background:#FFF4E2;border-color:#F2C27A;color:#7A4A0B}
-html.vl-jashn .vlp-err{color:#C53030}
-html.vl-jashn .vlp-copy{background:#fff;border-color:#C9C3E0;color:#2B2D6E}
-html.vl-jashn .vlp-upi{background:#F4EEFA;color:#1B1C3A}
-html.vl-jashn #vlPlanPill button.go{background:#D6336C}
-html.vl-jashn #mobEvtCard{background:linear-gradient(135deg,#2B2D6E 0%,#3A3D8C 100%)!important;border-color:#2B2D6E!important}
+html.vl-jashn .vlp-in{background:#fff;border-color:#DCC9B5;color:#1B1C3A}
+html.vl-jashn .vlp-in:focus{border-color:#E92D70}
+html.vl-jashn .vlp-note{background:#FFF9EF;border-color:#E9A33A;color:#1B1C3A}
+html.vl-jashn .vlp-err{color:#D93025}
+html.vl-jashn .vlp-copy{background:#fff;border-color:#DCC9B5;color:#25265E}
+html.vl-jashn .vlp-upi{background:#FFF9EF;color:#1B1C3A}
+html.vl-jashn #vlPlanPill button.go{background:#E92D70}
+html.vl-jashn #mobEvtCard{background:linear-gradient(135deg,#25265E 0%,#25265E 100%)!important;border-color:#25265E!important}
 html.vl-jashn #mobEvtCard .mob-dc-name{color:#fff!important;font-family:'Inter',sans-serif!important;font-weight:800}
 html.vl-jashn #mobEvtCard .mob-dc-stat{color:rgba(255,255,255,.85)!important}
-html.vl-jashn #mobEvtCard .mob-dc-arr{color:#F2A93B!important}
+html.vl-jashn #mobEvtCard .mob-dc-arr{color:#E9A33A!important}
 html.vl-jashn body.vp-nowed .mob-sum-bar>div:nth-child(1),html.vl-jashn body.vp-nowed .mob-sum-bar>div:nth-child(2){display:none}
 html.vl-jashn #defaultLogo{display:none!important}
-html.vl-jashn #logoSlot:not(:has(#customLogo[style*="block"]))::before{content:'🎉';display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#FDEFF4;font-size:22px}
+html.vl-jashn #logoSlot:not(:has(#customLogo[style*="block"]))::before{content:'🎉';display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#F8DCE6;font-size:22px}
 /* ===== Vyavhar by RMS look (vyavhar.rmsfincoresolutions.com): Jashn's layout in Vyavhar's navy and gold ===== */
 html.vl-vy #saasAuthOverlay{background:#FBF7EF!important}
 html.vl-vy #saasAuthOverlay img[data-vl="logo"]{display:none!important}
@@ -10393,7 +10393,7 @@ async function sendReminderEmail(subject, bodyText, userEmail) {
           from_name: (window.VL_JASHN ? 'Jashn by RMS' : 'Vivaah Suite') + ' Reminder',
           brand_name: window.VL_JASHN ? 'Jashn by RMS' : 'Vivaah Suite',
           brand_icon: window.VL_JASHN ? '🎁' : '💍',
-          brand_color: window.VL_JASHN ? '#2B2D6E' : '#7A1F3D',
+          brand_color: window.VL_JASHN ? '#25265E' : '#7A1F3D',
           brand_what: window.VL_JASHN ? 'family celebration planner' : 'wedding planner',
           requester_email: 'noreply@vivaah-ledger.pages.dev',
           approve_url: '',
@@ -27047,7 +27047,7 @@ window.vlCal=(function(){
   }
   /* "The RMS family of apps": a slow scrolling ribbon just above the footer, in all four apps, after sign-in (owners too) */
   var FAM=[['wedding','Vivaah Suite','Weddings: guests, RSVPs, vendors, budget','https://vivaah-suite.rmsfincoresolutions.com','/icons/icon-96x96.png','#5C1A2B'],
-           ['jashn','Jashn by RMS','Family events: invitations and replies on WhatsApp','https://jashn.rmsfincoresolutions.com','/icons/icon-96x96.png','#2B2D6E'],
+           ['jashn','Jashn by RMS','Family events: invitations and replies on WhatsApp','https://jashn.rmsfincoresolutions.com','/icons/icon-96x96.png','#25265E'],
            ['vyavhar','Vyavhar by RMS','Shagun register: who gave what, cash, gold, gifts','https://vyavhar.rmsfincoresolutions.com','/icons/icon-96x96.png','#0A2D5E'],
            ['occasion','Occasion Calendar by RMS','Birthdays and anniversaries with phone reminders','https://occasion.rmsfincoresolutions.com','/icons/occasion-mark.png','#1B2A4E']];
   function ribbon(){
@@ -27140,7 +27140,7 @@ window.vlCal=(function(){
     +'#mobApp .mob-gbar-out .mob-gbar-title{margin:0!important;font-size:12.5px!important}#mobApp .mob-btn-google{padding:5px 10px!important;font-size:12px!important;border-radius:16px!important;flex:none}'
     +'.nh-pop{position:absolute;right:10px;top:42px;z-index:200;background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:11px 12px;width:min(270px,calc(100vw - 20px));font:13px Inter,sans-serif;color:#333}'
     +'.nh-pop .e{font-weight:700;color:var(--maroon,#5C1A2B);margin:2px 0 6px;word-break:break-all}.nh-pop .row{display:flex;gap:8px;margin-top:6px}.nh-pop button{flex:1;border-radius:9px;padding:8px 6px;font:700 12.5px Inter,sans-serif;border:1px solid #E3D7C2;background:#fff;color:#333;cursor:pointer}.nh-pop button.p{background:#5C1A2B;color:#fff;border-color:#5C1A2B}'
-    +'html.vl-jashn .nh-pop button.p{background:#2B2D6E;border-color:#2B2D6E}html.vl-vy .nh-pop button.p{background:#0A2D5E;border-color:#0A2D5E}html.vl-oc .nh-pop button.p{background:#1B2A4E;border-color:#1B2A4E}'
+    +'html.vl-jashn .nh-pop button.p{background:#25265E;border-color:#25265E}html.vl-vy .nh-pop button.p{background:#0A2D5E;border-color:#0A2D5E}html.vl-oc .nh-pop button.p{background:#1B2A4E;border-color:#1B2A4E}'
     +'}';
     document.head.appendChild(c);
   }
@@ -27194,7 +27194,7 @@ window.vlCal=(function(){
    5. The app's own logo and name always sit on the right of the computer header; the customer's names stay on the left. */
 (function(){
   var H=document.documentElement, J=!!window.VL_JASHN, VY=!!window.VL_VY, OC=!!window.VL_OC, VIV=!J&&!window.VL_SOLO;
-  var B=VY?{n:'Vyavhar by RMS',ic:'/icons/icon-96x96.png',c:'#0A2D5E',s:'#B9821F'}:OC?{n:'Occasion Calendar by RMS',ic:'/icons/occasion-mark.png',c:'#1B2A4E',s:'#9C726A'}:J?{n:'Jashn by RMS',ic:'/icons/icon-96x96.png',c:'#2B2D6E',s:'#D6336C'}:{n:'Vivaah Suite',ic:'/icons/icon-96x96.png',c:'#5C1A2B',s:'#B8862F'};
+  var B=VY?{n:'Vyavhar by RMS',ic:'/icons/icon-96x96.png',c:'#0A2D5E',s:'#B9821F'}:OC?{n:'Occasion Calendar by RMS',ic:'/icons/occasion-mark.png',c:'#1B2A4E',s:'#9C726A'}:J?{n:'Jashn by RMS',ic:'/icons/icon-96x96.png',c:'#25265E',s:'#E92D70'}:{n:'Vivaah Suite',ic:'/icons/icon-96x96.png',c:'#5C1A2B',s:'#B8862F'};
   var css=document.createElement('style'); css.id='vlOrderCss'; css.textContent=
     'html.vl-viv #vsHome .vs-tile[data-h="vsEvtHeader"],html.vl-viv #mobEvtCard,html.vl-viv #mobTabEvt{display:none!important}'
    +'#vsJashnNote{display:none}html.vl-viv body.vp-nowed #vsJashnNote{display:block;margin:22px 0;padding:18px 20px;background:#fff;border:1px solid #E6CFA0;border-radius:14px;font:500 14px Inter,sans-serif;color:#3E0F1C}'
@@ -27270,5 +27270,33 @@ window.vlCal=(function(){
   window.vlOrderRun=run;
 })();
 </script>
-</body>
+<style id="jashn-palette">
+/* Jashn by RMS colour system (approved 28 Dec 2026). Navy #25265E, Pink #E92D70 (hover #D92A68, pressed #C81E5B, disabled #E8B5C7), Gold #E9A33A,
+   Ivory #FFF9EF, Beige #F4EBDD, page headings #1B1C3A, body #38394F, helper #625D69, placeholder #92909A, soft rose #F8DCE6.
+   WhatsApp icon #25D366, WhatsApp buttons #128C7E with white text, errors #D93025. Other apps keep their own colours in the RMS strip. */
+html.vl-jashn body,html.vl-jashn #mobApp,html.vl-jashn #mobApp .mob-view,html.vl-jashn #mobVDash,html.vl-jashn .mob-content{background:#F4EBDD!important}
+html.vl-jashn body,html.vl-jashn #mobApp{color:#38394F}
+html.vl-jashn #mobApp .mob-topbar,html.vl-jashn #pageFooter,html.vl-jashn #mobTopTabs,html.vl-jashn .mob-bnav,html.vl-jashn .sec-header{background-color:#25265E!important}
+html.vl-jashn #mobApp .mob-topbar,html.vl-jashn #pageFooter,html.vl-jashn #mobTopTabs,html.vl-jashn .mob-bnav{background-image:none!important}
+html.vl-jashn #brandTitle,html.vl-jashn #vsBackTitle{color:#1B1C3A!important}
+html.vl-jashn .ev-h,html.vl-jashn .vp-st-h,html.vl-jashn .vs-sphead h3,html.vl-jashn .vl-fb-card b,html.vl-jashn .rfr-h,html.vl-jashn .vp-c-n{color:#25265E!important}
+html.vl-jashn .ev-hint,html.vl-jashn .vp-c-b,html.vl-jashn .vl-fb-card small,html.vl-jashn #brandTagline{color:#625D69!important}
+html.vl-jashn input::placeholder,html.vl-jashn textarea::placeholder{color:#92909A!important;opacity:1}
+html.vl-jashn .ev-tab{background:#FFF9EF;border-color:#DCC9B5;color:#25265E}
+html.vl-jashn .ev-tab.on{background:#25265E!important;color:#FFFFFF!important;border-color:#25265E!important}
+html.vl-jashn .ev-type{background:#FFF9EF;border-color:#DCC9B5;color:#25265E}
+html.vl-jashn .ev-tab:hover,html.vl-jashn .ev-type:hover,html.vl-jashn .vp-card:hover,html.vl-jashn .btn-ghost:hover{background:#F8DCE6!important}
+html.vl-jashn .vp-btn,html.vl-jashn .btn-primary,html.vl-jashn .btn-gold{background:#E92D70!important;border-color:#E92D70!important;color:#FFFFFF!important}
+html.vl-jashn #vlPlanPillGo{background:#E92D70!important;color:#FFFFFF!important}
+html.vl-jashn .vp-btn:hover,html.vl-jashn .btn-primary:hover,html.vl-jashn .btn-gold:hover,html.vl-jashn #vlPlanPillGo:hover{background:#D92A68!important;border-color:#D92A68!important}
+html.vl-jashn .vp-btn:active,html.vl-jashn .btn-primary:active,html.vl-jashn .btn-gold:active,html.vl-jashn #vlPlanPillGo:active{background:#C81E5B!important;border-color:#C81E5B!important}
+html.vl-jashn .vp-btn:disabled,html.vl-jashn .btn-primary:disabled,html.vl-jashn .btn-gold:disabled{background:#E8B5C7!important;border-color:#E8B5C7!important;color:#FFFFFF!important;cursor:not-allowed}
+html.vl-jashn .vl-fb-card button,html.vl-jashn #vsBack .vs-backbtn,html.vl-jashn #rmsFamRib .rfr-p[href*="jashn."] i{background:#25265E!important;color:#fff!important;border-color:#25265E!important}
+html.vl-jashn .vp-card,html.vl-jashn .vl-fb-card,html.vl-jashn .sec-body{background:#FFFFFF!important}
+html.vl-jashn #syncBanner,html.vl-jashn .sync-banner,html.vl-jashn #globalSearchWrap input{background:#FFF9EF!important;border-color:#DCC9B5!important}
+html.vl-jashn #vlPlanPill{background:#25265E!important}
+html.vl-jashn .sec-badge,html.vl-jashn .vs-stat{background:#E92D70!important;color:#fff!important}
+html.vl-jashn .mob-sum-val{color:#25265E!important}html.vl-jashn .mob-sum-lbl{color:#625D69!important}
+html.vl-jashn .btn-whatsapp,html.vl-jashn .mob-dbtn-wa,html.vl-jashn .vlp-btn2.vlp-wa,html.vl-jashn .vlp-wa{background:#128C7E!important;color:#FFFFFF!important}
+</style></body>
 </html><!-- deploy Tue Oct 13 06:02:54 Asia 2026 -->
