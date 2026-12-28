@@ -27187,7 +27187,7 @@ window.vlCal=(function(){
 </script>
 <script id="vl-order-brand">
 /* 28 Dec: one look for every page, in all four apps.
-   1. Vivaah: the Events and Invitations tile leaves (it lives in Jashn now). Anyone who already saved family events in Vivaah keeps the tile.
+   1. Vivaah: no Events and Invitations tile, card or tab at all (they live only in Jashn).
    2. An odd last tile on the computer home spreads across the full row.
    3. Every page ends the same way: Trusted vendors (Home only) → Feedback → The RMS family of apps → footer.
    4. The RMS family strip says what each app means for this customer: FREE with your plan, Try free for 7 days, or Open.
@@ -27196,7 +27196,9 @@ window.vlCal=(function(){
   var H=document.documentElement, J=!!window.VL_JASHN, VY=!!window.VL_VY, OC=!!window.VL_OC, VIV=!J&&!window.VL_SOLO;
   var B=VY?{n:'Vyavhar by RMS',ic:'/icons/icon-96x96.png',c:'#0A2D5E',s:'#B9821F'}:OC?{n:'Occasion Calendar by RMS',ic:'/icons/occasion-mark.png',c:'#1B2A4E',s:'#9C726A'}:J?{n:'Jashn by RMS',ic:'/icons/icon-96x96.png',c:'#2B2D6E',s:'#D6336C'}:{n:'Vivaah Suite',ic:'/icons/icon-96x96.png',c:'#5C1A2B',s:'#B8862F'};
   var css=document.createElement('style'); css.id='vlOrderCss'; css.textContent=
-    'html.vl-viv body:not(.vl-hasev):not(.vp-nowed) #vsHome .vs-tile[data-h="vsEvtHeader"],html.vl-viv body:not(.vl-hasev):not(.vp-nowed) #mobEvtCard,html.vl-viv body:not(.vl-hasev):not(.vp-nowed) #mobTabEvt{display:none!important}'
+    'html.vl-viv #vsHome .vs-tile[data-h="vsEvtHeader"],html.vl-viv #mobEvtCard,html.vl-viv #mobTabEvt{display:none!important}'
+   +'#vsJashnNote{display:none}html.vl-viv body.vp-nowed #vsJashnNote{display:block;margin:22px 0;padding:18px 20px;background:#fff;border:1px solid #E6CFA0;border-radius:14px;font:500 14px Inter,sans-serif;color:#3E0F1C}'
+   +'#vsJashnNote a{display:inline-block;margin-top:10px;background:#2B2D6E;color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:8px 18px}'
    +'#vsHome .vs-tile.vs-wide{grid-column:1/-1}'
    +'#vlFnStrip:empty,#vlFnStripMob:empty{display:none}html:not(.vl-viv) #vlFnStrip,html:not(.vl-viv) #vlFnStripMob{display:none!important}'
    +'#vsExtras{clear:both}#vsExtras:empty{display:none}'
@@ -27231,12 +27233,10 @@ window.vlCal=(function(){
     [].forEach.call(hm.querySelectorAll('.vs-tile.vs-wide'),function(t){ if(t!==L[L.length-1]||L.length%2===0) t.classList.remove('vs-wide'); });
     if(L.length%2===1) L[L.length-1].classList.add('vs-wide');
   }
-  var evChecked=0;
+  /* Events and Invitations live only in Jashn. Someone signed in to Vivaah with no wedding plan is pointed to Jashn. */
   function events(){
     if(!VIV) return;
-    try{ var v=window.vsEvt; if(!v) return; var n=v.evList().length; document.body.classList.toggle('vl-hasev',n>0);
-      if(!n&&!evChecked&&typeof sessionStorage!=='undefined'){ evChecked=1; v.load().then(function(){ try{ document.body.classList.toggle('vl-hasev',v.evList().length>0); }catch(e){} }).catch(function(){ evChecked=0; }); }
-    }catch(e){}
+    var hm=$('vsHome'); if(hm&&!$('vsJashnNote')){ var n=document.createElement('div'); n.id='vsJashnNote'; n.innerHTML='🎉 Family events, invitations and replies are in <b>Jashn by RMS</b>. Sign in there with the same email.<br><a href="'+(window.VL_JASHN_APP||'https://jashn.rmsfincoresolutions.com/app')+'">Open Jashn by RMS</a>'; hm.parentNode.insertBefore(n,hm); }
   }
   function extras(){
     var w=document.querySelector('.wrap'); if(!w) return;
@@ -27264,6 +27264,8 @@ window.vlCal=(function(){
   function fns(){ if(!VIV||typeof window.vlFnRenderStrip!=='function') return; var need=['vlFnStrip','vlFnStripMob'].some(function(i){ var e=$(i); return e&&e.parentNode&&e.parentNode.getClientRects().length>0&&!e.firstChild; }); if(need) window.vlFnRenderStrip(); }
   function run(){ try{fns();}catch(e){} try{brand();}catch(e){} try{events();}catch(e){} try{tiles();}catch(e){} try{extras();}catch(e){} try{labels();}catch(e){} }
   run(); window.addEventListener('load',run); setInterval(run,1500);
+  /* the home tiles are redrawn often: spread the last tile again straight after each redraw, so it never shows half-width */
+  try{ var hmo=$('vsHome'); if(hmo&&window.MutationObserver) new MutationObserver(function(){ try{tiles();}catch(e){} }).observe(hmo,{childList:true}); }catch(e){}
   document.addEventListener('click',function(){ setTimeout(run,80); },true);
   window.vlOrderRun=run;
 })();
