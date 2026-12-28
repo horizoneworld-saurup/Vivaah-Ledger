@@ -43,6 +43,7 @@
   /* the two stand-alone apps (Vyavhar, Occasion Calendar) share most of their screens */
   window.VL_SOLO=!!(window.VL_VY||window.VL_OC);
   window.VL_SOLO_ID=window.VL_VY?'vyavhar':window.VL_OC?'occasion':'';
+  if(!window.VL_JASHN&&!window.VL_SOLO) document.documentElement.classList.add('vl-viv');
   if(window.VL_JASHN){
     document.documentElement.classList.add('vl-jashn');
     document.title='Jashn by RMS — Family celebrations';
@@ -172,7 +173,7 @@ if(window.VL_VY){ (function(){
   var LOGO='/icons/vyavhar-logo.png';
   function fix(){ try{
     [].forEach.call(document.querySelectorAll('.vj-mark'),function(m){ if(m.getAttribute('data-vy')) return; m.setAttribute('data-vy','1'); m.innerHTML='<img src="'+LOGO+'" alt="Vyavhar by RMS">'; });
-    var t=document.getElementById('brandTitle'); if(t&&!/Vyavhar/.test(t.textContent)) t.textContent='Vyavhar by RMS';
+    var t=document.getElementById('brandTitle'); if(t&&/^\s*Vivaah Suite\s*$/.test(t.textContent)) t.textContent='Vyavhar by RMS';
     var g=document.getElementById('brandTagline'); if(g&&!/Remembered/.test(g.textContent)) g.textContent='Every Vyavhar, Remembered.';
     var mt=document.getElementById('mobTopTitle'); if(mt&&!/Vyavhar/.test(mt.textContent)) mt.textContent='Vyavhar by RMS';
     var ms=document.getElementById('mobTopSub'); if(ms&&!/Remembered/.test(ms.textContent)) ms.textContent='Every Vyavhar, Remembered.';
@@ -191,7 +192,7 @@ if(window.VL_OC){ (function(){
   var LOGO='/icons/occasion-logo.png';
   function fix(){ try{
     [].forEach.call(document.querySelectorAll('.vj-mark'),function(m){ if(m.getAttribute('data-oc')) return; m.setAttribute('data-oc','1'); m.innerHTML='<img src="'+LOGO+'" alt="Occasion Calendar by RMS">'; });
-    var t=document.getElementById('brandTitle'); if(t&&!/Occasion/.test(t.textContent)) t.textContent='Occasion Calendar by RMS';
+    var t=document.getElementById('brandTitle'); if(t&&/^\s*Vivaah Suite\s*$/.test(t.textContent)) t.textContent='Occasion Calendar by RMS';
     var g=document.getElementById('brandTagline'); if(g&&!/Celebration/.test(g.textContent)) g.textContent='Never Miss a Celebration';
     var mt=document.getElementById('mobTopTitle'); if(mt&&!/Occasion/.test(mt.textContent)) mt.textContent='Occasion Calendar by RMS';
     var ms=document.getElementById('mobTopSub'); if(ms&&!/Celebration/.test(ms.textContent)) ms.textContent='Never Miss a Celebration';
@@ -2672,6 +2673,7 @@ html.vl-oc .oc-today{background:#F6E9E3;border-color:#B08880}
 html.vl-oc .oc-d{background:#F7EFE8}
 .oc-today .btn{margin-top:8px}
 .oc-mon{font-weight:700;color:var(--ev-a);font-size:13px;margin:12px 0 2px}
+.oc-person{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line,#eee)}.oc-pa{flex:none;width:40px;height:40px;border-radius:50%;background:#1B2A4E;color:#E2B8AE;display:flex;align-items:center;justify-content:center;font:700 17px Inter,sans-serif}.oc-pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.oc-pchip{border:1px solid #E6D8C6;background:#FBF6EE;border-radius:999px;padding:4px 10px;font:600 12px Inter,sans-serif;color:#1B2A4E;cursor:pointer}
 .oc-row{display:flex;gap:10px;align-items:center;border-top:1px solid #EFE4CF;padding:9px 2px}
 .oc-d{flex:0 0 46px;text-align:center;background:var(--ev-bg);border-radius:10px;padding:5px 0;display:flex;flex-direction:column}
 .oc-d b{font-size:17px;color:var(--ev-a)}.oc-d span{font-size:11px;color:#6b5a4a}
@@ -4186,6 +4188,7 @@ saasInit();
     </div>
   </div>
   <div class="sec-body collapsed" id="timelineSecBody">
+    <div id="vlFnStrip" class="vlfn" style="margin:14px 16px 6px"></div>
   <!-- EVENT TIMELINE -->
   <div class="event-timeline-card" style="box-shadow:none;border-radius:0;margin-bottom:0;">
     <div class="event-timeline-head">
@@ -5033,7 +5036,6 @@ saasInit();
     </div>
   </div>
   <div class="sec-body collapsed" id="epSecBody">
-    <div id="vlFnStrip" class="vlfn"></div>
     <div class="ep-tabs" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;">
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button class="ep-tab active" onclick="epShowTab('catering',this)">&#127869;&#65039; Catering</button>
@@ -9484,7 +9486,7 @@ async function loadCoupleBranding(email) {
       };
       if (names) {
         var brandTitle = document.getElementById('brandTitle');
-        if (brandTitle) brandTitle.textContent = window.VL_JASHN ? names : names + ' — Vivaah Suite';
+        if (brandTitle) brandTitle.textContent = names;
         document.title = names + (window.VL_JASHN ? ' — Jashn by RMS' : ' — Vivaah Suite');
         var mobTitle = document.getElementById('mobTopTitle');
         if (mobTitle) mobTitle.textContent = (window.VL_JASHN ? '🎉 ' : '🌸 ') + names;
@@ -11611,7 +11613,7 @@ var noKidsFunctions = {}; // {eventName: true} — loaded from localStorage
 /* Guest list & reminders state */
 const WEDDING_EVENTS = ['Kankotri', 'Ganesh-Grahshanti', 'Mosalu', 'Mehendi', 'Sangeet', 'Haldi', 'Marriage', 'Reception'];
 /* ── OUR FUNCTIONS (27 Dec 2026) ─────────────────────────────────────────────
-   The 8 Vivaah Suite functions stay as they are. A customer may remove any of them except Marriage, and add up to 8 of
+   The 8 Vivaah Suite functions stay as they are. A customer may remove any of them except Marriage, and add up to 12 of
    their own. Removing only hides a function: nothing saved for it is deleted, and "Bring back" shows it again.
    WEDDING_EVENTS is changed in place (same array), so every screen that reads it shows the customer's own list.
    Saved in branding.fn = { hidden:[names], custom:[{n, after, date}] } in the customer's own sheet.
@@ -11619,7 +11621,7 @@ const WEDDING_EVENTS = ['Kankotri', 'Ganesh-Grahshanti', 'Mosalu', 'Mehendi', 'S
    change in the list never moves saved numbers. */
 const VL_FN_BASE = WEDDING_EVENTS.slice();
 const VL_FN_LOCKED = 'Marriage';
-const VL_FN_MAX_OWN = 8;
+const VL_FN_MAX_OWN = 12;
 const VL_FN_SUGGEST = [
   ['Gujarati', ['Mameru','Pithi','Garba / Dandiya','Sanji (Lagna geet)','Mandap Muhurat','Chundadi','Gruh Pravesh']],
   ['North Indian', ['Roka','Sagai / Tilak','Mayra / Bhaat','Chooda','Sehra Bandi','Baraat','Jaggo','Pag Phera']],
@@ -12290,7 +12292,7 @@ function applyBranding(){
   try{ vlApplyFunctions(); vlFnRenderStrip(); }catch(e){}
   // the family's names win over the plain product name, whichever of the two loads first
   var _cn = (window.__vlCouple && window.__vlCouple.names) || '';
-  document.getElementById('brandTitle').textContent = branding.title || (_cn ? (window.VL_JASHN ? _cn : _cn + ' — Vivaah Suite') : 'Vivaah Suite');
+  document.getElementById('brandTitle').textContent = branding.title || (_cn ? _cn : 'Vivaah Suite');
   document.getElementById('brandTagline').textContent = branding.tagline || 'Wedding vendor budget & payment intelligence';
   document.title = window.VL_JASHN ? (branding.title ? branding.title + ' — Jashn by RMS' : 'Jashn by RMS — Family celebrations') : (branding.title || 'Vivaah Suite') + ' — Wedding Vendor Budget';
   const defaultLogo = document.getElementById('defaultLogo');
@@ -20145,6 +20147,7 @@ function runGlobalSearch(q, gsInput, gsResults){
       <div class="mob-sec-sub">All events — dates, venues and schedules</div>
       <div class="mob-sec-badges" id="mobTlBadges"></div>
     </div>
+    <div id="vlFnStripMob" class="vlfn" style="margin:10px 12px 0"></div>
     <div class="tl-phcal-m"><button class="btn btn-ghost tl-phcal" type="button" onclick="vlTlPhone()">📲 Add all functions to my phone calendar</button></div>
     <div class="mob-tl-wrap" id="mobTlList"></div>
   </div>
@@ -20204,7 +20207,6 @@ function runGlobalSearch(q, gsInput, gsResults){
       <button class="mob-evt-chip" id="mobEPTab6" onclick="mobEPTab(6)">Reminders</button>
       <button class="mob-evt-chip" id="mobEPTab7" onclick="mobEPTab(7)">Covers</button>
     </div>
-    <div id="vlFnStripMob" class="vlfn" style="margin:10px 12px 0"></div>
     <div id="mobEPContent" style="padding:12px;padding-bottom:72px;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;">
       <div class="mob-empty">Tap a tab above to view</div>
     </div>
@@ -24813,6 +24815,9 @@ window.renderRsvpTracker = function() {
   function vyCard(){ return rmsCard('<img src="https://vyavhar.rmsfincoresolutions.com/icons/icon-96x96.png" alt="" style="width:30px;height:30px;border-radius:7px;vertical-align:middle">','Vyavhar by RMS','Shagun register for life: who gave what, cash, gold, silver and gifts. Free with your Vivaah or Jashn plan.','https://vyavhar.rmsfincoresolutions.com/'); }
   function ocCard(){ return rmsCard('<img src="https://occasion.rmsfincoresolutions.com/icons/occasion-mark.png" alt="" style="width:30px;height:30px;border-radius:7px;vertical-align:middle">','Occasion Calendar by RMS','Birthdays, anniversaries and remembrance days, with phone reminders and ready wishes. Free with your Vivaah or Jashn plan.','https://occasion.rmsfincoresolutions.com/'); }
   function stripHtml(){
+    /* the other RMS apps are shown once, in the scrolling "RMS family of apps" strip, so no separate cards here */
+    /* Vivaah shows no Jashn trial cards: Jashn is in the RMS family strip; Jashn's own app keeps "More celebrations on Jashn" */
+    if(window.VL_SOLO||!window.VL_JASHN) return '';
     if(window.VL_SOLO){
       if(!signedSaas()) return '';
       return '<div class="vp-strip"><div class="vp-st-h">More from RMS</div><div class="vp-st-row">'
@@ -24827,7 +24832,7 @@ window.renderRsvpTracker = function() {
       var used=!!(ents()&&ents()[p.id]);
       return '<div class="vp-card" data-p="'+p.id+'"><div class="vp-c-ic">'+p.ic+'</div><div class="vp-c-n">'+esc(p.name)+'</div><div class="vp-c-b">'+esc(p.blurb)+'</div>'
         +(used?'<button type="button" class="vp-btn" data-vpact="plans" data-p="'+p.id+'">View plans</button>':'<button type="button" class="vp-btn" data-vpact="trial" data-p="'+p.id+'">Start free trial</button><button type="button" class="vp-btn2" data-vpact="plans" data-p="'+p.id+'">View plans</button>')+'</div>';
-    }).join('')+vyCard()+ocCard()+'</div></div>';
+    }).join('')+'</div></div>';
   }
   function placeStrip(){
     var h=stripHtml();
@@ -26102,7 +26107,7 @@ window.vlCal=(function(){
   'use strict';
   var RV='Data!J1:J40', RO='Data!K1:K10', NV=40, NO=10, LSV='vs-vy-', LSO='vs-oc-', CH=45000;
   var V=null, O=null, forId=null, st='idle', vDirty=false, oDirty=false, vT=null, oT=null, saveMsg='';
-  var tab='vy', q='', vf='all', form=null, fam='', came=null, oview='soon', oform=null, wish=null, seq=0, phone=false;
+  var tab='vy', q='', vf='all', form=null, fam='', came=null, oview='soon', oq='', oform=null, wish=null, seq=0, phone=false;
   function $(i){ return document.getElementById(i); }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function sid(){ try{ return (typeof googleAccessToken!=='undefined'&&googleAccessToken&&typeof sheetId!=='undefined'&&sheetId)?String(sheetId):''; }catch(e){ return ''; } }
@@ -26159,8 +26164,11 @@ window.vlCal=(function(){
   async function doSave(id,w){
     var obj=w==='v'?V:O; if(!obj||st!=='ok'||sid()!==id||forId!==id||viewer()) return;
     obj.updated=Date.now(); cPut((w==='v'?LSV:LSO)+id,obj);
-    try{ await writeRange(id,w==='v'?RV:RO,w==='v'?NV:NO,obj); if(w==='v') vDirty=false; else oDirty=false; saveMsg='Saved'; }
-    catch(e){ saveMsg=String(e.message)==='toolarge'?'Too large to sync; kept on this device.':'Not synced yet; kept on this device.'; }
+    try{ await writeRange(id,w==='v'?RV:RO,w==='v'?NV:NO,obj); if(w==='v') vDirty=false; else oDirty=false; saveMsg='Saved to your Google Sheet ✓'; doSave['r'+w]=0; }
+    catch(e){
+      if(String(e.message)==='toolarge') saveMsg='Too large to save to your Google Sheet; kept on this device.';
+      else { var r=(doSave['r'+w]||0)+1; doSave['r'+w]=r; saveMsg=r<=5?'Saving to your Google Sheet… (trying again)':'Not saved to your Google Sheet yet. Kept on this device; tap Sync Now.'; if(r<=5) setTimeout(function(){ if((w==='v'?vDirty:oDirty)) doSave(id,w); },r*8000); }
+    }
     paint(); badges();
   }
   function paint(){ var s=$('famSave'); if(s) s.textContent=saveMsg; }
@@ -26370,8 +26378,25 @@ window.vlCal=(function(){
     var h=(window.VL_OC?banner():'')+'<div class="ev-card"><div class="ev-h">📅 Family occasions</div>'
       +'<div class="vy-note">Birthdays, anniversaries and remembrance days, every year, with a ready wish to send on WhatsApp.</div>';
     T.forEach(function(x){ h+='<div class="oc-today"><b>Today: '+occTitle(x.o,x.d)+'</b><div class="vy-sub">'+esc([x.o.rel,x.o.ph?'WhatsApp '+x.o.ph:''].filter(Boolean).join(' · '))+'</div><button type="button" class="btn btn-primary" data-fm="wish" data-v="'+esc(x.o.i)+'">'+(x.o.t==='punya'?'Send a remembrance message':'Send wish')+'</button></div>'; });
-    h+='<div class="vy-tabs">'+[['soon','Next 30 days'],['all','All, by month']].map(function(x){ return '<button type="button" class="vy-tb'+(oview===x[0]?' on':'')+'" data-fm="ov" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>';
-    if(!L.length) h+='<div class="vy-empty">'+(oview==='soon'?'Nothing in the next 30 days.':'No occasions saved yet. Tap <b>+ Add an occasion</b>.')+'</div>';
+    var ALL=(O&&O.list)||[], qq=String(oq||'').trim().toLowerCase();
+    var hit=function(o){ if(!qq) return true; var T3=OTYPES[o.t]||OTYPES.other; return [o.n,o.rel,o.ph,o.lb,T3[0]].join(' ').toLowerCase().indexOf(qq)>=0; };
+    var ppl={}; ALL.forEach(function(o){ var k=String(o.n||'').trim().toLowerCase(); if(k) ppl[k]=1; });
+    if(ALL.length) h+='<input type="search" id="ocQ" data-keep="1" class="vy-q" placeholder="🔍 Search a name, relation or occasion" value="'+esc(oq)+'" autocomplete="off">';
+    h+='<div class="vy-tabs">'+[['soon','Next 30 days'],['all','All, by month'],['people','👥 People ('+Object.keys(ppl).length+')']].map(function(x){ return '<button type="button" class="vy-tb'+(oview===x[0]?' on':'')+'" data-fm="ov" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>';
+    if(qq){ L=(oview==='soon'?upcoming(30):upcoming(null)).filter(function(x){ return hit(x.o); }); }
+    if(oview==='people'){
+      var G={}, order=[];
+      upcoming(null).forEach(function(x){ if(!hit(x.o)) return; var k=String(x.o.n||'').trim().toLowerCase(); if(!G[k]){ G[k]={n:String(x.o.n||'').trim(),rel:x.o.rel||'',ph:x.o.ph||'',items:[]}; order.push(k); } if(!G[k].rel&&x.o.rel) G[k].rel=x.o.rel; if(!G[k].ph&&x.o.ph) G[k].ph=x.o.ph; G[k].items.push(x); });
+      order.sort(function(a,b){ return G[a].n.localeCompare(G[b].n); });
+      if(!order.length) h+='<div class="vy-empty">'+(qq?'Nobody matches “'+esc(oq)+'”.':'No one added yet. Tap <b>+ Add an occasion</b>.')+'</div>';
+      order.forEach(function(k){ var g=G[k];
+        h+='<div class="oc-person"><div class="oc-pa">'+esc((g.n[0]||'?').toUpperCase())+'</div><div class="vy-main"><b>'+esc(g.n)+'</b><div class="vy-sub">'+esc([g.rel,g.ph?'WhatsApp '+g.ph:''].filter(Boolean).join(' · ')||'—')+'</div><div class="oc-pchips">'
+          +g.items.map(function(x){ var T2=OTYPES[x.o.t]||OTYPES.other, lbl=x.o.t==='other'?(x.o.lb||T2[0]):T2[0]; return '<button type="button" class="oc-pchip" data-fm="'+(viewer()?'wish':'oedit')+'" data-v="'+esc(x.o.i)+'">'+T2[1]+' '+esc(lbl)+' · '+x.d.getDate()+' '+x.d.toLocaleString('en-IN',{month:'short'})+' · '+(x.n===0?'today':x.n===1?'tomorrow':'in '+x.n+' days')+'</button>'; }).join('')
+          +'</div></div><div class="oc-act"><button type="button" class="btn btn-ghost" data-fm="wish" data-v="'+esc(g.items[0].o.i)+'">'+(g.items[0].o.t==='punya'?'Message':'Wish')+'</button></div></div>';
+      });
+      L=[];
+    }
+    else if(!L.length) h+='<div class="vy-empty">'+(qq?'Nothing matches “'+esc(oq)+'”.':(oview==='soon'?'Nothing in the next 30 days.':'No occasions saved yet. Tap <b>+ Add an occasion</b>.'))+'</div>';
     var lastM='';
     L.forEach(function(x){
       var m=x.d.toLocaleString('en-IN',{month:'long',year:'numeric'}); if(oview==='all'&&m!==lastM){ h+='<div class="oc-mon">'+esc(m)+'</div>'; lastM=m; }
@@ -26632,6 +26657,7 @@ window.vlCal=(function(){
   });
   document.addEventListener('input',function(ev){
     var t=ev.target; if(!t) return;
+    if(t.id==='ocQ'){ oq=t.value; clearTimeout(window._ocQT); window._ocQT=setTimeout(function(){ var p=t.selectionStart; t.blur(); render(); var n=$('ocQ'); if(n){ n.focus(); try{ n.setSelectionRange(p,p); }catch(x){} } },300); return; }
     if(t.id==='vyQ'){ q=t.value; clearTimeout(window._vyQT); window._vyQT=setTimeout(function(){ var p=t.selectionStart; t.blur(); render(); var n=$('vyQ'); if(n){ n.focus(); try{ n.setSelectionRange(p,p); }catch(x){} } },350); return; }
     if(t.id==='ocWish'&&wish){ wish.txt=t.value; return; }
     if(t.id==='ocMem'&&wish){ wish.mem=t.value; return; }
@@ -27035,7 +27061,7 @@ window.vlCal=(function(){
     var r=document.getElementById('rmsFamRib');
     if(!tok()){ if(r) r.remove(); var q=document.getElementById('rmsFamRibMob'); if(q) q.remove(); return; }
     var sp=document.getElementById('vsSponsors'), fl=document.getElementById('vlFbLap');
-    var anchor=(sp&&sp.offsetParent)?sp:((fl&&fl.offsetParent)?fl:null);
+    var anchor=(fl&&fl.offsetParent)?fl:((sp&&sp.offsetParent)?sp:null);
     if(!r){ r=document.createElement('div'); r.id='rmsFamRib'; r.innerHTML=ribbon(); }
     if(anchor&&anchor.parentNode){ if(r.previousElementSibling!==anchor) anchor.parentNode.insertBefore(r,anchor.nextSibling); r.className='rfr-in'; }
     else if(r.nextElementSibling!==ft){ ft.parentNode.insertBefore(r,ft); r.className=''; }
@@ -27053,7 +27079,8 @@ window.vlCal=(function(){
    +'.rfr-p img{width:36px;height:36px;border-radius:9px;object-fit:contain;flex:none;background:#fff}'
    +'.rfr-p span{flex:1;min-width:0}.rfr-p b{display:block;font-size:13.5px;line-height:1.2}.rfr-p small{display:block;font-size:11.5px;color:#666;line-height:1.3;white-space:normal}'
    +'.rfr-p i{font-style:normal;color:#fff;font-weight:700;font-size:12px;border-radius:999px;padding:5px 11px;flex:none}'
-   +'@media (prefers-reduced-motion:reduce){.rfr-t{animation:none}.rfr-w{overflow-x:auto}}';
+   +'@media (prefers-reduced-motion:reduce){.rfr-t{animation:none}.rfr-w{overflow-x:auto}}'
+   +'@media (max-width:767px){#rmsFamRib{display:none!important}}@media (min-width:768px){#rmsFamRibMob{display:none!important}}';
     document.head.appendChild(cs); }
   /* On computers, when the footer comes into view, the "Your plan ends…" / "Free trial" pill moves to the middle of the footer,
      just above the Feedback link, so it no longer covers the RMS logo. It goes back to the bottom-left when you scroll up. */
@@ -27080,6 +27107,165 @@ window.vlCal=(function(){
   setTimeout(function(){ try{ placeRibbon(); }catch(x){} },4000);
   setInterval(function(){ try{ place(); }catch(x){} },2500);
   setTimeout(function(){ try{ place(); timeChecks(); }catch(x){} },4000);
+})();
+</script>
+<script>
+/* Slim phone header (28 Dec 2026), the same in all four apps:
+   line 1 = app logo + name, then one Sync button (Google + replies), Plan and Sign out;
+   line 2 = the couple / family name on one line. The big Google account card is folded into the Sync button. */
+(function(){
+  function el(id){ return document.getElementById(id); }
+  function brand(){
+    if(window.VL_SOLO_ID==='vyavhar') return ['/icons/icon-96x96.png','VYAVHAR BY RMS'];
+    if(window.VL_SOLO_ID==='occasion') return ['/icons/occasion-mark.png','OCCASION BY RMS'];
+    if(window.VL_JASHN) return ['/icons/icon-96x96.png','JASHN BY RMS'];
+    return ['/icons/icon-96x96.png','VIVAAH SUITE'];
+  }
+  function gIn(){ var g=el('mobGIn'); return !!(g&&g.style.display&&g.style.display!=='none'); }
+  function css(){
+    if(el('nhCss')) return; var c=document.createElement('style'); c.id='nhCss'; c.textContent=
+     '@media (max-width:767px){'
+    +'#mobApp .mob-topbar{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"b a" "t t";row-gap:5px;column-gap:8px;padding:8px 12px 9px!important;align-items:center}'
+    +'#mobApp .mob-topbar>.nh-brand{grid-area:b}#mobApp .mob-topbar>.mob-top-left{grid-area:t;min-width:0}#mobApp .mob-topbar>div:last-child{grid-area:a;gap:6px!important}'
+    +'.nh-brand{display:flex;align-items:center;gap:7px;min-width:0}.nh-brand img{width:24px;height:24px;border-radius:6px;flex:none;background:#fff;object-fit:contain;box-shadow:0 0 0 1px rgba(232,199,119,.55)}'
+    +'.nh-brand b{font:700 11px Inter,sans-serif;letter-spacing:.14em;color:#E8C777;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'#mobApp .mob-top-left>div{min-width:0}#mobApp .mob-top-left>div>div{display:flex;align-items:baseline;gap:8px;min-width:0}'
+    +'#mobTopTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Georgia,serif;font-size:17px;line-height:1.2}#mobTopSub{white-space:nowrap;font-size:11px!important;margin:0!important;flex:none}'
+    +'#mobSyncDot,#mobBtnSyncKV{display:none!important}'
+    +'.nh-chip,#btnPlanMob,#mobApp .mob-topbar .mob-btn-signout{display:inline-flex!important;align-items:center;gap:5px;height:26px;padding:0 9px!important;border-radius:13px!important;background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.28)!important;color:#fff!important;font:600 11px Inter,sans-serif!important;white-space:nowrap;cursor:pointer}'
+    +'#mobApp .mob-topbar .mob-btn-signout{width:26px;padding:0!important;justify-content:center;font-size:13px!important}'
+    +'.nh-dot{width:7px;height:7px;border-radius:50%;background:#F5A623;box-shadow:0 0 0 2px rgba(245,166,35,.25)}.nh-dot.ok{background:#4CD964;box-shadow:0 0 0 2px rgba(76,217,100,.25)}.nh-dot.busy{animation:mobPulse 1s infinite}'
+    +'#mobApp .mob-gbar-in{display:none!important}#mobApp .mob-gbar.nh-hide{display:none!important}'
+    +'#mobApp .mob-gbar{margin:8px 10px 2px!important;padding:8px 12px!important}#mobApp .mob-gbar-out{display:flex;align-items:center;justify-content:space-between;gap:10px}'
+    +'#mobApp .mob-gbar-out .mob-gbar-title{margin:0!important;font-size:12.5px!important}#mobApp .mob-btn-google{padding:5px 10px!important;font-size:12px!important;border-radius:16px!important;flex:none}'
+    +'.nh-pop{position:absolute;right:10px;top:42px;z-index:200;background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:11px 12px;width:min(270px,calc(100vw - 20px));font:13px Inter,sans-serif;color:#333}'
+    +'.nh-pop .e{font-weight:700;color:var(--maroon,#5C1A2B);margin:2px 0 6px;word-break:break-all}.nh-pop .row{display:flex;gap:8px;margin-top:6px}.nh-pop button{flex:1;border-radius:9px;padding:8px 6px;font:700 12.5px Inter,sans-serif;border:1px solid #E3D7C2;background:#fff;color:#333;cursor:pointer}.nh-pop button.p{background:#5C1A2B;color:#fff;border-color:#5C1A2B}'
+    +'html.vl-jashn .nh-pop button.p{background:#2B2D6E;border-color:#2B2D6E}html.vl-vy .nh-pop button.p{background:#0A2D5E;border-color:#0A2D5E}html.vl-oc .nh-pop button.p{background:#1B2A4E;border-color:#1B2A4E}'
+    +'}';
+    document.head.appendChild(c);
+  }
+  function kvSync(){ var b=el('mobBtnSyncKV'); if(b&&!b.disabled) b.click(); }
+  function closePop(){ var p=el('nhPop'); if(p) p.remove(); }
+  function openPop(){
+    var tb=document.querySelector('#mobApp .mob-topbar'); if(!tb) return; if(el('nhPop')){ closePop(); return; }
+    var p=document.createElement('div'); p.id='nhPop'; p.className='nh-pop';
+    if(gIn()){
+      var em=(el('mobGName')||{}).textContent||'', stt=(el('mobGSync')||{}).textContent||'';
+      p.innerHTML='<div style="font-size:11.5px;color:#888">Saved to the Google Sheet of</div><div class="e">'+em.replace(/[<>&]/g,'')+'</div><div style="font-size:11.5px;color:#2E7D32">'+stt.replace(/[<>&]/g,'')+'</div>'
+        +'<div class="row"><button type="button" class="p" data-nh="sync">⟳ Sync now</button><button type="button" data-nh="gout">Sign out of Google</button></div>';
+    } else {
+      p.innerHTML='<div style="font-weight:700;color:#333">Not saved to Google yet</div><div style="font-size:12px;color:#666;margin-top:3px">Sign in with Google to keep a copy in your own Google Sheet and see it on every phone and computer.</div>'
+        +'<div class="row"><button type="button" class="p" data-nh="gin">Sign in with Google</button><button type="button" data-nh="kv">⟳ Refresh</button></div>';
+    }
+    p.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-nh]'); if(!b) return; var k=b.getAttribute('data-nh'); closePop();
+      try{ if(k==='sync'){ if(typeof mobSyncNow==='function') mobSyncNow(); kvSync(); }
+        else if(k==='gout'){ if(typeof mobSignOut==='function') mobSignOut(); }
+        else if(k==='gin'){ if(typeof mobGoogleSignIn==='function') mobGoogleSignIn(); }
+        else if(k==='kv'){ kvSync(); } }catch(x){} });
+    tb.appendChild(p);
+  }
+  document.addEventListener('click',function(e){ var p=el('nhPop'); if(p&&!p.contains(e.target)&&!(e.target.closest&&e.target.closest('#nhSync'))) closePop(); });
+  function fit(){ var t=el('mobTopTitle'); if(!t||!t.offsetParent) return; var f=17; t.style.fontSize=f+'px'; while(t.scrollWidth>t.clientWidth+1&&f>13){ f-=.5; t.style.fontSize=f+'px'; } }
+  function build(){
+    var tb=document.querySelector('#mobApp .mob-topbar'); if(!tb) return; css();
+    if(!tb.querySelector('.nh-brand')){ var B=brand(), d=document.createElement('div'); d.className='nh-brand'; d.innerHTML='<img src="'+B[0]+'" alt=""><b'+(B[1].length>14?' style="letter-spacing:.05em;font-size:10.5px"':'')+'>'+B[1]+'</b>'; tb.insertBefore(d,tb.firstChild); }
+    var act=tb.lastElementChild; if(act&&act.classList.contains('nh-pop')) act=act.previousElementSibling;
+    var so=tb.querySelector('.mob-btn-signout:not(#mobBtnBack)'); if(so&&!so.getAttribute('data-nh')){ so.setAttribute('data-nh','1'); so.setAttribute('title','Sign out'); so.setAttribute('aria-label','Sign out'); so.innerHTML='&#x21A9;'; }
+    var c=el('nhSync'); if(!c&&act){ c=document.createElement('button'); c.type='button'; c.id='nhSync'; c.className='nh-chip'; c.addEventListener('click',function(e){ e.stopPropagation(); openPop(); }); var pl=el('btnPlanMob'); act.insertBefore(c,pl||act.firstChild); }
+    var on=gIn(), busy=((el('mobSyncDot')||{}).className||'').indexOf('busy')>=0;
+    var want='<span class="nh-dot'+(on?' ok':'')+(busy?' busy':'')+'"></span>'+(on?'Synced':'Not synced')+' ⟳';
+    if(c&&c.innerHTML!==want) c.innerHTML=want;
+    var gb=document.querySelector('#mobApp .mob-gbar'); if(gb) gb.classList.toggle('nh-hide',on);
+    var gt=document.querySelector('#mobApp .mob-gbar-out .mob-gbar-title'); if(gt&&gt.textContent!=='☁️ Keep a copy in your Google Sheet') gt.textContent='☁️ Keep a copy in your Google Sheet';
+    var bg=document.querySelector('#mobApp .mob-btn-google'); if(bg&&!bg.getAttribute('data-nh')){ bg.setAttribute('data-nh','1'); var im=bg.querySelector('img'); bg.textContent=''; if(im) bg.appendChild(im); bg.appendChild(document.createTextNode(' Sign in')); }
+    var B2=brand()[1], tt=el('mobTopTitle');
+    if(tt){ var plain=tt.textContent.replace(/^[^A-Za-z\u0900-\u0D7F]+/,'').trim().toUpperCase(); tt.style.display=(plain&&(plain===B2||plain.replace(/ BY RMS$/,'')===B2.replace(/ BY RMS$/,'')||plain===B2+' BY RMS'))?'none':''; }
+    fit();
+  }
+  if(window.innerWidth<768||/Mobi|Android|iPhone/.test(navigator.userAgent)){ setTimeout(build,600); setInterval(function(){ try{ build(); }catch(x){} },1000); window.addEventListener('resize',function(){ try{ fit(); }catch(x){} }); }
+})();
+</script>
+<script id="vl-order-brand">
+/* 28 Dec: one look for every page, in all four apps.
+   1. Vivaah: the Events and Invitations tile leaves (it lives in Jashn now). Anyone who already saved family events in Vivaah keeps the tile.
+   2. An odd last tile on the computer home spreads across the full row.
+   3. Every page ends the same way: Trusted vendors (Home only) → Feedback → The RMS family of apps → footer.
+   4. The RMS family strip says what each app means for this customer: FREE with your plan, Try free for 7 days, or Open.
+   5. The app's own logo and name always sit on the right of the computer header; the customer's names stay on the left. */
+(function(){
+  var H=document.documentElement, J=!!window.VL_JASHN, VY=!!window.VL_VY, OC=!!window.VL_OC, VIV=!J&&!window.VL_SOLO;
+  var B=VY?{n:'Vyavhar by RMS',ic:'/icons/icon-96x96.png',c:'#0A2D5E',s:'#B9821F'}:OC?{n:'Occasion Calendar by RMS',ic:'/icons/occasion-mark.png',c:'#1B2A4E',s:'#9C726A'}:J?{n:'Jashn by RMS',ic:'/icons/icon-96x96.png',c:'#2B2D6E',s:'#D6336C'}:{n:'Vivaah Suite',ic:'/icons/icon-96x96.png',c:'#5C1A2B',s:'#B8862F'};
+  var css=document.createElement('style'); css.id='vlOrderCss'; css.textContent=
+    'html.vl-viv body:not(.vl-hasev):not(.vp-nowed) #vsHome .vs-tile[data-h="vsEvtHeader"],html.vl-viv body:not(.vl-hasev):not(.vp-nowed) #mobEvtCard,html.vl-viv body:not(.vl-hasev):not(.vp-nowed) #mobTabEvt{display:none!important}'
+   +'#vsHome .vs-tile.vs-wide{grid-column:1/-1}'
+   +'#vlFnStrip:empty,#vlFnStripMob:empty{display:none}html:not(.vl-viv) #vlFnStrip,html:not(.vl-viv) #vlFnStripMob{display:none!important}'
+   +'#vsExtras{clear:both}#vsExtras:empty{display:none}'
+   +'.rfr-bd{display:block;margin-top:3px;font-weight:800;font-size:10.5px;line-height:1.25}'
+   +'#vsBrandR{display:none}'
+   +'@media(min-width:768px){.topbar .brand-mark{flex:1 1 100%;min-width:0}.topbar .brand-mark .brand{min-width:0}'
+   +'#vsBrandR{display:flex;align-items:center;gap:10px;margin-left:auto;flex:none;padding:2px 0 2px 16px;text-decoration:none;background:transparent}'
+   +'#vsBrandR img{width:46px;height:46px;border-radius:12px;object-fit:contain;flex:none}'
+   +'#vsBrandR span{display:flex;flex-direction:column;line-height:1.05}'
+   +'#vsBrandR b{font-family:"Cormorant Garamond",serif;font-weight:700;font-size:23px;letter-spacing:.4px;white-space:nowrap}'
+   +'#vsBrandR small{font-family:Inter,sans-serif;font-weight:700;font-size:9.5px;letter-spacing:1.6px;margin-top:4px;white-space:nowrap}}'
+   +'@media(min-width:768px) and (max-width:1050px){#vsBrandR b{font-size:19px}#vsBrandR small{font-size:8.5px;letter-spacing:1.2px}#vsBrandR img{width:38px;height:38px}}';
+  document.head.appendChild(css);
+  function $(i){ return document.getElementById(i); }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function brand(){
+    var bm=document.querySelector('.topbar .brand-mark'); if(!bm) return;
+    var r=$('vsBrandR');
+    if(!r){ r=document.createElement('div'); r.id='vsBrandR'; r.setAttribute('aria-label',B.n);
+      r.innerHTML='<img src="'+B.ic+'" alt=""><span><b style="color:'+B.c+'">'+esc(B.n)+'</b><small style="color:'+B.s+'">A PRODUCT OF RMS FINCORE</small></span>'; }
+    if(r.parentNode!==bm||bm.lastElementChild!==r) bm.appendChild(r);
+    /* the brand is on the right now, so the customer's own title shows only their names */
+    var t=$('brandTitle'); if(t){ var x=t.textContent, y=x.replace(/\s*[—–-]\s*(Vivaah Suite|Jashn by RMS|Vyavhar by RMS|Occasion Calendar by RMS)\s*$/,'');
+      /* when no names are set yet, the left side would repeat the brand; it shows a plain title instead */
+      if(y.replace(/^[^A-Za-z]+/,'').trim()===B.n) y=VY?'My shagun register':OC?'My family dates':J?'Our celebrations':'Our Wedding';
+      if(y&&y!==x) t.textContent=y; }
+  }
+  function tiles(){
+    var hm=$('vsHome'); if(!hm) return;
+    var L=[].filter.call(hm.querySelectorAll('.vs-tile'),function(t){ return t.offsetParent!==null||t.classList.contains('vs-wide'); });
+    L=L.filter(function(t){ return getComputedStyle(t).display!=='none'; });
+    [].forEach.call(hm.querySelectorAll('.vs-tile.vs-wide'),function(t){ if(t!==L[L.length-1]||L.length%2===0) t.classList.remove('vs-wide'); });
+    if(L.length%2===1) L[L.length-1].classList.add('vs-wide');
+  }
+  var evChecked=0;
+  function events(){
+    if(!VIV) return;
+    try{ var v=window.vsEvt; if(!v) return; var n=v.evList().length; document.body.classList.toggle('vl-hasev',n>0);
+      if(!n&&!evChecked&&typeof sessionStorage!=='undefined'){ evChecked=1; v.load().then(function(){ try{ document.body.classList.toggle('vl-hasev',v.evList().length>0); }catch(e){} }).catch(function(){ evChecked=0; }); }
+    }catch(e){}
+  }
+  function extras(){
+    var w=document.querySelector('.wrap'); if(!w) return;
+    var box=$('vsExtras'); if(!box){ box=document.createElement('div'); box.id='vsExtras'; }
+    if(box.parentNode!==w||w.lastElementChild!==box){ var ft=$('pageFooter'); if(ft&&ft.parentNode===w) w.insertBefore(box,ft); else w.appendChild(box); }
+    ['vsSponsors','vpStripLap','vlFbLap','rmsFamRib'].forEach(function(id,i,a){ var e=$(id); if(!e) return; var prev=null; for(var k=i-1;k>=0;k--){ prev=$(a[k]); if(prev&&prev.parentNode===box) break; prev=null; }
+      if(e.parentNode!==box||(prev?e.previousElementSibling!==prev:box.firstElementChild!==e)){ if(prev) box.insertBefore(e,prev.nextSibling); else box.insertBefore(e,box.firstChild); } });
+  }
+  function fmt(iso){ try{ return new Date(iso).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}); }catch(e){ return ''; } }
+  function labels(){
+    var sb=window.__vlSub, P=(sb&&sb.products)||null; if(!P) return;
+    var famOk=['engagement','babyshower','housewarming','birthday','anniversary','puja'].some(function(k){ return P[k]&&P[k].ok; });
+    [].forEach.call(document.querySelectorAll('#rmsFamRib .rfr-p,#rmsFamRibMob .rfr-p'),function(a){
+      var h=a.getAttribute('href')||'', t='', col='', btn='Open';
+      if(/vyavhar\./.test(h)||/occasion\./.test(h)){ var x=P[/vyavhar\./.test(h)?'vyavhar':'occasion'];
+        if(x&&x.ok&&x.status!=='trial'&&x.expiryDate){ t='🎁 FREE with your plan · until '+fmt(x.expiryDate); col='#1E6B3A'; } }
+      else if(/jashn\./.test(h)){ if(!famOk){ t='Try free for 7 days'; col='#B8275A'; btn='Try'; } }
+      var sp=a.querySelector('span'), bd=a.querySelector('.rfr-bd');
+      if(t){ if(!bd){ bd=document.createElement('em'); bd.className='rfr-bd'; bd.style.fontStyle='normal'; sp.appendChild(bd); } if(bd.textContent!==t){ bd.textContent=t; bd.style.color=col; } }
+      else if(bd) bd.remove();
+      var i=a.querySelector('i'); if(i&&i.textContent!==btn) i.textContent=btn;
+    });
+  }
+  /* Our functions now sit at the top of the Wedding Event Timeline: fill the box when the Timeline opens */
+  function fns(){ if(!VIV||typeof window.vlFnRenderStrip!=='function') return; var need=['vlFnStrip','vlFnStripMob'].some(function(i){ var e=$(i); return e&&e.parentNode&&e.parentNode.getClientRects().length>0&&!e.firstChild; }); if(need) window.vlFnRenderStrip(); }
+  function run(){ try{fns();}catch(e){} try{brand();}catch(e){} try{events();}catch(e){} try{tiles();}catch(e){} try{extras();}catch(e){} try{labels();}catch(e){} }
+  run(); window.addEventListener('load',run); setInterval(run,1500);
+  document.addEventListener('click',function(){ setTimeout(run,80); },true);
+  window.vlOrderRun=run;
 })();
 </script>
 </body>
