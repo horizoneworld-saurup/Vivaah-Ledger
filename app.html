@@ -5710,6 +5710,12 @@ async function amCheckEmail() {
       revokeBtn.style.display = '';
       document.getElementById('amExtendBtn').style.display = '';
       document.getElementById('amExtendMonths').style.display = '';
+    } else if (data.status === 'login') {
+      resultStatus.innerHTML = '<span style="color:#2E7D32;font-weight:600;">✅ Has an RMS account</span> — signs in with email and password (see RMS Admin › Customers)';
+      revokeBtn.style.display = 'none';
+    } else if (data.status === 'family') {
+      resultStatus.innerHTML = '<span style="color:#2E7D32;font-weight:600;">👪 Invited helper</span> — signs in with Google';
+      revokeBtn.style.display = 'none';
     } else if (data.status === 'pending') {
       resultStatus.innerHTML = '<span style="color:#E65100;font-weight:600;">⏳ Pending</span> — waiting for your approval';
       revokeBtn.style.display = 'none';
@@ -9437,7 +9443,8 @@ async function checkAndShowSetup(email) {
       var _ok = vlPaidLogin(email);
       if (!_ok) {
         var r2 = await fetch('https://vivaah-auth.rms-d21.workers.dev/check-status', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email: email }) });
-        var d2 = await r2.json(); _ok = d2.status === 'approved';
+        var d2 = await r2.json(); _ok = false;
+        if (d2.status === 'login' || d2.status === 'signup' || d2.status === 'family') { vlGoAccount(d2.status, email); return; }
       }
       if (_ok) {
         // Hide lock overlay, show setup screen
@@ -9445,8 +9452,7 @@ async function checkAndShowSetup(email) {
         if (lock) lock.classList.add('hidden');
         document.getElementById('setupOverlay').classList.remove('hidden');
       } else {
-        // Not approved yet - show pending message on lock screen
-        showToast('Your access request is pending approval. Please wait.');
+        vlGoAccount('login', email);
       }
     } else {
       // Setup done - load branding and proceed normally
@@ -9699,6 +9705,13 @@ document.addEventListener('DOMContentLoaded', function() {
     if (!editorPin || editorPin.length !== 4) { showToast('Editor PIN must be 4 digits'); return; }
     if (!viewerPin || viewerPin.length !== 4) { showToast('Viewer PIN must be 4 digits'); return; }
 
+    if (!vlIsOwnerEmail(email) && !vlPaidLogin(email)) {
+      // setup is saved to the customer's own account, so they must be signed in to it on this device first
+      document.getElementById('setupOverlay').classList.add('hidden');
+      vlGoAccount('login', email);
+      showToast('Please sign in with your email and password (or start your free trial) to finish setup.');
+      return;
+    }
     btn.textContent = 'Setting up...'; btn.disabled = true;
     // never leave the button stuck: after 40 s it comes back with a message that names the step that did not finish
     var _step = 'saving your details';
@@ -9771,8 +9784,9 @@ document.addEventListener('DOMContentLoaded', function() {
         showToast('🎉 Setup complete! Please enter your Admin PIN to continue.');
       } else {
         clearTimeout(_dog);
-        showToast('Setup failed: ' + (pd.error || 'Unknown error') + (pr.status === 401 ? ' Sign out, sign in again, then finish setup.' : ''));
         btn.textContent = window.VL_JASHN ? '🎉 Start my Jashn' : '🌸 Start My Vivaah Suite'; btn.disabled = false;
+        if (pr.status === 401) { document.getElementById('setupOverlay').classList.add('hidden'); vlGoAccount('login', email); showToast('Please sign in again with your email and password to finish setup. What you typed is kept.'); }
+        else showToast('Setup failed: ' + (pd.error || 'Unknown error'));
       }
     } catch(e) {
       clearTimeout(_dog);
@@ -11569,6 +11583,8 @@ async function initAuth(){
         clearTimeout(_sT);
         var _sd = await _sr.json();
         if(_sd && _sd.setup === false){
+          // setup needs the customer's own account: without a sign-in on this device, ask them to sign in or start the trial
+          if(!vlPaidLogin(approvedEmail)){ try{ var _rr = await fetch('https://vivaah-auth.rms-d21.workers.dev/request-access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:approvedEmail})}); var _rd = await _rr.json(); vlGoAccount((_rd&&_rd.status==='login'||_rd&&_rd.status==='family')?_rd.status:'signup', approvedEmail); }catch(e){ vlGoAccount('login', approvedEmail); } return; }
           var _lk = document.getElementById('lockOverlay'); if(_lk) _lk.classList.add('hidden');
           document.getElementById('setupOverlay').classList.remove('hidden');
           return;
@@ -11595,6 +11611,7 @@ async function initAuth(){
         showLockStep('pin');
         return;
       }
+      if(data.status === 'login' || data.status === 'signup' || data.status === 'family'){ vlGoAccount(data.status, approvedEmail); return; }
     }catch(e){
       // Network error — still show PIN (offline tolerance)
       showLockStep('pin');
@@ -27303,7 +27320,19 @@ window.vlCal=(function(){
   function fns(){ if(!VIV||typeof window.vlFnRenderStrip!=='function') return; var need=['vlFnStrip','vlFnStripMob'].some(function(i){ var e=$(i); return e&&e.parentNode&&e.parentNode.getClientRects().length>0&&!e.firstChild; }); if(need) window.vlFnRenderStrip(); }
   /* make sure a family-only account on Vivaah is sent on to Jashn even if the sign-in answer came in before the hand-over was ready */
   function route(){ if(window.__vlRouted||!window.__vlSub||typeof window.vlBrandRoute!=='function') return; window.vlBrandRoute(window.__vlSub); }
-  function run(){ try{route();}catch(e){} try{fns();}catch(e){} try{brand();}catch(e){} try{events();}catch(e){} try{tiles();}catch(e){} try{extras();}catch(e){} try{labels();}catch(e){} }
+  /* Setup must never look stuck: after 40 seconds on "Setting up..." the button comes back, and any message about it
+     stays written under the button (a toast fades too fast to be noticed). */
+  var setupSince=0, setupWasBusy=false;
+  function setupGuard(){
+    var b=$('btnCompleteSetup'), ov=$('setupOverlay'); if(!b||!ov||ov.classList.contains('hidden')){ setupSince=0; setupWasBusy=false; return; }
+    var m=$('vlSetupMsg'); if(!m){ m=document.createElement('div'); m.id='vlSetupMsg'; m.setAttribute('role','status'); m.style.cssText='display:none;margin:12px 0 0;padding:10px 12px;border-radius:10px;font:600 13px/1.45 Inter,sans-serif;text-align:center;background:#FFF4E5;color:#7A3E00;border:1px solid #F0C36D'; b.parentNode.insertBefore(m,b.nextSibling); }
+    var busy=b.disabled&&/Setting up/i.test(b.textContent);
+    if(busy){ if(!setupSince) setupSince=Date.now(); setupWasBusy=true; m.style.display='block'; m.textContent='Setting up your account… this usually takes a few seconds. Please keep this page open.';
+      if(Date.now()-setupSince>40000){ b.disabled=false; b.textContent=window.VL_JASHN?'🎉 Start my Jashn':'🌸 Start My Vivaah Suite'; setupSince=0;
+        m.textContent='Setup did not finish. Please check the internet and tap the button again. If it happens again, close this page, open it again and sign in with the same email and password: your details are kept.'; } }
+    else { setupSince=0; if(setupWasBusy){ setupWasBusy=false; var t=($('toast')||{}).textContent||''; if(/did not finish|failed|again/i.test(t)) m.textContent=t; else if(!/did not finish/.test(m.textContent)) m.style.display='none'; } }
+  }
+  function run(){ try{setupGuard();}catch(e){} try{route();}catch(e){} try{fns();}catch(e){} try{brand();}catch(e){} try{events();}catch(e){} try{tiles();}catch(e){} try{extras();}catch(e){} try{labels();}catch(e){} }
   run(); window.addEventListener('load',run); setInterval(run,1500);
   /* the home tiles are redrawn often: spread the last tile again straight after each redraw, so it never shows half-width */
   try{ var hmo=$('vsHome'); if(hmo&&window.MutationObserver) new MutationObserver(function(){ try{tiles();}catch(e){} }).observe(hmo,{childList:true}); }catch(e){}
