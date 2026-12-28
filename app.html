@@ -90,8 +90,8 @@ function vlBrandRoute(sub){
     var to='';
     if(sub&&sub.reason==='vyavhar_only'&&!wed&&!fam) to=window.VL_VY_APP;
     if(sub&&sub.reason==='occasion_only'&&!wed&&!fam) to=window.VL_OC_APP;
-    if(window.VL_JASHN&&wed) to='https://vivaah-suite.rmsfincoresolutions.com/';
-    else if(!window.VL_JASHN&&!wed&&fam&&/rmsfincoresolutions\.com$|pages\.dev$/.test(location.hostname)) to=window.VL_JASHN_APP;
+    /* Jashn opens for every account, a wedding plan too: Jashn is its own app now, with its own 7-day trials */
+    if(!window.VL_JASHN&&!wed&&fam&&/rmsfincoresolutions\.com$|pages\.dev$/.test(location.hostname)) to=window.VL_JASHN_APP;
     if(!to) return;
     window.__vlRouted=1;
     var t=sessionStorage.getItem('vivaah_saas_token')||'';
@@ -24844,7 +24844,8 @@ window.renderRsvpTracker = function() {
   /* ---------- apply: which parts of the app a person sees ---------- */
   function refresh(){
     try{
-      var e=ents(), nowed=!!(signedSaas()&&e&&!seesAll()&&!owns('wedding'));
+      /* in Jashn nobody sees the wedding screens, whatever plans the account has (owners and the demo account too) */
+      var e=ents(), nowed=window.VL_JASHN?!!signedSaas():!!(signedSaas()&&e&&!seesAll()&&!owns('wedding'));
       document.body.classList.toggle('vp-nowed',nowed);
       placeStrip(); paintChips();
       try{ if(window.vsEvt&&window.vsEvt.refresh) window.vsEvt.refresh(); }catch(x){}
@@ -27262,7 +27263,9 @@ window.vlCal=(function(){
   }
   /* Our functions now sit at the top of the Wedding Event Timeline: fill the box when the Timeline opens */
   function fns(){ if(!VIV||typeof window.vlFnRenderStrip!=='function') return; var need=['vlFnStrip','vlFnStripMob'].some(function(i){ var e=$(i); return e&&e.parentNode&&e.parentNode.getClientRects().length>0&&!e.firstChild; }); if(need) window.vlFnRenderStrip(); }
-  function run(){ try{fns();}catch(e){} try{brand();}catch(e){} try{events();}catch(e){} try{tiles();}catch(e){} try{extras();}catch(e){} try{labels();}catch(e){} }
+  /* make sure a family-only account on Vivaah is sent on to Jashn even if the sign-in answer came in before the hand-over was ready */
+  function route(){ if(window.__vlRouted||!window.__vlSub||typeof window.vlBrandRoute!=='function') return; window.vlBrandRoute(window.__vlSub); }
+  function run(){ try{route();}catch(e){} try{fns();}catch(e){} try{brand();}catch(e){} try{events();}catch(e){} try{tiles();}catch(e){} try{extras();}catch(e){} try{labels();}catch(e){} }
   run(); window.addEventListener('load',run); setInterval(run,1500);
   /* the home tiles are redrawn often: spread the last tile again straight after each redraw, so it never shows half-width */
   try{ var hmo=$('vsHome'); if(hmo&&window.MutationObserver) new MutationObserver(function(){ try{tiles();}catch(e){} }).observe(hmo,{childList:true}); }catch(e){}
