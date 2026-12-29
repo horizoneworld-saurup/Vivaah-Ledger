@@ -12,6 +12,9 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-72x72.png">
 <title>Vivaah Suite — Wedding Vendor Budget</title>
+<script>function vlAppName(){return window.VL_VY?'Vyavhar by RMS':window.VL_OC?'Occasion Calendar by RMS':window.VL_JASHN?'Jashn by RMS':'Vivaah Suite';}
+(function(){var fix=function(){var t=document.title||'',n=vlAppName();if(n!=='Vivaah Suite'&&/ — Vivaah Suite/.test(t)){document.title=t.replace(/ — Vivaah Suite.*$/,' — '+n);}};
+document.addEventListener('DOMContentLoaded',function(){fix();var el=document.querySelector('title');if(el&&window.MutationObserver)new MutationObserver(fix).observe(el,{childList:true,characterData:true,subtree:true});});})();</script>
 <script>
 /* Two brands, one app. On jashn.rmsfincoresolutions.com the app wears Jashn by RMS (family celebrations);
    everywhere else it is Vivaah Suite (weddings). A family-event sign-up link that lands on Vivaah moves to Jashn. */
@@ -3575,9 +3578,14 @@ function saasEnterApp() {
       try { var _be = vlOwner(); if (_be && !vlIsOwnerEmail(_be)) { vlApplyCoupleToPage(); loadCoupleBranding(_be); } } catch(e) {}
       // a customer who just signed in is not asked for their email a second time
       var em = vlOwner();
-      if (em && !vlIsOwnerEmail(em) && !localStorage.getItem('vivaah-approved-email') && typeof initAuth === 'function') {
-        localStorage.setItem('vivaah-approved-email', em);
-        try { await initAuth(); } catch(e) {}
+      if (em && !vlIsOwnerEmail(em) && typeof initAuth === 'function') {
+        // the account they just signed in to is the one this device opens (an older email left on the device is replaced)
+        var _prev = String(localStorage.getItem('vivaah-approved-email') || '').toLowerCase();
+        var _lk = document.getElementById('lockOverlay'), _onEmail = _lk && !_lk.classList.contains('hidden') && (document.getElementById('emailGateStep')||{}).offsetParent;
+        if (_prev !== em.toLowerCase() || _onEmail) {
+          localStorage.setItem('vivaah-approved-email', em.toLowerCase());
+          try { await initAuth(); } catch(e) {}
+        }
       }
     });
   } catch(e) {}
@@ -3673,7 +3681,7 @@ saasInit();
 
     <!-- STEP 3: PIN entry (shown after approval) -->
     <div id="pinStep" style="display:none;">
-      <p class="lock-sub">Access approved! Enter your PIN</p>
+      <p class="lock-sub">Welcome! Enter your PIN</p>
       <div class="lock-role-tabs">
         <button class="lock-tab active" data-lock-role="admin">Admin</button>
         <button class="lock-tab" data-lock-role="editor">Editor</button>
@@ -3977,9 +3985,9 @@ saasInit();
         if(typeof pullWAUpdatesFromKV==='function') await pullWAUpdatesFromKV(true);
         if(typeof pollGuestRsvpsFromKV==='function') pollGuestRsvpsFromKV(true);
         if(typeof syncTravelDetails==='function') syncTravelDetails(false,true);
-        b.textContent='🔄 Sync KV'; b.disabled=false;
+        b.textContent='⟳ Refresh replies'; b.disabled=false;
         showToast('✅ KV synced!');
-      })()">🔄 Sync KV</button>
+      })()" title="Fetch the latest guest replies now">⟳ Refresh replies</button>
       <button class="btn btn-ghost btn-tiny" id="btnSignOut" style="display:none;">Sign out</button>
     </span>
   </div>
@@ -9056,7 +9064,7 @@ async function vlFamInvite(){
   if (d.member.status === 'invited') {
     note = vlFamShareNote(await vlFamShare(email, role), email);
     if (phone) {
-      var fam = (window._coupleNames || document.title || 'our family').replace(/ — Vivaah Suite$/, '');
+      var fam = (window._coupleNames || document.title || 'our family').replace(/ — (Vivaah Suite|Jashn by RMS|Vyavhar by RMS|Occasion Calendar by RMS)$/, '');
       var msg = 'Namaste ' + (name || '') + '! 🌸\n\nWe have added you to help plan our event on ' + vlBrandName() + '.\n\nOpen ' + vlAppHome() + ', tap "Invited by family? Sign in with Google" and sign in with ' + email + '.\n\nNo password needed.';
       var num = phone.length === 10 ? '91' + phone : phone;
       window.open('https://api.whatsapp.com/send?phone=' + num + '&text=' + encodeURIComponent(msg), '_blank', 'noopener');   // direct address keeps emojis intact (wa.me breaks them on desktop)
@@ -9493,7 +9501,7 @@ async function loadCoupleBranding(email) {
       if (names) {
         var brandTitle = document.getElementById('brandTitle');
         if (brandTitle) brandTitle.textContent = names;
-        document.title = names + (window.VL_JASHN ? ' — Jashn by RMS' : ' — Vivaah Suite');
+        document.title = names + ' — ' + vlAppName();
         var mobTitle = document.getElementById('mobTopTitle');
         if (mobTitle) mobTitle.textContent = (window.VL_JASHN ? '🎉 ' : '🌸 ') + names;
       }
@@ -9521,6 +9529,19 @@ async function loadCoupleBranding(email) {
       return;
     } catch(e) { console.log('Branding load error:', e); }
   }
+  // no saved details on the server (older accounts): show the names given at sign-up, never a plain "Our celebrations"
+  try {
+    var pf = JSON.parse(localStorage.getItem('vl-signup-prefill') || '{}');
+    var solo = window.VL_JASHN || window.VL_VY || window.VL_OC;
+    var nm = solo ? String(pf.partner || pf.name || '').trim()
+                  : [pf.bride || pf.name, pf.groom || pf.partner].filter(Boolean).join(' & ');
+    var bt = document.getElementById('brandTitle');
+    if (nm && bt && !(window.__vlCouple && window.__vlCouple.names) && !(typeof branding !== 'undefined' && branding && branding.title)) {
+      window.__vlCouple = { names: nm, bride: '', groom: '', familyName: '', date: '', venue: '', music: '', rangoli: 'mandala', dateText: '', fromSignup: true };
+      bt.textContent = nm; document.title = nm + ' — ' + vlAppName();
+      var mt = document.getElementById('mobTopTitle'); if (mt) mt.textContent = (window.VL_JASHN ? '🎉 ' : '🌸 ') + nm;
+    }
+  } catch(e) {}
 }
 
 /* ── Per-couple rangoli SVG backgrounds ────────────────────── */
@@ -9700,7 +9721,7 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log('Setup email:', email);
 
     if (!bride || !groom) { showToast('Please enter bride and groom names'); return; }
-    if (!date) { showToast('Please enter wedding date'); return; }
+    if (!date) { showToast(window.VL_JASHN ? 'Please enter the date of your celebration' : 'Please enter wedding date'); return; }
     if (!adminPin || adminPin.length !== 4) { showToast('Admin PIN must be 4 digits'); return; }
     if (!editorPin || editorPin.length !== 4) { showToast('Editor PIN must be 4 digits'); return; }
     if (!viewerPin || viewerPin.length !== 4) { showToast('Viewer PIN must be 4 digits'); return; }
@@ -9779,8 +9800,10 @@ document.addEventListener('DOMContentLoaded', function() {
           if (venue) eventTimeline['Marriage'].venue = venue;
           try { await saveTimeline(); startCountdown(); } catch(e) {}
         }
-        // Show lock screen for PIN entry
+        // Show lock screen for PIN entry (always the PIN step, never the email screen)
+        try { localStorage.setItem('vivaah-approved-email', String(email).toLowerCase()); localStorage.setItem('vivaah-remembered-email', String(email).toLowerCase()); } catch(e) {}
         document.getElementById('lockOverlay').classList.remove('hidden');
+        try { showLockStep('pin'); } catch(e) {}
         showToast('🎉 Setup complete! Please enter your Admin PIN to continue.');
       } else {
         clearTimeout(_dog);
@@ -11282,6 +11305,16 @@ function showLockStep(step){ // 'email' | 'waiting' | 'pin'
 /* No waiting for approval (28 Dec 2026): an email that has an RMS account goes to Sign In, an invited family helper to
    Sign in with Google, and a new email straight to Start free trial, with the email already filled in. */
 function vlGoAccount(kind, email){
+  // already signed in to this very account in this tab: never send them back to Sign In, go on to setup or the PIN
+  try{
+    var _e=String(email||'').trim().toLowerCase();
+    if(_e && kind!=='signup' && typeof vlPaidLogin==='function' && vlPaidLogin(_e)){
+      var _ao=document.getElementById('saasAuthOverlay'); if(_ao) _ao.style.display='none';
+      localStorage.setItem('vivaah-approved-email', _e); localStorage.setItem('vivaah-remembered-email', _e);
+      if(!window.__vlGoBusy){ window.__vlGoBusy=true; setTimeout(function(){ window.__vlGoBusy=false; },4000); try{ initAuth(); }catch(x){} }
+      return;
+    }
+  }catch(e){}
   try{
     var ov=document.getElementById('saasAuthOverlay'); if(!ov) return;
     ov.style.display='flex';
@@ -12331,7 +12364,7 @@ function applyBranding(){
   var _cn = (window.__vlCouple && window.__vlCouple.names) || '';
   document.getElementById('brandTitle').textContent = branding.title || (_cn ? _cn : 'Vivaah Suite');
   document.getElementById('brandTagline').textContent = branding.tagline || 'Wedding vendor budget & payment intelligence';
-  document.title = window.VL_JASHN ? (branding.title ? branding.title + ' — Jashn by RMS' : 'Jashn by RMS — Family celebrations') : (branding.title || 'Vivaah Suite') + ' — Wedding Vendor Budget';
+  document.title = (window.VL_VY||window.VL_OC) ? (branding.title ? branding.title + ' — ' + vlAppName() : document.title) : window.VL_JASHN ? (branding.title ? branding.title + ' — Jashn by RMS' : 'Jashn by RMS — Family celebrations') : (branding.title || 'Vivaah Suite') + ' — Wedding Vendor Budget';
   const defaultLogo = document.getElementById('defaultLogo');
   const customLogo = document.getElementById('customLogo');
   if(branding.logo){
@@ -19704,7 +19737,7 @@ function runGlobalSearch(q, gsInput, gsResults){
           <div class="setup-h1">Vivaah Suite</div>
           <div class="setup-h2">Your Wedding Management Tool</div>
         </div>
-        <div class="setup-approved">✅ Access approved — complete setup to begin</div>
+        <div class="setup-approved">✅ Your 7-day free trial is ready — set up to begin</div>
         <div class="setup-lbl">Wedding Details</div>
         <div class="setup-row">
           <div class="setup-f">
@@ -25719,7 +25752,7 @@ window.vlCal=(function(){
      e.ap is the time of the newest answer already applied, so a change made by hand afterwards is kept until the family answers again. */
   var TL_ORIGINS=['https://vivaah-ledger.pages.dev','https://vivaah-ledger.rmsfincoresolutions.com','https://vivaah-suite.rmsfincoresolutions.com','https://jashn.rmsfincoresolutions.com'];
   function rid(){ var b=new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode.apply(null,b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
-  function tlOn(e){ return !!e&&e.rr!==0; }   // the tap-to-reply link is always used (the old 1 / 2 / 3 choice was removed)
+  function tlOn(e){ return !!e&&e.rr!==0&&!/^smp_/.test(String(e.id||'')); }   // the tap-to-reply link is always used (the old 1 / 2 / 3 choice was removed)
   function tlRoleOk(){ var m=/role-(\w+)/.exec(document.body.className||''); var r=m?m[1]:''; return r!=='viewer'&&r!=='eventmanager'; }
   function appBase(){ var o=location.origin; return TL_ORIGINS.indexOf(o)>=0?o:TL_ORIGINS[2]; }
   async function getPass(){
@@ -25885,7 +25918,7 @@ window.vlCal=(function(){
     var r0=$('vsEvtApp'), st0=document.activeElement;
     if(r0&&st0&&st0!==document.body&&st0.closest&&st0.closest('#vsEvtApp')&&!(st0.getAttribute&&st0.getAttribute('data-keep')==='1')&&(st0.tagName==='INPUT'||st0.tagName==='SELECT'||st0.tagName==='TEXTAREA')){ _rIn=true; try{ st0.blur(); }catch(x){} _rIn=false; _rPend=false; }
     _rIn=true; try{ renderNow(); } finally { _rIn=false; }
-    try{ var td=new Date(); td=td.getFullYear()+'-'+String(td.getMonth()+1).padStart(2,'0')+'-'+String(td.getDate()).padStart(2,'0'); if(window.vlFbNudge&&S&&S.events&&S.events.some(function(e){ return e.date&&e.date<td&&(e.g||[]).length; })) window.vlFbNudge('jashn-event-done'); }catch(e){}
+    try{ var td=new Date(); td=td.getFullYear()+'-'+String(td.getMonth()+1).padStart(2,'0')+'-'+String(td.getDate()).padStart(2,'0'); if(window.vlFbNudge&&S&&S.events&&S.events.some(function(e){ return !/^smp_/.test(String(e.id))&&e.date&&e.date<td&&(e.g||[]).length; })) window.vlFbNudge('jashn-event-done'); }catch(e){}
     if(_rPend){ _rPend=false; setTimeout(render,0); }
   }
   function renderNow(){
@@ -25893,7 +25926,7 @@ window.vlCal=(function(){
     if(tplState==='idle') loadTpl();
     var st=document.activeElement; if(st&&st.closest&&st.closest('#vsEvtApp')&&(st.tagName==='TEXTAREA'||st.tagName==='INPUT')&&st.getAttribute('data-keep')==='1') return;
     var h='';
-    if(!sid()){ root.innerHTML='<div class="ev ev-note">Sign in with Google to plan family events.</div>'; return; }
+    if(!sid()){ root.innerHTML='<div class="ev ev-note" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><span><b>One step first:</b> tap Sign in with Google so your events, guests and shagun are saved in your own Google Sheet. Then you can make your first event.</span><button type="button" class="btn btn-primary" onclick="if(window.innerWidth<768&&typeof mobGoogleSignIn===\'function\'){mobGoogleSignIn();return;}var b=document.getElementById(\'btnGoogleSignIn\');if(b)b.click();">Sign in with Google</button></div>'; return; }
     if(loadState==='loading'||loadState==='idle'){ root.innerHTML='<div class="ev ev-note">Loading your events…</div>'; return; }
     if(!S){ root.innerHTML='<div class="ev ev-note">Could not load your events. <button class="btn btn-ghost" data-ev="retry">Try again</button></div>'; return; }
     var e=curEv();
@@ -26133,6 +26166,14 @@ window.vlCal=(function(){
   window.vsEvt={load:function(){ return ensureLoaded(); },evList:function(){ return (S&&S.events)?S.events.slice():[]; },typeName:function(t){ try{ return TYPES[t].name.en; }catch(x){ return 'Event'; } },find:findAll,openGuest:openGuest,_contacts:function(){ return CC?CC.slice():null; },mobOpen:mobOpen,ensureLoaded:ensureLoaded,refresh:function(){ render(); badges(); },_msg:function(){ var e=curEv(); return e&&e.g[0]?{inv:msgFor(e,e.g[0],'inv'),ty:msgFor(e,e.g[0],'ty')}:null; }};
   /* Jashn home: open an event straight at one part (details, messages, guests, replies, shagun, thank-yous, reports, card), or a new event */
   window.vsEvt.ic=function(t){ return (TYPES[t]||{}).ic||'🎉'; };
+  /* sample events (ids start with smp_): added and removed only by the sample bar; they never get server reply links */
+  window.vsEvt._smp={
+    ready:function(){ return !!S&&loadState==='ok'; },
+    has:function(){ return !!S&&S.events.some(function(e){ return /^smp_/.test(e.id); }); },
+    own:function(){ return S?S.events.filter(function(e){ return !/^smp_/.test(e.id); }).length:0; },
+    add:function(list){ if(!S||loadState!=='ok') return false; list.forEach(function(e){ if(!evOf(e.id)) S.events.push(e); }); cur=list[0]&&list[0].id||cur; creating=false; queueSave(); sigLast=''; render(); badges(); return true; },
+    del:function(){ if(!S) return 0; var n=S.events.length; S.events=S.events.filter(function(e){ return !/^smp_/.test(e.id); }); if(/^smp_/.test(cur)) cur=''; queueSave(); sigLast=''; render(); badges(); return n-S.events.length; }
+  };
   window.vsEvt.go=function(eid,part){
     ensureLoaded().then(function(){
       if(part==='new'){ creating=true; } else if(eid&&S&&S.events.some(function(x){ return x.id===eid; })){ cur=eid; creating=false; }
@@ -26163,7 +26204,7 @@ window.vlCal=(function(){
   'use strict';
   var RV='Data!J1:J40', RO='Data!K1:K10', NV=40, NO=10, LSV='vs-vy-', LSO='vs-oc-', CH=45000;
   var V=null, O=null, forId=null, st='idle', vDirty=false, oDirty=false, vT=null, oT=null, saveMsg='';
-  var tab='vy', q='', vf='all', form=null, fam='', came=null, oview='soon', oq='', oform=null, wish=null, seq=0, phone=false;
+  var vview=window.VL_VY?'home':'reg', tab='vy', q='', vf='all', form=null, fam='', came=null, oview=window.VL_OC?'home':'soon', oq='', oform=null, wish=null, seq=0, phone=false;
   function $(i){ return document.getElementById(i); }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function sid(){ try{ return (typeof googleAccessToken!=='undefined'&&googleAccessToken&&typeof sheetId!=='undefined'&&sheetId)?String(sheetId):''; }catch(e){ return ''; } }
@@ -26215,7 +26256,7 @@ window.vlCal=(function(){
       return true;
     }catch(e){ if(sid()===id){ st='failed'; var a=cGet(LSV+id), b=cGet(LSO+id); V=okList(a)?a:null; O=okList(b)?b:null; } return false; }
   }
-  function saveV(){ try{ if(window.vlFbNudge&&V&&V.list&&V.list.length>=10) window.vlFbNudge('vyavhar-10'); }catch(e){} vDirty=true; saveMsg='Saving…'; paint(); clearTimeout(vT); var id=sid(); vT=setTimeout(function(){ doSave(id,'v'); },800); }
+  function saveV(){ try{ if(window.vlFbNudge&&V&&V.list&&V.list.filter(function(x){ return !/^smp_/.test(String(x.i)); }).length>=10) window.vlFbNudge('vyavhar-10'); }catch(e){} vDirty=true; saveMsg='Saving…'; paint(); clearTimeout(vT); var id=sid(); vT=setTimeout(function(){ doSave(id,'v'); },800); }
   function saveO(){ oDirty=true; saveMsg='Saving…'; paint(); clearTimeout(oT); var id=sid(); oT=setTimeout(function(){ doSave(id,'o'); },800); }
   async function doSave(id,w){
     var obj=w==='v'?V:O; if(!obj||st!=='ok'||sid()!==id||forId!==id||viewer()) return;
@@ -26300,9 +26341,74 @@ window.vlCal=(function(){
     if(sb.free&&sb.expiryDate) return '<div class="vy-banner free"><span>🎁 Free with your Vivaah or Jashn plan, until <b>'+esc(fmtD(String(sb.expiryDate).slice(0,10)))+'</b>. It ends when that plan ends (at most one year).</span></div>';
     return '';
   }
+  /* ---------- 29 Dec 2026: home pages for the Vyavhar and Occasion apps (menu, summary, cards, tools) ---------- */
+  function soloMenu(){
+    var I=window.VL_OC
+      ? [['ov','home','🏠 Home'],['ov','soon','📅 Next 30 days'],['ov','all','🗓️ All, by month'],['ov','people','👥 People'],['onew','','➕ Add occasion'],['phone','','📲 Reminders'],['oxl','','📊 Excel report'],['renew','','💳 Plan']]
+      : [['vv','home','🏠 Home'],['vv','reg','📒 Register'],['vv','g','⬆️ Given'],['vv','r','⬇️ Received'],['vv','fams','👪 Families'],['new','','➕ Add entry'],['xl','','📄 Reports'],['renew','','💳 Plan']];
+    var cur=window.VL_OC?oview:(vview==='reg'?(vf==='all'?'reg':vf):vview);
+    return '<div class="fh-menu">'+I.filter(function(x){ return !(viewer()&&(x[0]==='onew'||x[0]==='new')); }).map(function(x){ return '<button type="button" class="fh-mi'+(x[1]&&x[1]===cur?' on':'')+'" data-fm="'+x[0]+'"'+(x[1]?' data-v="'+x[1]+'"':'')+'>'+x[2]+'</button>'; }).join('')+'</div>';
+  }
+  function fhDate(d){ return '<div class="fh-dt"><b>'+d.getDate()+'</b><small>'+d.toLocaleString('en-IN',{month:'short'})+'</small></div>'; }
+  function dOf(s){ var p=String(s||'').split('-'); return p.length===3?new Date(+p[0],(+p[1])-1,+p[2]):null; }
+  function famStats(){
+    var m={}; all().forEach(function(e){ var k=famKey(e.f); if(!k) return; var x=m[k]||(m[k]={n:String(e.f).trim(),r:[],g:[],last:''}); (e.d==='r'?x.r:x.g).push(e); if(String(e.dt||'')>x.last) x.last=String(e.dt||''); });
+    return Object.keys(m).map(function(k){ var x=m[k]; x.rs=sums(x.r); x.gs=sums(x.g); return x; });
+  }
+  function giveText(s){ var a=[]; if(s.cash) a.push(inr(s.cash)); if(s.gold) a.push(gm(s.gold)+' gold'); if(s.silver) a.push(gm(s.silver)+' silver'); if(s.gifts) a.push(s.gifts+' gift'+(s.gifts===1?'':'s')); return a.join(' + ')||'—'; }
+  function vyDash(){
+    var L=all().slice().sort(function(a,b){ return String(b.dt||'').localeCompare(String(a.dt||'')); });
+    var R=L.filter(function(e){ return e.d==='r'; }), G=L.filter(function(e){ return e.d==='g'; }), r=sums(R), g=sums(G), F=famStats();
+    var h=banner()+soloMenu();
+    h+='<div class="fh-sum"><div><b>'+inr(r.cash)+'</b><small>⬇️ Received · '+R.length+' entr'+(R.length===1?'y':'ies')+'</small></div><div><b>'+inr(g.cash)+'</b><small>⬆️ Given · '+G.length+' entr'+(G.length===1?'y':'ies')+'</small></div>'
+      +'<div><b>'+gm(r.gold+g.gold)+' gold · '+gm(r.silver+g.silver)+' silver</b><small>Gold and silver, in and out</small></div><div><b>'+F.length+' famil'+(F.length===1?'y':'ies')+'</b><small>In your register</small></div></div>';
+    if(!L.length) h+='<div class="fh-hero"><div class="fh-hm"><b>Your shagun register is ready</b><div>Write down what families give you and what you give them, for every occasion. Wedding covers from Vivaah and shagun from your Jashn events appear here by themselves.</div></div>'+(viewer()?'':'<button type="button" class="fh-hb" data-fm="new">+ Add the first entry</button>')+'</div>';
+    else {
+      h+='<div class="fh-h">🕒 Recent entries <small>newest first</small></div><div class="fh-grid">'+L.slice(0,4).map(function(e){ var d=dOf(e.dt);
+        return '<div class="fh-card" data-fm="famopen" data-v="'+esc(e.f)+'"><span class="fh-bar '+(e.d==='r'?'in':'out')+'"></span>'+(d?fhDate(d):'')+'<div class="fh-x"><b>'+esc(e.f)+'</b><div>'+esc([e.o,(e.it||[]).map(itemText).join(' + ')].filter(Boolean).join(' · '))+'</div></div><span class="fh-pill '+(e.d==='r'?'in':'out')+'">'+(e.d==='r'?'⬇️ Received':'⬆️ Given')+'</span></div>'; }).join('')+'</div>'
+        +(L.length>4?'<div class="fh-more"><button type="button" class="fh-link" data-fm="vv" data-v="reg">See all '+L.length+' entries →</button></div>':'');
+    }
+    if(!viewer()&&L.length) h+='<div class="fh-add" data-fm="new"><i>+</i><div><b>Add an entry</b><div>Cash, gold, silver or a gift — given or received</div></div></div>';
+    var top=F.slice().sort(function(a,b){ return b.last.localeCompare(a.last); }).slice(0,4);
+    if(top.length) h+='<div class="fh-h">👪 Families to remember <small>what you gave and what you got</small></div><div class="fh-grid">'+top.map(function(x){
+      return '<div class="fh-card" data-fm="famopen" data-v="'+esc(x.n)+'"><div class="fh-x"><b>'+esc(x.n)+'</b><div>You gave '+esc(giveText(x.gs))+' · they gave '+esc(giveText(x.rs))+'</div></div><span class="fh-btn">Open</span></div>'; }).join('')+'</div>';
+    h+='<div class="fh-h">🧰 Tools</div><div class="fh-tools">'
+      +[['vsearch','','🔎','Search a family','Before any function'],[viewer()?'vv':'came',viewer()?'reg':'','🎉','From an event\'s guests','Shagun from your Jashn events'],['xl','','📄','Reports','Excel, ready to print'],['vv','fams','📲','Share on WhatsApp','Send a family their list']]
+        .map(function(t){ return '<button type="button" class="fh-tool" data-fm="'+t[0]+'"'+(t[1]?' data-v="'+t[1]+'"':'')+'><i>'+t[2]+'</i><b>'+t[3]+'</b><small>'+t[4]+'</small></button>'; }).join('')+'</div>';
+    return h;
+  }
+  function famsView(){
+    var F=famStats(), qq=q.trim().toLowerCase(); if(qq) F=F.filter(function(x){ return x.n.toLowerCase().indexOf(qq)>=0; });
+    F.sort(function(a,b){ return a.n.localeCompare(b.n); });
+    var h=banner()+soloMenu()+'<div class="ev-card"><div class="ev-h">👪 Families</div><div class="vy-note">Open a family to see everything given and received, and to share their list on WhatsApp.</div>'
+      +'<input type="search" id="vyQ" data-keep="1" class="vy-q" placeholder="Search a family" value="'+esc(q)+'">';
+    h+=F.length?F.map(function(x){ return '<div class="fh-frow" data-fm="famopen" data-v="'+esc(x.n)+'"><div class="fh-x"><b>'+esc(x.n)+'</b><div>You gave '+esc(giveText(x.gs))+' · they gave '+esc(giveText(x.rs))+'</div></div><span class="fh-btn">Open</span></div>'; }).join('')
+      :'<div class="vy-empty">'+(qq?'No family matches “'+esc(q)+'”.':'No families yet. Add an entry first.')+'</div>';
+    return h+'</div>';
+  }
+  function occDash(){
+    var U=upcoming(null), S=upcoming(30), x=U[0];
+    var h=banner()+soloMenu();
+    if(!x) h+='<div class="fh-hero"><div class="fh-hm"><b>Never miss a family date again</b><div>Add birthdays, anniversaries and remembrance days. You get a ready wish to send on WhatsApp, and reminders on your phone.</div></div>'+(viewer()?'':'<button type="button" class="fh-hb" data-fm="onew">+ Add the first occasion</button>')+'</div>';
+    else h+='<div class="fh-hero"><div class="fh-days"><b>'+(x.n===0?'🎉':x.n)+'</b><small>'+(x.n===0?'TODAY':x.n===1?'DAY TO GO':'DAYS TO GO')+'</small></div><div class="fh-hm"><b>'+(OTYPES[x.o.t]||OTYPES.other)[1]+' '+occTitle(x.o,x.d)+' · '+esc(x.d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}))+'</b><div>'+esc([x.o.rel,x.o.t==='punya'?'a gentle remembrance message, ready to send':'a ready wish to send on WhatsApp'].filter(Boolean).join(' · '))+'</div></div><button type="button" class="fh-hb" data-fm="wish" data-v="'+esc(x.o.i)+'">'+(x.o.t==='punya'?'Send message':'Send wish')+'</button></div>';
+    if(U.length){
+      h+='<div class="fh-h">📅 Coming up <small>'+(S.length?S.length+' in the next 30 days':'nothing in the next 30 days · the next ones')+'</small></div><div class="fh-grid">'+(S.length?S:U).slice(0,4).map(function(y){ var T=OTYPES[y.o.t]||OTYPES.other, lbl=y.o.t==='bday'?(yrs(y.o,y.d)?ord(yrs(y.o,y.d))+' birthday':'Birthday'):y.o.t==='anniv'?(yrs(y.o,y.d)?ord(yrs(y.o,y.d))+' anniversary':'Anniversary'):y.o.t==='punya'?'Punyatithi'+(yrs(y.o,y.d)?' ('+yrs(y.o,y.d)+' years)':''):(y.o.lb||T[0]);
+        return '<div class="fh-card oc-t-'+esc(y.o.t||'other')+'"><span class="fh-bar"></span>'+fhDate(y.d)+'<div class="fh-x"><b>'+T[1]+' '+esc(y.o.n)+'</b><div>'+esc([y.o.rel,lbl].filter(Boolean).join(' · '))+'</div></div><span class="fh-pill">'+(y.n===0?'today':y.n===1?'tomorrow':'in '+y.n+' days')+'</span><button type="button" class="fh-btn" data-fm="wish" data-v="'+esc(y.o.i)+'">'+(y.o.t==='punya'?'Message':'Wish')+'</button></div>'; }).join('')+'</div>'
+        +((S.length||U.length)>4?'<div class="fh-more"><button type="button" class="fh-link" data-fm="ov" data-v="'+(S.length>4?'soon':'all')+'">See all →</button></div>':'');
+      if(!viewer()) h+='<div class="fh-add" data-fm="onew"><i>+</i><div><b>Add an occasion</b><div>Birthday, anniversary, remembrance day or your own</div></div></div>';
+    }
+    var ppl={}; ((O&&O.list)||[]).forEach(function(o){ var k=String(o.n||'').trim().toLowerCase(); if(k) ppl[k]=1; }); var np=Object.keys(ppl).length;
+    h+='<div class="fh-h">🧰 Tools</div><div class="fh-tools">'
+      +[['ov','people','👥','People',np+' '+(np===1?'person':'people')+', with all their dates'],['ov','all','🗓️','All, by month','The whole year at a glance'],['phone','','📲','Reminders on my phone','Never miss a day'],['oxl','','📊','Excel report','Download the list']]
+        .map(function(t){ return '<button type="button" class="fh-tool" data-fm="'+t[0]+'"'+(t[1]?' data-v="'+t[1]+'"':'')+'><i>'+t[2]+'</i><b>'+t[3]+'</b><small>'+t[4]+'</small></button>'; }).join('')+'</div>';
+    var nw=newOnes(), al=((O&&O.list)||[]).length; if(al&&nw.length&&nw.length<al) h+='<div class="oc-new">📲 '+nw.length+' new occasion'+(nw.length>1?'s are':' is')+' not on your phone yet. <button type="button" class="btn btn-primary" data-fm="icsnew">Add to my phone</button></div>';
+    return h;
+  }
   function vyHome(){
+    if(window.VL_VY&&vview==='home') return vyDash();
+    if(window.VL_VY&&vview==='fams') return famsView();
     var L=vyList(), opts=families();
-    var h=banner()+'<div class="ev-card"><div class="ev-h">📖 Vyavhar register</div>'
+    var h=banner()+(window.VL_VY?soloMenu():'')+'<div class="ev-card"><div class="ev-h">📖 Vyavhar register</div>'
       +'<div class="vy-note">Every give-and-take, for every occasion and year: what families gave you and what you gave them. Wedding covers and the shagun from your Jashn events appear here by themselves.</div>'
       +'<input type="search" id="vyQ" data-keep="1" class="vy-q" placeholder="Search a family, person or occasion" value="'+esc(q)+'" list="vyFamList"><datalist id="vyFamList">'+opts.map(function(n){ return '<option value="'+esc(n)+'">'; }).join('')+'</datalist>'
       +'<div class="vy-tabs">'+[['all','All'],['r','Received'],['g','Given']].map(function(x){ return '<button type="button" class="vy-tb'+(vf===x[0]?' on':'')+'" data-fm="vf" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>'
@@ -26323,7 +26429,7 @@ window.vlCal=(function(){
     if(lastR) h+='<div class="vy-tip">Going to a '+esc(fam)+' function? Last time they gave: <b>'+esc((lastR.it||[]).map(itemText).join(' + ')||'—')+'</b> ('+esc(lastR.o||'')+(lastR.dt?', '+esc(fmtD(lastR.dt)):'')+').'
       +(r.cash!==g.cash?' In cash, they have given '+inr(Math.abs(r.cash-g.cash))+' '+(r.cash>g.cash?'more':'less')+' than you in total.':'')+'</div>';
     h+=L.length?L.map(function(e){ return rowHtml(e,false); }).join(''):'<div class="vy-empty">Nothing recorded with this family yet.</div>';
-    if(!viewer()) h+='<div class="ev-row"><button type="button" class="btn btn-primary" data-fm="newfam">+ Add for '+esc(fam)+'</button></div>';
+    h+='<div class="ev-row">'+(viewer()?'':'<button type="button" class="btn btn-primary" data-fm="newfam">+ Add for '+esc(fam)+'</button>')+(L.length?'<button type="button" class="btn btn-ghost" data-fm="famwa">📲 Share on WhatsApp</button>':'')+'</div>';
     return h+'</div>';
   }
   function lf(lbl,inner){ return '<label class="vy-lf"><span>'+lbl+'</span>'+inner+'</label>'; }
@@ -26430,15 +26536,16 @@ window.vlCal=(function(){
     return h;
   }
   function occHome(){
+    if(window.VL_OC&&oview==='home') return occDash();
     var T=upcoming(0).filter(function(x){ return x.n===0; }), L=oview==='soon'?upcoming(30):upcoming(null);
-    var h=(window.VL_OC?banner():'')+'<div class="ev-card"><div class="ev-h">📅 Family occasions</div>'
+    var h=(window.VL_OC?banner()+soloMenu():'')+'<div class="ev-card"><div class="ev-h">📅 Family occasions</div>'
       +'<div class="vy-note">Birthdays, anniversaries and remembrance days, every year, with a ready wish to send on WhatsApp.</div>';
     T.forEach(function(x){ h+='<div class="oc-today oc-t-'+esc(x.o.t||'other')+'"><b>Today: '+occTitle(x.o,x.d)+'</b><div class="vy-sub">'+esc([x.o.rel,x.o.ph?'WhatsApp '+x.o.ph:''].filter(Boolean).join(' · '))+'</div><button type="button" class="btn btn-primary" data-fm="wish" data-v="'+esc(x.o.i)+'">'+(x.o.t==='punya'?'Send a remembrance message':'Send wish')+'</button></div>'; });
     var ALL=(O&&O.list)||[], qq=String(oq||'').trim().toLowerCase();
     var hit=function(o){ if(!qq) return true; var T3=OTYPES[o.t]||OTYPES.other; return [o.n,o.rel,o.ph,o.lb,T3[0]].join(' ').toLowerCase().indexOf(qq)>=0; };
     var ppl={}; ALL.forEach(function(o){ var k=String(o.n||'').trim().toLowerCase(); if(k) ppl[k]=1; });
     if(ALL.length) h+='<input type="search" id="ocQ" data-keep="1" class="vy-q" placeholder="🔍 Search a name, relation or occasion" value="'+esc(oq)+'" autocomplete="off">';
-    h+='<div class="vy-tabs">'+[['soon','Next 30 days'],['all','All, by month'],['people','👥 People ('+Object.keys(ppl).length+')']].map(function(x){ return '<button type="button" class="vy-tb'+(oview===x[0]?' on':'')+'" data-fm="ov" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>';
+    if(!window.VL_OC) h+='<div class="vy-tabs">'+[['soon','Next 30 days'],['all','All, by month'],['people','👥 People ('+Object.keys(ppl).length+')']].map(function(x){ return '<button type="button" class="vy-tb'+(oview===x[0]?' on':'')+'" data-fm="ov" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>';
     if(qq){ L=(oview==='soon'?upcoming(30):upcoming(null)).filter(function(x){ return hit(x.o); }); }
     if(oview==='people'){
       var G={}, order=[];
@@ -26583,8 +26690,8 @@ window.vlCal=(function(){
     if(st!=='ok'){ root.innerHTML=h+'<div class="ev-card"><div class="vy-note">'+(st==='failed'?'Could not load. Check your connection and open this again.':'Loading…')+'</div></div></div>'; return; }
     if(window.VL_OC) tab='oc'; else if(window.VL_VY||modalOn) tab='vy';
     h+='<div class="fam-top"'+((window.VL_SOLO||modalOn)?' style="justify-content:flex-end"':'')+'><div class="vy-tabs fam-tabs"'+((window.VL_SOLO||modalOn)?' style="display:none"':'')+'><button type="button" class="vy-tb'+(tab==='vy'?' on':'')+'" data-fm="tab" data-v="vy">🪔 Vyavhar</button><button type="button" class="vy-tb'+(tab==='oc'?' on':'')+'" data-fm="tab" data-v="oc">📅 Occasions</button></div><span id="famSave" class="vy-sub">'+esc(saveMsg)+'</span></div>';
-    if(tab==='vy') h+=form?formView():came?cameView():fam?famView():vyHome();
-    else h+=oform?oFormView():wish?wishView():phone?phoneView():occHome();
+    if(tab==='vy') h+=(form||came||fam)?((window.VL_VY?soloMenu():'')+(form?formView():came?cameView():famView())):vyHome();
+    else h+=(oform||wish||phone)?((window.VL_OC?soloMenu():'')+(oform?oFormView():wish?wishView():phoneView())):occHome();
     root.innerHTML=h+'</div>';
     } finally { _rIn=false; }
   }
@@ -26647,11 +26754,17 @@ window.vlCal=(function(){
     var row=t.closest('#vsFamApp .vy-row'); var b=t.closest('#vsFamApp [data-fm]');
     if(!b&&row&&tab==='vy'&&!fam&&!form){ fam=row.getAttribute('data-fa'); render(); return; }
     if(!b) return; var a=b.getAttribute('data-fm'), v=b.getAttribute('data-v');
+    if(a==='vv'){ fam=''; form=null; came=null; if(v==='g'||v==='r'){ vview='reg'; vf=v; } else if(v==='reg'){ vview='reg'; vf='all'; } else vview=v; render(); fhTop(); return; }
+    if(a==='famopen'){ fam=v; form=null; came=null; render(); fhTop(); return; }
+    if(a==='vsearch'){ vview='reg'; vf='all'; fam=''; render(); setTimeout(function(){ var n=$('vyQ'); if(n){ n.focus(); n.scrollIntoView({block:'center'}); } },60); return; }
+    if(a==='famwa'){ var fk=famKey(fam), FL=all().filter(function(e){ return famKey(e.f)===fk; }).sort(function(x,y){ return String(x.dt||'').localeCompare(String(y.dt||'')); });
+      var tx='🪔 *'+fam+'* — our shagun register'+'\n\n'+FL.map(function(e){ return (e.d==='r'?'⬇️ You gave us':'⬆️ We gave you')+': '+(e.it||[]).map(itemText).join(' + ')+(e.o?' — '+e.o:'')+(e.dt?' ('+fmtD(e.dt)+')':''); }).join('\n')+'\n\n'+'Kept with Vyavhar by RMS';
+      window.open('https://wa.me/?text='+encodeURIComponent(tx),'_blank'); return; }
     if(a==='renew'){ try{ if(window.vlPlansOpen) window.vlPlansOpen(window.VL_SOLO_ID||'vyavhar'); }catch(x){} return; }
     if(a==='tab'){ tab=v; form=null; came=null; oform=null; wish=null; render(); return; }
     if(a==='vf'){ vf=v; render(); return; }
     if(a==='back'){ fam=''; render(); return; }
-    if(a==='new'){ if(!can()) return; form=blankEntry('r'); render(); return; }
+    if(a==='new'){ if(!can()) return; fam=''; came=null; form=blankEntry('r'); render(); fhTop(); return; }
     if(a==='newfam'){ if(!can()) return; form=blankEntry('r'); form.f=fam; render(); return; }
     if(a==='edit'){ if(!can()) return; var e=(V.list||[]).filter(function(x){ return x.i===v; })[0]; if(e){ form=JSON.parse(JSON.stringify(e)); if(!form.it||!form.it.length) form.it=[{k:'cash',a:''}]; render(); } return; }
     if(a==='dir'){ readForm(); form.d=v; render(); return; }
@@ -26678,8 +26791,8 @@ window.vlCal=(function(){
     if(a==='xl'){ xlReport(); return; }
     if(a==='oxl'){ oxlReport(); return; }
     /* occasions */
-    if(a==='ov'){ oview=v; render(); return; }
-    if(a==='onew'){ if(!can()) return; oform={i:'',n:'',rel:'',t:'bday',lb:'',dt:'',yr:false,ph:'',l:'en',d0:true,d1:true,d7:false}; render(); return; }
+    if(a==='ov'){ oview=v; oform=null; wish=null; phone=false; render(); fhTop(); return; }
+    if(a==='onew'){ if(!can()) return; wish=null; phone=false; oform={i:'',n:'',rel:'',t:'bday',lb:'',dt:'',yr:false,ph:'',l:'en',d0:true,d1:true,d7:false}; render(); return; }
     if(a==='oedit'){ if(!can()) return; var o=O.list.filter(function(x){ return x.i===v; })[0]; if(o){ oform=JSON.parse(JSON.stringify(o)); render(); } return; }
     if(a==='ocancel'){ oform=null; render(); return; }
     if(a==='osave'){
@@ -26691,7 +26804,7 @@ window.vlCal=(function(){
     if(a==='odel'){ if(!can()||!oform||!oform.i) return; if(!window.confirm('Delete this occasion?')) return; O.list=O.list.filter(function(x){ return x.i!==oform.i; }); saveO(); oform=null; render(); badges(); return; }
     if(a==='ics'||a==='icsall'){ icsFile(); render(); return; }
     if(a==='icsnew'){ var nn=newOnes(); if(nn.length) icsFile(nn); render(); return; }
-    if(a==='phone'){ phone=true; oform=null; wish=null; render(); return; }
+    if(a==='phone'){ phone=true; oform=null; wish=null; render(); fhTop(); return; }
     if(a==='phback'){ phone=false; render(); return; }
     if(a==='wish'){ wish={id:v,k:0,txt:null,tone:'Warm',mem:''}; render(); return; }
     if(a==='wback'){ wish=null; render(); return; }
@@ -26730,7 +26843,18 @@ window.vlCal=(function(){
       toast('Your phone cannot share from here: open WhatsApp, attach the picture you downloaded, and paste the wish.');
     }
   });
-  window.vsFam={mobOpen:mobOpen,openTab:openTab,place:place,refresh:function(){ render(); badges(); },ensure:ensure};
+  function fhTop(){ try{ var a=$('vsFamApp'); if(a){ var y=a.getBoundingClientRect().top+window.scrollY-90; if(window.scrollY>y) window.scrollTo({top:Math.max(0,y),behavior:'smooth'}); } }catch(e){} }
+  function go(a,v){ var root=$('vsFamApp'); if(!root) return; var b=document.createElement('button'); b.type='button'; b.setAttribute('data-fm',a); if(v) b.setAttribute('data-v',v); b.style.display='none'; root.appendChild(b); b.click(); if(b.parentNode) b.remove(); }
+  function cur(){ return window.VL_OC?(oform?'add':phone?'phone':oview):(form?'add':fam?'fam':vview); }
+  window.vsFam={go:go,cur:cur,ready:function(){ return st==='ok'&&!!sid(); },mobOpen:mobOpen,openTab:openTab,place:place,refresh:function(){ render(); badges(); },ensure:ensure};
+  /* sample entries (ids start with smp_): added and removed only by the sample bar */
+  window.vsFam._smp={
+    ready:function(){ return st==='ok'&&!!V&&!!O; },
+    has:function(k){ var L=k==='oc'?O:V; return !!(L&&L.list.some(function(x){ return /^smp_/.test(String(x.i)); })); },
+    own:function(k){ var L=k==='oc'?O:V; return L?L.list.filter(function(x){ return !/^smp_/.test(String(x.i)); }).length:0; },
+    add:function(k,list){ if(st!=='ok') return false; var L=k==='oc'?O:V; list.forEach(function(x){ if(!L.list.some(function(y){ return y.i===x.i; })) L.list.push(x); }); L.updated=Date.now(); if(k==='oc'){ oview=window.VL_OC?'home':'soon'; saveO(); } else saveV(); render(); badges(); return true; },
+    del:function(k){ var L=k==='oc'?O:V; if(!L) return 0; var n=L.list.length; L.list=L.list.filter(function(x){ return !/^smp_/.test(String(x.i)); }); L.updated=Date.now(); if(k==='oc') saveO(); else saveV(); render(); badges(); return n-L.list.length; }
+  };
   /* show today's occasions on the home tile once signed in */
   var tries=0; (function poll(){ if(!window.VL_SOLO) return; tries++; if(sid()){ ensure().then(function(){ badges(); }); return; } if(tries<60) setTimeout(poll,3000); })();
 })();
@@ -26760,6 +26884,10 @@ window.vlCal=(function(){
     try{ var tl=Object.keys(eventTimeline||{}).filter(function(e){return eventTimeline[e]&&(eventTimeline[e].date||eventTimeline[e].venue);}).length;
       var rem=((reminders.trial||[]).length+(reminders.clothes||[]).length+(reminders.guest||[]).length);
       return vendors.length===0&&guests.length===0&&notes.length===0&&functions.length===0&&tl===0&&rem===0; }catch(e){ return false; }
+  }
+  function hintable(){
+    try{ if(window.VL_JASHN||window.VL_VY||window.VL_OC) return false; if(isOwnerAcct()||signedIn()) return false;
+      return typeof vlSignedIn==='function'&&vlSignedIn()&&!googleAccessToken&&isEmptyAcct(); }catch(e){ return false; }
   }
   function eligible(){
     if(isOwnerAcct()||!signedIn()) return false;
@@ -26960,10 +27088,12 @@ window.vlCal=(function(){
   function paint(){
     var bar=$('vsSampleBar'); if(!bar) return;
     var home=$('vsHome'), onHome=home&&!home.classList.contains('vs-off');
-    var mode=hasSample()?'has':(eligible()?'offer':'');
+    var mode=hasSample()?'has':(eligible()?'offer':(hintable()?'hint':''));
     if(!mode||!onHome){ bar.classList.remove('vs-on2'); if(!mode) bar.innerHTML=''; bar.setAttribute('data-mode',mode); return; }
     if(bar.getAttribute('data-mode')!==mode||!bar.innerHTML){
-      bar.innerHTML = mode==='has'
+      bar.innerHTML = mode==='hint'
+        ? '<span><b>New here?</b> Tap <b>Sign in with Google</b> at the top to save your data online. Then you can load a made-up sample wedding to see how everything works.</span>'
+        : mode==='has'
         ? '<span><b>Sample wedding.</b> This is made-up data to show you around. Delete it any time and start with your own.</span><button type="button" class="btn btn-ghost vs-smpbtn" id="vsSmpDel">Delete sample data</button>'
         : '<span><b>New here?</b> Fill every tab with a made-up sample wedding to look around. You can delete it in one tap.</span><button type="button" class="btn btn-ghost vs-smpbtn" id="vsSmpLoad">Load sample wedding</button>';
       bar.setAttribute('data-mode',mode);
@@ -26974,10 +27104,12 @@ window.vlCal=(function(){
   function paintMob(){
     var bar=$('mobSampleBar'); if(!bar) return;
     var dash=$('mobVDash'), onDash=dash&&dash.classList.contains('active')&&window.innerWidth<768;
-    var mode=hasSample()?'has':(eligible()?'offer':'');
+    var mode=hasSample()?'has':(eligible()?'offer':(hintable()?'hint':''));
     if(!mode||!onDash){ bar.style.display='none'; if(!mode) bar.innerHTML=''; bar.setAttribute('data-mode',mode); return; }
     if(bar.getAttribute('data-mode')!==mode||!bar.innerHTML){
-      bar.innerHTML = mode==='has'
+      bar.innerHTML = mode==='hint'
+        ? '<span><b>New here?</b> Sign in with Google to save your data online, then load a sample wedding to see how it works.</span>'
+        : mode==='has'
         ? '<span><b>Sample wedding.</b> Made-up data to show you around. Delete it any time.</span><button type="button" class="vs-smpbtn" id="mobSmpDel">Delete sample data</button>'
         : '<span><b>New here?</b> Fill every tab with a made-up sample wedding. Delete it in one tap.</span><button type="button" class="vs-smpbtn" id="mobSmpLoad">Load sample wedding</button>';
       bar.setAttribute('data-mode',mode);
@@ -27279,7 +27411,14 @@ window.vlCal=(function(){
     /* the brand is on the right now, so the customer's own title shows only their names */
     var t=$('brandTitle'); if(t){ var x=t.textContent, y=x.replace(/\s*[—–-]\s*(Vivaah Suite|Jashn by RMS|Vyavhar by RMS|Occasion Calendar by RMS)\s*$/,'');
       /* when no names are set yet, the left side would repeat the brand; it shows a plain title instead */
-      if(y.replace(/^[^A-Za-z]+/,'').trim()===B.n) y=VY?'My shagun register':OC?'My family dates':J?'Our celebrations':'Our Wedding';
+      if(y.replace(/^[^A-Za-z]+/,'').trim()===B.n||/^(Vivaah Suite|Our celebrations|My shagun register|My family dates|Our Wedding)$/.test(y.trim())){
+        /* the names given at sign-up, for accounts whose details are not saved on the server yet */
+        var sn=''; try{ var pf=JSON.parse(localStorage.getItem('vl-signup-prefill')||'{}'), me=''; try{ me=String(vlOwner()||'').toLowerCase(); }catch(e){}
+          if(me&&!vlIsOwnerEmail(me)&&(!pf.email||String(pf.email).toLowerCase()===me)) sn=(VY||OC||J)?String(pf.partner||pf.name||'').trim():[pf.bride||pf.name,pf.groom||pf.partner].filter(Boolean).join(' & '); }catch(e){}
+        y=sn||(VY?'My shagun register':OC?'My family dates':J?'Our celebrations':'Our Wedding');
+        if(sn&&!/ — /.test(document.title.replace(/^Jashn by RMS — Family celebrations$/,''))) document.title=sn+' — '+vlAppName();
+        if(sn){ var mt=$('mobTopTitle'); if(mt&&!/[A-Za-z]/.test(mt.textContent.replace(/Vivaah Suite|Jashn by RMS|Vyavhar by RMS|Occasion Calendar by RMS|Our celebrations/g,''))) mt.textContent=(J?'🎉 ':'🌸 ')+sn; }
+      }
       if(y&&y!==x) t.textContent=y; }
   }
   function tiles(){
@@ -27605,5 +27744,231 @@ html.vl-vy .mob-top-tab.active,html.vl-vy .mob-bnav-item.active{border-color:#DC
 html.vl-vy .vy-row,html.vl-vy .vy-line{border-color:#E4DED2!important}
 html.vl-vy .vy-tip{background:#DCE8E9!important;border-color:#D9D0BE!important;color:#394B52!important}
 html.vl-vy .btn-whatsapp,html.vl-vy .vlp-wa,html.vl-vy .oc-wa{background:#128C7E!important;border-color:#128C7E!important;color:#fff!important}
-</style></body>
+</style><style id="vl-sample-apps-css">
+html.vl-jashn #btnSyncKV,html.vl-vy #btnSyncKV,html.vl-oc #btnSyncKV{display:none!important}
+#vlSmp3{display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0;padding:12px 16px;border-radius:12px;font:13px/1.45 'Inter',sans-serif}
+#vlSmp3.on{display:flex}
+#vlSmp3 span{flex:1;min-width:220px}
+#vlSmp3 button{font:600 12.5px 'Inter',sans-serif;padding:8px 18px;border-radius:999px;cursor:pointer;background:#fff}
+html.vl-jashn #vlSmp3{background:#FFF9EF;border:1px solid #DCC9B5;color:#38394F} html.vl-jashn #vlSmp3 b{color:#25265E} html.vl-jashn #vlSmp3 button{border:1.5px solid #E92D70;color:#E92D70} html.vl-jashn #vlSmp3 button:hover{background:#E92D70;color:#fff}
+html.vl-vy #vlSmp3{background:#FBF7EE;border:1px solid #D9D0BE;color:#394B52} html.vl-vy #vlSmp3 b{color:#24576A} html.vl-vy #vlSmp3 button{border:1.5px solid #967244;color:#806039} html.vl-vy #vlSmp3 button:hover{background:#967244;color:#fff}
+html.vl-oc #vlSmp3{background:#F3F7F3;border:1px solid #DCE5DD;color:#34443F} html.vl-oc #vlSmp3 b{color:#315B50} html.vl-oc #vlSmp3 button{border:1.5px solid #477D6B;color:#315B50} html.vl-oc #vlSmp3 button:hover{background:#477D6B;color:#fff}
+#vlSmp3M{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:100001;padding:16px}
+#vlSmp3M.on{display:flex}
+#vlSmp3M .bx{background:#fff;border-radius:16px;max-width:420px;width:100%;padding:20px;font:14px/1.5 'Inter',sans-serif;color:#333}
+#vlSmp3M h3{margin:0 0 8px;font-size:17px}
+#vlSmp3M .ac{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+#vlSmp3M button{font:600 13px 'Inter',sans-serif;padding:9px 16px;border-radius:999px;border:1.5px solid #888;background:#fff;cursor:pointer}
+#vlSmp3M button.go{background:#B3261E;border-color:#B3261E;color:#fff}
+</style>
+<script id="vl-sample-apps">
+/* Sample data for Jashn, Vyavhar and Occasion (29 Dec 2026), the same idea as Vivaah's sample wedding.
+   Offered only to a customer (never the owner accounts) who is signed in with Google and has nothing of their own in that app yet,
+   plus the demo account. Every sample item has an id that starts with smp_, so "Delete sample data" can only ever remove sample items.
+   Sample items are saved in the customer's own sheet like their own data; sample events never get server reply links (no KV writes). */
+(function(){
+  var APP=window.VL_JASHN?'jashn':window.VL_VY?'vy':window.VL_OC?'oc':''; if(!APP) return;
+  var DEMO=['rmsdemo.26@gmail.com'], $=function(i){ return document.getElementById(i); }, busy=false;
+  var NAME={jashn:['sample celebration','Load sample event'],vy:['sample shagun register','Load sample entries'],oc:['sample family calendar','Load sample occasions']}[APP];
+  function acct(){ try{ return String(vlOwner()||'').trim().toLowerCase(); }catch(e){ return ''; } }
+  function owner(){ var a=acct(); try{ return !a||vlIsOwnerEmail(a); }catch(e){ return true; } }
+  function google(){ try{ return !!googleAccessToken&&!!sheetId; }catch(e){ return false; } }
+  function inApp(){ try{ return vlSignedIn(); }catch(e){ return false; } }
+  function api(){ return APP==='jashn'?(window.vsEvt&&window.vsEvt._smp):(window.vsFam&&window.vsFam._smp); }
+  function k(){ return APP==='oc'?'oc':'vy'; }
+  function ready(){ var a=api(); return !!a&&a.ready(); }
+  function has(){ var a=api(); return !!a&&a.ready()&&a.has(k()); }
+  function own(){ var a=api(); return a?a.own(k()):0; }
+  var kicked=0; function kick(){ if(Date.now()-kicked<5000) return; kicked=Date.now(); try{ if(APP==='jashn') window.vsEvt.load(); else window.vsFam.ensure(); }catch(e){} }
+  function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function D(n){ var d=new Date(); d.setDate(d.getDate()+n); return ymd(d); }
+  function Y(n,yrs){ var d=new Date(); d.setDate(d.getDate()+n); d.setFullYear(d.getFullYear()-yrs); return ymd(d); }
+  var P='+91 00000 000';
+  function build(){
+    if(APP==='jashn'){
+      var g=function(i,n,o){ var x={i:'smp_g'+i,n:n,p:P+String(10+i),l:'en',s:0,t:0,c:1}; for(var q in o) x[q]=o[q]; return x; };
+      return [
+        {id:'smp_e1',type:'housewarming',title:'',host:'Sample family',names:'',date:D(12),time:'11:00',venue:'Our new home (sample)',note:'Lunch will be served',lang:'en',tpl:{},g:[
+          g(1,'Patel family (sample)',{s:1,r:'y',a:4,k:1}), g(2,'Mehta family (sample)',{s:1,r:'y',a:2,k:0}), g(3,'Desai family (sample)',{s:1,r:'n'}),
+          g(4,'Joshi family (sample)',{s:1,r:'m'}), g(5,'Trivedi family (sample)',{s:1}), g(6,'Bhatt family (sample)',{s:1,r:'y',a:3,k:2}),
+          g(7,'Pandya family (sample)',{}), g(8,'Shukla family (sample)',{}) ]},
+        {id:'smp_e2',type:'puja',title:'Satyanarayan Katha (sample)',host:'Sample family',names:'',date:D(-20),time:'17:00',venue:'Home (sample)',note:'',lang:'en',tpl:{},g:[
+          g(11,'Rao family (sample)',{s:1,r:'y',a:2,t:1,sh:{a:1100}}), g(12,'Nair family (sample)',{s:1,r:'y',a:3,k:1,t:1,sh:{a:2100,it:[{k:'silver',s:'Silver coin',g:10}]}}),
+          g(13,'Iyer family (sample)',{s:1,r:'y',a:2,sh:{a:501}}), g(14,'Kulkarni family (sample)',{s:1,r:'n',c:0}), g(15,'Soni family (sample)',{s:1,r:'y',a:2,sh:{it:[{k:'gift',s:'Brass diya set'}]}}) ]}
+      ];
+    }
+    if(APP==='vy'){
+      var e=function(i,d,f,o,dt,it,w){ return {i:'smp_v'+i,d:d,f:f,w:w||'',o:o,dt:dt,it:it,rg:false,n:'Sample entry',ph:''}; };
+      return [
+        e(1,'g','Patel family (sample)','Wedding of their son',D(-200),[{k:'cash',a:5100}]),
+        e(2,'r','Patel family (sample)','Our house warming',D(-120),[{k:'cash',a:2100}]),
+        e(3,'g','Mehta family (sample)','Baby shower',D(-90),[{k:'cash',a:1100},{k:'silver',s:'Silver bowl',g:25}]),
+        e(4,'g','Desai family (sample)','Wedding of their daughter',D(-75),[{k:'cash',a:11000},{k:'gold',s:'Gold coin',g:2,p:'24K'}]),
+        e(5,'r','Joshi family (sample)','Our anniversary',D(-60),[{k:'gift',s:'Wall clock'}]),
+        e(6,'g','Trivedi family (sample)','Griha pravesh',D(-45),[{k:'cash',a:2100}]),
+        e(7,'r','Bhatt family (sample)','Our son\'s birthday',D(-30),[{k:'cash',a:1100}],'received by Mummy'),
+        e(8,'g','Bhatt family (sample)','Engagement',D(-20),[{k:'cash',a:3100}]),
+        e(9,'r','Rao family (sample)','Our house warming',D(-120),[{k:'cash',a:1100},{k:'silver',s:'Silver coin',g:10}]),
+        e(10,'g','Nair family (sample)','Wedding',D(-10),[{k:'cash',a:5100}]),
+        e(11,'r','Shukla family (sample)','Our daughter\'s birthday',D(-5),[{k:'gift',s:'Story books'}])
+      ];
+    }
+    var o=function(i,n,rel,t,dt,yr,ph,lb){ return {i:'smp_o'+i,n:n,rel:rel,t:t,lb:lb||'',dt:dt,yr:yr,ph:ph?P+String(40+i):'',l:'en',d0:true,d1:true,d7:false}; };
+    return [
+      o(1,'Asha','Sister (sample)','bday',Y(3,34),true,1),
+      o(2,'Mehul & Kavya','Cousin (sample)','anniv',Y(9,6),true,1),
+      o(3,'Dadaji','Grandfather (sample)','punya',Y(17,4),true,0),
+      o(4,'Rohan','Nephew (sample)','bday',Y(24,8),true,1),
+      o(5,'Nita Masi','Aunt (sample)','bday',Y(41,52),true,1),
+      o(6,'Mummy & Papa','Parents (sample)','anniv',Y(70,35),true,1),
+      o(7,'Riddhi','Friend (sample)','bday',Y(120,0),false,1),
+      o(8,'Shop','(sample)','other',Y(150,0),false,0,'Shop opening day')
+    ];
+  }
+  function mode(){
+    if(owner()||!inApp()) return '';
+    if(!google()) return own()?'':'hint';
+    if(!ready()){ kick(); return ''; }
+    if(has()) return 'has';
+    if(own()===0||DEMO.indexOf(acct())>=0) return 'offer';
+    return '';
+  }
+  function place(bar){
+    var phone=window.innerWidth<768, ref=null;
+    if(APP==='jashn') ref=phone?$('jhHomeMob'):$('jhHome');
+    if(!ref){ var fb=$('vsFamBody'), sec=fb&&fb.parentNode, fa=$('vsFamApp'); if(phone){ if(fa&&fa.offsetParent) ref=fa; } else if(sec&&sec.offsetParent&&fa&&fb.contains(fa)) ref=sec; else if(fa&&fa.offsetParent) ref=fa; }
+    if(ref&&ref.parentNode&&(bar.nextElementSibling!==ref)) ref.parentNode.insertBefore(bar,ref);
+    return !!ref;
+  }
+  var last='';
+  function paint(){
+    var bar=$('vlSmp3'); if(!bar){ bar=document.createElement('div'); bar.id='vlSmp3'; }
+    var m=mode(); if(!place(bar)) m='';
+    if(!m){ bar.classList.remove('on'); last=''; return; }
+    if(m!==last){
+      last=m;
+      bar.innerHTML = m==='hint'
+        ? '<span><b>New here?</b> Tap <b>Sign in with Google</b> at the top to save your data online. Then you can load a made-up '+NAME[0]+' to see how everything works.</span>'
+        : m==='has'
+        ? '<span><b>Sample data.</b> These are made-up entries to show you around. Delete them any time and start with your own.</span><button type="button" id="vlSmp3Del">Delete sample data</button>'
+        : '<span><b>New here?</b> Fill this app with a made-up '+NAME[0]+' to see how everything works. You can delete it in one tap.</span><button type="button" id="vlSmp3Load">'+NAME[1]+'</button>';
+      var l=$('vlSmp3Load'); if(l) l.onclick=load; var d=$('vlSmp3Del'); if(d) d.onclick=confirmDel;
+    }
+    bar.classList.add('on');
+  }
+  function toast(t){ try{ showToast(t); }catch(e){} }
+  function load(){ if(busy) return; var a=api(); if(!a||!a.ready()){ toast('Still loading. Try again in a moment.'); return; } busy=true;
+    try{ var ok=APP==='jashn'?a.add(build()):a.add(k(),build()); toast(ok?'Sample data loaded. Look around, then delete it when you are ready.':'Still loading. Try again in a moment.'); }catch(e){ toast('Could not load the sample. Please try again.'); }
+    busy=false; last=''; paint(); }
+  function confirmDel(){
+    var m=$('vlSmp3M'); if(!m){ m=document.createElement('div'); m.id='vlSmp3M'; document.body.appendChild(m); m.addEventListener('click',function(e){ if(e.target===m) m.classList.remove('on'); }); }
+    m.innerHTML='<div class="bx"><h3>Delete the sample data?</h3><div>Only the sample items are removed. <b>Anything you added yourself stays exactly as it is.</b></div><div class="ac"><button type="button" id="vlSmp3No">Keep it</button><button type="button" class="go" id="vlSmp3Yes">Delete sample data</button></div></div>';
+    m.classList.add('on');
+    $('vlSmp3No').onclick=function(){ m.classList.remove('on'); };
+    $('vlSmp3Yes').onclick=function(){ m.classList.remove('on'); var a=api(); var n=0; try{ n=APP==='jashn'?a.del():a.del(k()); }catch(e){} toast(n?'Sample data deleted. Everything is ready for your own entries.':'Nothing to delete.'); last=''; paint(); };
+  }
+  setInterval(function(){ try{ paint(); }catch(e){} },1500);
+  document.addEventListener('click',function(){ setTimeout(function(){ try{ paint(); }catch(e){} },150); });
+  window.vlSmp3={mode:mode,build:build};
+})();
+</script>
+<script id="vl-footer-neutral">
+/* 29 Dec 2026: while nobody is signed in (sign-in or PIN screen showing), the page footer names no real family.
+   Guest RSVP pages and signed-in accounts (the owner's live wedding included) are left exactly as they were. */
+(function(){
+  var keep=null;
+  setInterval(function(){ try{
+    var fc=document.getElementById('footerCoupleName'); if(!fc) return;
+    var ao=document.getElementById('saasAuthOverlay'), lk=document.getElementById('lockOverlay');
+    var out=(ao&&getComputedStyle(ao).display!=='none')||(lk&&!lk.classList.contains('hidden'));
+    var guest=!!(window.__vlGuestCouple||window.__vlGuestNeutral);
+    if(out&&!guest){ if(fc.textContent!=='your celebration'){ keep=fc.textContent; fc.textContent='your celebration'; } }
+    else if(fc.textContent==='your celebration'&&keep!=null){ fc.textContent=keep; keep=null; try{ if(typeof vlApplyCoupleToPage==='function') vlApplyCoupleToPage(); }catch(e){} }
+  }catch(e){} },800);
+})();
+</script>
+<style id="fam-home-css">
+/* 29 Dec 2026: Vyavhar and Occasion home pages. Colours follow each app's own palette. */
+html.vl-oc{--fh-h:#315B50;--fh-b:#477D6B;--fh-t:#263D35;--fh-tx:#34443F;--fh-n:#718078;--fh-bd:#DCE5DD;--fh-hi:#E7EFE9;--fh-num:#F3D9A8;--fh-hbbg:#fff;--fh-hbc:#315B50;--fh-btc:#315B50}
+html.vl-vy{--fh-h:#24576A;--fh-b:#967244;--fh-t:#263A43;--fh-tx:#394B52;--fh-n:#718087;--fh-bd:#E4DED2;--fh-hi:#DCE8E9;--fh-num:#E9C98F;--fh-hbbg:#B28A55;--fh-hbc:#fff;--fh-btc:#806039}
+.fh-menu{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+.fh-mi{background:#fff;border:1px solid var(--fh-bd);border-radius:999px;padding:7px 14px;font:600 13px 'Inter',sans-serif;color:var(--fh-t);cursor:pointer}
+.fh-mi:hover{background:var(--fh-hi)}.fh-mi.on{background:var(--fh-h);border-color:var(--fh-h);color:#fff}
+.fh-hero{display:flex;align-items:center;gap:18px;background:var(--fh-h);color:#fff;border-radius:16px;padding:18px 22px;margin:0 0 18px}
+.fh-days{text-align:center;min-width:72px}.fh-days b{display:block;font-size:34px;line-height:1;color:var(--fh-num)}.fh-days small{font-size:10px;letter-spacing:1.5px;font-weight:700}
+.fh-hm{flex:1;min-width:0}.fh-hm b{font-size:17px}.fh-hm div{opacity:.88;font-size:13px;margin-top:4px;line-height:1.45}
+.fh-hb{background:var(--fh-hbbg);color:var(--fh-hbc);border:0;border-radius:999px;padding:10px 18px;font:700 13px 'Inter',sans-serif;cursor:pointer;flex:none}
+.fh-h{font:700 17px 'Inter',sans-serif;color:var(--fh-t);margin:6px 0 10px}.fh-h small{font-size:12px;color:var(--fh-n);font-weight:500;margin-left:6px}
+.fh-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+.fh-card,.fh-frow{position:relative;background:#fff;border:1px solid var(--fh-bd);border-radius:14px;padding:12px 14px 12px 18px;display:flex;gap:12px;align-items:center;cursor:pointer;overflow:hidden}
+.fh-frow{margin-top:8px}
+.fh-card:hover,.fh-frow:hover{box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.fh-bar{position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--fh-b)}.fh-bar.in{background:#24576A}.fh-bar.out{background:#B28A55}
+.oc-t-bday .fh-bar{background:#D99A9A}.oc-t-anniv .fh-bar{background:#C5A46D}.oc-t-punya .fh-bar{background:#A6ADB0}
+.fh-dt{background:var(--fh-hi);border-radius:10px;padding:6px 8px;text-align:center;min-width:46px;flex:none}.fh-dt b{display:block;font-size:18px;color:var(--fh-t);line-height:1.1}.fh-dt small{font-size:11px;color:var(--fh-tx)}
+.fh-x{flex:1;min-width:0}.fh-x b{color:var(--fh-t);font-size:14.5px}.fh-x div{font-size:12.5px;color:var(--fh-n);margin-top:2px}
+.fh-pill{font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 10px;background:var(--fh-hi);color:var(--fh-h);white-space:nowrap;flex:none}
+.fh-pill.out{background:#F3EADB;color:#806039}
+.fh-btn{border:1.5px solid var(--fh-b);color:var(--fh-btc);border-radius:999px;padding:6px 14px;font:700 12.5px 'Inter',sans-serif;background:#fff;cursor:pointer;flex:none}
+.fh-more{text-align:right;margin:-2px 0 14px}.fh-link{background:none;border:0;color:var(--fh-h);font:700 13px 'Inter',sans-serif;cursor:pointer}
+.fh-add{display:flex;align-items:center;gap:14px;border:1.5px dashed var(--fh-b);background:var(--fh-hi);border-radius:14px;padding:14px 18px;margin:6px 0 18px;cursor:pointer}
+.fh-add i{font-style:normal;width:40px;height:40px;border-radius:50%;background:var(--fh-b);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}.fh-add b{color:var(--fh-t)}.fh-add div div{font-size:12.5px;color:var(--fh-n)}
+.fh-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.fh-sum div{background:#fff;border:1px solid var(--fh-bd);border-radius:14px;padding:14px 16px}.fh-sum b{display:block;font-size:19px;color:var(--fh-t)}.fh-sum small{color:var(--fh-n);font-size:12px}
+.fh-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.fh-tool{background:#fff;border:1px solid var(--fh-bd);border-radius:14px;padding:16px 10px;text-align:center;cursor:pointer;font-family:'Inter',sans-serif}.fh-tool:hover{background:var(--fh-hi)}
+.fh-tool i{font-style:normal;font-size:22px;display:block}.fh-tool b{display:block;color:var(--fh-t);margin-top:6px;font-size:14px}.fh-tool small{color:var(--fh-n);font-size:12px}
+@media (max-width:767px){
+  .fh-menu{display:none}.fh-grid{grid-template-columns:1fr}.fh-sum,.fh-tools{grid-template-columns:1fr 1fr}
+  .fh-hero{flex-wrap:wrap;padding:16px}.fh-hb{width:100%}
+  .fh-card{flex-wrap:wrap}.fh-card .fh-x{flex-basis:calc(100% - 70px)}
+}
+#fhBar{display:none}
+@media (max-width:767px){
+  #fhBar.on{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:9000;background:#fff;border-top:1px solid var(--fh-bd);justify-content:space-around;padding:6px 0 calc(8px + env(safe-area-inset-bottom))}
+  #fhBar button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:1px;font:600 11px 'Inter',sans-serif;color:var(--fh-n);padding:4px 8px;cursor:pointer}
+  #fhBar button i{font-style:normal;font-size:19px}#fhBar button.on{color:var(--fh-h)}
+  body.fh-pad{padding-bottom:70px}
+  #fhDrawer{position:fixed;inset:0;z-index:9001;background:rgba(0,0,0,.4);display:none}#fhDrawer.on{display:block}
+  #fhDrawer .dw{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+  #fhDrawer .dw b{display:block;font:700 15px 'Inter',sans-serif;color:var(--fh-t);margin:2px 4px 10px}
+  #fhDrawer .dw button{display:block;width:100%;text-align:left;background:#fff;border:0;border-top:1px solid var(--fh-bd);padding:13px 6px;font:600 15px 'Inter',sans-serif;color:var(--fh-t)}
+}
+/* RMS family of apps: on computers the other three apps sit side by side, with no scrolling and no repeats */
+@media (min-width:768px){
+  #rmsFamRib .rfr-t{animation:none!important;display:grid!important;grid-template-columns:repeat(3,1fr);width:auto!important}
+  #rmsFamRib .rfr-p{max-width:none!important;min-width:0!important}
+  #rmsFamRib .rfr-p:nth-child(n+4){display:none!important}
+  #rmsFamRib .rfr-w{-webkit-mask-image:none!important;mask-image:none!important}
+}
+</style>
+<script id="fam-home-bar">
+(function(){
+  if(!(window.VL_VY||window.VL_OC)) return;
+  var OC=!!window.VL_OC, $=function(i){ return document.getElementById(i); };
+  var BAR=OC?[['🏠','Home','ov','home'],['📅','Upcoming','ov','soon'],['👥','People','ov','people'],['➕','Add','onew',''],['☰','More','more','']]
+            :[['🏠','Home','vv','home'],['📒','Register','vv','reg'],['👪','Families','vv','fams'],['➕','Add','new',''],['☰','More','more','']];
+  var ALL=OC?[['🏠 Home','ov','home'],['📅 Next 30 days','ov','soon'],['🗓️ All, by month','ov','all'],['👥 People','ov','people'],['➕ Add an occasion','onew',''],['📲 Reminders on my phone','phone',''],['📊 Excel report','oxl',''],['💳 Plan','renew','']]
+            :[['🏠 Home','vv','home'],['📒 Register','vv','reg'],['⬆️ Given','vv','g'],['⬇️ Received','vv','r'],['👪 Families','vv','fams'],['➕ Add an entry','new',''],['🎉 From an event\'s guests','came',''],['📄 Reports','xl',''],['💳 Plan','renew','']];
+  function go(a,v){ try{ window.vsFam.go(a,v); }catch(e){} window.scrollTo({top:0,behavior:'smooth'}); }
+  function drawer(){ var d=$('fhDrawer'); if(!d){ d=document.createElement('div'); d.id='fhDrawer'; document.body.appendChild(d); d.addEventListener('click',function(e){ var b=e.target.closest('button[data-a]'); if(b){ d.classList.remove('on'); go(b.getAttribute('data-a'),b.getAttribute('data-v')); return; } if(e.target===d) d.classList.remove('on'); }); }
+    d.innerHTML='<div class="dw"><b>'+(OC?'Occasion Calendar by RMS':'Vyavhar by RMS')+'</b>'+ALL.map(function(x){ return '<button type="button" data-a="'+x[1]+'" data-v="'+x[2]+'">'+x[0]+'</button>'; }).join('')+'</div>'; d.classList.add('on'); }
+  function vis(){
+    if(window.innerWidth>=768) return false; var f=window.vsFam; if(!f||!f.ready||!f.ready()) return false;
+    var lk=$('lockOverlay'), ao=$('saasAuthOverlay'), so=$('setupOverlay');
+    if(lk&&!lk.classList.contains('hidden')) return false; if(so&&!so.classList.contains('hidden')) return false; if(ao&&getComputedStyle(ao).display!=='none') return false;
+    return true;
+  }
+  function paint(){
+    var b=$('fhBar'); if(!b){ b=document.createElement('div'); b.id='fhBar'; document.body.appendChild(b);
+      b.innerHTML=BAR.map(function(x){ return '<button type="button" data-a="'+x[2]+'" data-v="'+x[3]+'"><i>'+x[0]+'</i>'+x[1]+'</button>'; }).join('');
+      b.addEventListener('click',function(e){ var t=e.target.closest('button[data-a]'); if(!t) return; var a=t.getAttribute('data-a'); if(a==='more'){ drawer(); return; } go(a,t.getAttribute('data-v')); setTimeout(paint,80); }); }
+    var on=vis(); b.classList.toggle('on',on); document.body.classList.toggle('fh-pad',on); if(!on) return;
+    var c=''; try{ c=window.vsFam.cur(); }catch(e){}
+    [].forEach.call(b.querySelectorAll('button'),function(t){ var v=t.getAttribute('data-v'), a=t.getAttribute('data-a'); t.classList.toggle('on',(v&&v===c)||(a==='onew'||a==='new')&&c==='add'); });
+  }
+  setInterval(function(){ try{ paint(); }catch(e){} },800);
+  document.addEventListener('click',function(){ setTimeout(function(){ try{ paint(); }catch(e){} },120); });
+})();
+</script>
+</body>
 </html><!-- deploy Tue Oct 13 06:02:54 Asia 2026 -->
