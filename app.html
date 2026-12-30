@@ -162,7 +162,7 @@ if(window.VL_JASHN){ (function(){
     var _lg=document.querySelector('.vj-mark img'); if(_lg){ [].forEach.call(document.querySelectorAll('.vj-mark'),function(m){ if(m.querySelector('img')) return; var sm=m.querySelector('small'); m.innerHTML='<img src="'+_lg.getAttribute('src')+'" alt="Jashn by RMS">'+(sm&&sm.textContent?'<small>'+sm.textContent+'</small>':''); }); }
     var t=document.getElementById('brandTitle'); if(t&&/^\s*Vivaah Suite\s*$/.test(t.textContent)) t.textContent='Jashn by RMS';
     var g=document.getElementById('brandTagline'); if(g&&/vendor budget|Wedding/i.test(g.textContent)) g.textContent='Family celebrations, organised';
-    var mt=document.getElementById('mobTopTitle'); if(mt&&/Vivaah Suite/.test(mt.textContent)) mt.textContent='🎉 Jashn by RMS';
+    var mt=document.getElementById('mobTopTitle'), nm=(window.__vlCouple&&window.__vlCouple.names)||''; if(mt){ if(nm){ if(mt.textContent!=='🎉 '+nm) mt.textContent='🎉 '+nm; } else if(/Vivaah Suite/.test(mt.textContent)) mt.textContent='🎉 Jashn by RMS'; }
     var ms=document.getElementById('mobTopSub'); if(ms&&/^\s*Wedding Planner\s*$/.test(ms.textContent)) ms.textContent='Family celebrations';
     var f=document.getElementById('pageFooter'); if(f&&!f.getAttribute('data-j')){ f.setAttribute('data-j','1'); var w=f.querySelectorAll('div'); for(var i=0;i<w.length;i++){ if(!w[i].children.length&&/Vivaah Suite/.test(w[i].innerHTML)) w[i].innerHTML=w[i].innerHTML.replace('Vivaah Suite','Jashn by RMS'); } }
     var gs=document.getElementById('globalSearchInput'); if(gs&&/vendors and guests/.test(gs.placeholder||'')&&document.body.classList.contains('vp-nowed')) gs.placeholder='Search guests…';
@@ -178,7 +178,7 @@ if(window.VL_VY){ (function(){
     [].forEach.call(document.querySelectorAll('.vj-mark'),function(m){ if(m.getAttribute('data-vy')) return; m.setAttribute('data-vy','1'); m.innerHTML='<img src="'+LOGO+'" alt="Vyavhar by RMS">'; });
     var t=document.getElementById('brandTitle'); if(t&&/^\s*Vivaah Suite\s*$/.test(t.textContent)) t.textContent='Vyavhar by RMS';
     var g=document.getElementById('brandTagline'); if(g&&!/Remembered/.test(g.textContent)) g.textContent='Every Vyavhar, Remembered.';
-    var mt=document.getElementById('mobTopTitle'); if(mt&&!/Vyavhar/.test(mt.textContent)) mt.textContent='Vyavhar by RMS';
+    var mt=document.getElementById('mobTopTitle'), nm=(window.__vlCouple&&window.__vlCouple.names)||''; if(mt){ if(nm){ if(mt.textContent!==nm) mt.textContent=nm; } else if(!/Vyavhar/.test(mt.textContent)) mt.textContent='Vyavhar by RMS'; }
     var ms=document.getElementById('mobTopSub'); if(ms&&!/Remembered/.test(ms.textContent)) ms.textContent='Every Vyavhar, Remembered.';
     var f=document.getElementById('pageFooter'); if(f&&!f.getAttribute('data-v')){ f.setAttribute('data-v','1'); var w=f.querySelectorAll('div'); for(var i=0;i<w.length;i++){ if(!w[i].children.length&&/Vivaah Suite|Jashn by RMS/.test(w[i].innerHTML)) w[i].innerHTML=w[i].innerHTML.replace(/Vivaah Suite|Jashn by RMS/,'Vyavhar by RMS'); } }
     var fc=document.getElementById('footerCoupleName'); if(fc&&!/your family/.test(fc.textContent)) fc.textContent='your family';
@@ -197,7 +197,7 @@ if(window.VL_OC){ (function(){
     [].forEach.call(document.querySelectorAll('.vj-mark'),function(m){ if(m.getAttribute('data-oc')) return; m.setAttribute('data-oc','1'); m.innerHTML='<img src="'+LOGO+'" alt="Occasion Calendar by RMS">'; });
     var t=document.getElementById('brandTitle'); if(t&&/^\s*Vivaah Suite\s*$/.test(t.textContent)) t.textContent='Occasion Calendar by RMS';
     var g=document.getElementById('brandTagline'); if(g&&!/Celebration/.test(g.textContent)) g.textContent='Never Miss a Celebration';
-    var mt=document.getElementById('mobTopTitle'); if(mt&&!/Occasion/.test(mt.textContent)) mt.textContent='Occasion Calendar by RMS';
+    var mt=document.getElementById('mobTopTitle'), nm=(window.__vlCouple&&window.__vlCouple.names)||''; if(mt){ if(nm){ if(mt.textContent!==nm) mt.textContent=nm; } else if(!/Occasion/.test(mt.textContent)) mt.textContent='Occasion Calendar by RMS'; }
     var ms=document.getElementById('mobTopSub'); if(ms&&!/Celebration/.test(ms.textContent)) ms.textContent='Never Miss a Celebration';
     var f=document.getElementById('pageFooter'); if(f&&!f.getAttribute('data-v')){ f.setAttribute('data-v','1'); var w=f.querySelectorAll('div'); for(var i=0;i<w.length;i++){ if(!w[i].children.length&&/Vivaah Suite|Jashn by RMS/.test(w[i].innerHTML)) w[i].innerHTML=w[i].innerHTML.replace(/Vivaah Suite|Jashn by RMS/,'Occasion Calendar by RMS'); } }
     var fc=document.getElementById('footerCoupleName'); if(fc&&!/your family/.test(fc.textContent)) fc.textContent='your family';
@@ -2291,7 +2291,7 @@ html.vl-jashn #mobEvtCard .mob-dc-stat{color:rgba(255,255,255,.85)!important}
 html.vl-jashn #mobEvtCard .mob-dc-arr{color:#E9A33A!important}
 html.vl-jashn body.vp-nowed .mob-sum-bar>div:nth-child(1),html.vl-jashn body.vp-nowed .mob-sum-bar>div:nth-child(2){display:none}
 html.vl-jashn #defaultLogo{display:none!important}
-html.vl-jashn #logoSlot:not(:has(#customLogo[style*="block"]))::before{content:'🎉';display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#F8DCE6;font-size:22px}
+html.vl-jashn #logoSlot:not(:has(#customLogo[style*="block"]))::before{content:'';background:#fff url('/icons/icon-192x192.png') center/cover!important;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#F8DCE6;font-size:22px}
 /* ===== Vyavhar by RMS look (vyavhar.rmsfincoresolutions.com): Jashn's layout in Vyavhar's navy and gold ===== */
 html.vl-vy #saasAuthOverlay{background:#F7F4EC!important}
 html.vl-vy #saasAuthOverlay img[data-vl="logo"]{display:none!important}
@@ -3080,7 +3080,16 @@ window.vlpCheck = function(btn){
 
 window.vlPlansOpen = function(product, reason){
   st.reason = (typeof reason === 'string') ? reason : '';
-  st.product = (typeof product === 'string' && PN[product]) ? product : (window.VL_SOLO_ID || 'wedding'); st.plan = null;
+  var jashnPick = '';
+  if (!(typeof product === 'string' && PN[product]) && window.VL_JASHN) {
+    /* Jashn never shows the wedding plans: open the customer's own event (trial or ended first), or the list of every event's prices */
+    try { var ps = (window.__vlSub && window.__vlSub.products) || {}, best = null;
+      Object.keys(ps).forEach(function(k){ if (k === 'wedding' || k === 'vyavhar' || k === 'occasion' || !PN[k]) return; var x = ps[k] || {}, rank = (!x.ok ? 3 : x.status === 'trial' ? 2 : 1);
+        if (!best || rank > best.r || (rank === best.r && String(x.expiryDate || '') < String(best.e || ''))) best = { k: k, r: rank, e: x.expiryDate }; });
+      if (best) jashnPick = best.k; } catch(e){}
+    if (!jashnPick) jashnPick = '__all';
+  }
+  st.product = (typeof product === 'string' && PN[product]) ? product : (jashnPick && jashnPick !== '__all' ? jashnPick : (window.VL_SOLO_ID || (window.VL_JASHN ? 'engagement' : 'wedding'))); st.plan = null;
   var o = $('vlPlansOverlay'); o.style.display = 'block'; document.body.style.overflow = 'hidden';
   show('<div class="vlp-center">Loading…</div>');
   var soon = false;
@@ -3098,7 +3107,8 @@ window.vlPlansOpen = function(product, reason){
   }).then(function(r){
     if (soon) return;
     if (!r || !r.ok) { if (r && /sign in|session/i.test(r.error||'')) return screenSession(); return screenPick(); }
-    var last = (r.requests || [])[0];
+    var last = (r.requests || []).filter(function(q){ return (q.product || 'wedding') === st.product; })[0];
+    if (jashnPick === '__all') return window.vlpAll();
     if (last && last.status === 'pending') return screenPending(last);
     if (last && last.status === 'rejected') return screenPick('Your last request could not be confirmed.' + (last.rejectReason ? ' ' + esc(last.rejectReason) : '') + ' Please check the payment reference and send it again.');
     screenPick();
@@ -3149,7 +3159,7 @@ function nagOnce(sub){
   try { if (sessionStorage.getItem('vl_plan_nag') === '1') return; } catch(e){}
   whenFree(function(){
     api('GET', '/plan-request').then(function(r){
-      if (r && r.ok && r.requests && r.requests[0] && r.requests[0].status === 'pending') return;   // already asked: do not nag
+      var mine = window.VL_SOLO_ID || (window.VL_JASHN ? '' : 'wedding'); if (r && r.ok && (r.requests || []).some(function(q){ return q.status === 'pending' && (mine ? (q.product || 'wedding') === mine : !/^(wedding|vyavhar|occasion)$/.test(q.product || 'wedding')); })) return;   // already asked for this app: do not nag
       try { sessionStorage.setItem('vl_plan_nag', '1'); } catch(e){}
       screenNag(days, isTrial);
     }).catch(function(){});
@@ -3582,6 +3592,9 @@ function saasEnterApp() {
         // the account they just signed in to is the one this device opens (an older email left on the device is replaced)
         var _prev = String(localStorage.getItem('vivaah-approved-email') || '').toLowerCase();
         var _lk = document.getElementById('lockOverlay'), _onEmail = _lk && !_lk.classList.contains('hidden') && (document.getElementById('emailGateStep')||{}).offsetParent;
+        // another account's device copy is set aside, and the page restarts clean for this account
+        var _swapped = false; try { _swapped = vlLocalAccountGuard(); } catch(e) {}
+        if (_swapped) { localStorage.setItem('vivaah-approved-email', em.toLowerCase()); location.reload(); return; }
         if (_prev !== em.toLowerCase() || _onEmail) {
           localStorage.setItem('vivaah-approved-email', em.toLowerCase());
           try { await initAuth(); } catch(e) {}
@@ -12035,7 +12048,37 @@ async function storageSet(key, value){
   try{ localStorage.setItem(key, value); }catch(e){ console.error('storage save failed', e); }
 }
 
+/* 30 Dec 2026: what this device keeps for one account never shows in another account.
+   Each account's device copy (ledger, logo, Google sign-in, backups, reply links) is stamped with its email. When a different
+   account opens on the same phone or computer, the other account's copy is set aside (not deleted) and comes back when that
+   account signs in again. The real data always stays in each account's own Google Sheet. */
+var VL_LOCAL_KEYS=['wedding-','google-token-cache','vivaah-auto-backup','vivaah-last-manual-backup','vl-last-wa-kv','vl-last-rsvp-kv','vl-kv-rem-last','vs-evtm-','vs-evtk-'];
+/* a logo that this device holds for another account (set aside by vlLocalAccountGuard) never belongs to this one */
+function vlForeignLogo(logo){
+  if(!logo) return false; var me=''; try{ me=String((typeof vlOwner==='function'&&vlOwner())||'').trim().toLowerCase(); }catch(e){}
+  if(!me) return false; try{ if(typeof vlIsOwnerEmail==='function'&&vlIsOwnerEmail(me)) return false; }catch(e){}
+  try{ var ls=window.localStorage; for(var i=0;i<ls.length;i++){ var k=ls.key(i)||''; var m=/^vlp:([^:]+):wedding-branding$/.exec(k); if(!m||m[1]===me) continue;
+    var b=JSON.parse(ls.getItem(k)||'{}'); if(b&&b.logo&&b.logo===logo) return true; } }catch(e){}
+  return false;
+}
+function vlLocalAccountGuard(opts){
+  var me=''; try{ me=String((typeof vlOwner==='function'&&vlOwner())||'').trim().toLowerCase(); }catch(e){}
+  if(!me) return false;
+  var ls; try{ ls=window.localStorage; }catch(e){ return false; } if(!ls) return false;
+  var was=ls.getItem('vl-local-owner')||ls.getItem('pin-hash-account')||'';
+  was=String(was).trim().toLowerCase();
+  var keepG=!!(opts&&opts.keepGoogle);
+  var keys=[]; for(var i=0;i<ls.length;i++){ var k=ls.key(i); if(k&&!(keepG&&k==='google-token-cache')&&VL_LOCAL_KEYS.some(function(p){ return k.indexOf(p)===0; })) keys.push(k); }
+  if(was===me){ ls.setItem('vl-local-owner',me); return false; }
+  var changed=false, tag=was||'unknown-'+Date.now();
+  keys.forEach(function(k){ try{ ls.setItem('vlp:'+tag+':'+k, ls.getItem(k)); ls.removeItem(k); changed=true; }catch(e){ try{ ls.removeItem('vlp:'+tag+':'+k); ls.removeItem(k); changed=true; }catch(x){} } });
+  var pre='vlp:'+me+':', back=[]; for(var j=0;j<ls.length;j++){ var q=ls.key(j); if(q&&q.indexOf(pre)===0) back.push(q); }
+  back.forEach(function(q){ var t=q.slice(pre.length); if(keepG&&t==='google-token-cache'){ ls.removeItem(q); return; } try{ ls.setItem(t, ls.getItem(q)); ls.removeItem(q); changed=true; }catch(e){} });
+  ls.setItem('vl-local-owner',me);
+  return changed;
+}
 async function loadData(){
+  try{ vlLocalAccountGuard(); }catch(e){}
   try{
     const v = await storageGet('wedding-vendors');
     if(v){ vendors = JSON.parse(v); }
@@ -12297,7 +12340,7 @@ async function saveBranding(){
     try{
       const logosPayload = JSON.stringify({
         vendorLogos: Object.fromEntries(vendors.filter(v=>v.logo).map(v=>[v.id,v.logo])),
-        brandingLogo: branding.logo||''
+        ...vlLogosOut()
       });
       const brandingForSync = {...branding, logo:''};
       // Update both main payload and logos cell
@@ -12307,7 +12350,7 @@ async function saveBranding(){
         body:JSON.stringify({
           valueInputOption:'RAW',
           data:[
-            {range:SHEET_LOGO_RANGE, values:[[logosPayload]]}
+            ...vlLogoWrite(logosPayload)
           ]
         })
       });
@@ -12367,7 +12410,8 @@ function applyBranding(){
   document.title = (window.VL_VY||window.VL_OC) ? (branding.title ? branding.title + ' — ' + vlAppName() : document.title) : window.VL_JASHN ? (branding.title ? branding.title + ' — Jashn by RMS' : 'Jashn by RMS — Family celebrations') : (branding.title || 'Vivaah Suite') + ' — Wedding Vendor Budget';
   const defaultLogo = document.getElementById('defaultLogo');
   const customLogo = document.getElementById('customLogo');
-  if(branding.logo){
+  try{ if(branding.logo && vlForeignLogo(branding.logo)){ branding.logo=''; setTimeout(function(){ try{ saveBranding(); }catch(e){} },0); } }catch(e){}
+  if(branding.logo && vlAppLogoOk()){
     customLogo.src = branding.logo;
     customLogo.style.display = 'block';
     defaultLogo.style.display = 'none';
@@ -12386,7 +12430,15 @@ const SHEET_NAME_OLD = 'Vivaah Ledger Data'; // pre-rename name: found once, the
 const DRIVE_ROOT_NAME = 'Vivaah Suite';
 const DRIVE_ROOT_NAME_OLD = 'Vivaah Ledger';
 const SHEET_DATA_RANGE = 'Data!A1';   // main data (vendors, guests, functions, reminders, branding text)
-const SHEET_LOGO_RANGE = 'Data!B1';   // logos only (compressed base64, separate cell to stay under 50k char limit)
+const SHEET_LOGO_RANGE = 'Data!B1';
+/* 30 Dec 2026: each app keeps its own logo in the logos cell (Vivaah brandingLogo, Jashn brandingLogoJ, Vyavhar brandingLogoVY, Occasion brandingLogoOC) */
+/* in Jashn, Vyavhar and Occasion a logo shows only if it was put in that app (or came from that app's own slot) */
+function vlAppLogoOk(){ if(vlLogoKey()==='brandingLogo') return true; try{ return localStorage.getItem('vl-applogo-'+vlLogoKey()+'-'+(typeof vlOwner==='function'?vlOwner():''))==='1'; }catch(e){ return false; } }
+function vlAppLogoMark(on){ if(vlLogoKey()==='brandingLogo') return; try{ var k='vl-applogo-'+vlLogoKey()+'-'+(typeof vlOwner==='function'?vlOwner():''); if(on) localStorage.setItem(k,'1'); else localStorage.removeItem(k); }catch(e){} }
+function vlLogoKey(){ return window.VL_JASHN?'brandingLogoJ':window.VL_VY?'brandingLogoVY':window.VL_OC?'brandingLogoOC':'brandingLogo'; }
+/* other apps only write the logos cell after they have read it, so the Vivaah logo is never wiped */
+function vlLogoWrite(pl){ return (vlLogoKey()==='brandingLogo'||window.__vlCloudLogos)?[{range:SHEET_LOGO_RANGE, values:[[pl]]}]:[]; }
+function vlLogosOut(){ var o={}, c=window.__vlCloudLogos||{}; ['brandingLogo','brandingLogoJ','brandingLogoVY','brandingLogoOC'].forEach(function(k){ if(c[k]) o[k]=c[k]; }); o[vlLogoKey()]=branding.logo||''; window.__vlCloudLogos=Object.assign({},c,o); return o; }   // logos only (compressed base64, separate cell to stay under 50k char limit)
 const SHEET_VROOMS_RANGE = 'Data!E1'; // vendor hotel rooms (own cell: keeps main cell under 50k chars)
 const SHEET_VCARS_RANGE  = 'Data!F1'; // vendor car rentals (own cell)
 const SHEET_EP_RANGE   = 'Data!D1';   // event planner data (catering, decor, puja, gifts, carnival, clothes)
@@ -12823,6 +12875,8 @@ async function findOrCreateSheet(findOnly){
 }
 
 async function onSignedIn(){
+  // signed in with Google as a different account than this device last held (for example the owner after the demo): start clean
+  try{ if(vlLocalAccountGuard({keepGoogle:true})){ location.reload(); return; } }catch(e){}
   try{ vlShowOwnerButtons(); }catch(e){}
   // Check setup for new couples and load branding
   setTimeout(function() {
@@ -12870,9 +12924,10 @@ async function onSignedIn(){
     }
     try{ vlRenameSheetOnce(sheetId); }catch(e){}   // one-time, non-blocking: old-name sheet -> Vivaah Suite Data
     const cloudData = await pullFromSheet();
+    if(cloudData===null){ if(!window.__vlCloudLogos) window.__vlCloudLogos={}; }
     if(cloudData){
       // Logos: prefer cloud (by ID), fall back to local
-      const cloudLogos = cloudData._logos || {};
+      const cloudLogos = cloudData._logos || {}; window.__vlCloudLogos = cloudLogos;
       const localLogoById = {};
       vendors.forEach(v=>{ if(v.logo) localLogoById[v.id]=v.logo; });
       const _vxr=(cloudData._vx&&cloudData._vx.rooms)||{}, _vxc=(cloudData._vx&&cloudData._vx.cars)||{};
@@ -12951,7 +13006,10 @@ async function onSignedIn(){
       // Branding logo: prefer cloud, fall back to local
       branding = {
         ...(cloudData.branding||branding),
-        logo: (cloudLogos.brandingLogo||branding.logo||'')
+        logo: (function(){ window.__vlCloudLogos=cloudLogos; var k=vlLogoKey(); if(k==='brandingLogo') return cloudLogos.brandingLogo||branding.logo||'';
+          var loc=branding.logo||''; if(loc && loc===cloudLogos.brandingLogo) loc=''; if(cloudLogos[k]){ vlAppLogoMark(true); return cloudLogos[k]; } return loc||''; })()
+      };
+      if (branding.logo && vlForeignLogo(branding.logo)) branding = { ...branding, logo: ''
       };
       // Save restored branding to localStorage so it persists after sign-out
       await storageSet('wedding-branding', JSON.stringify(branding));
@@ -13130,7 +13188,7 @@ async function pullFromSheet(){
     return {...mainData, guests: cloudGuests, _logos: logoData, _ep: cloudEP, _vx: _vx};
   }catch(e){
     console.error('pull failed', e);
-    return null;
+    return undefined;   // read failed (not an empty sheet)
   }
 }
 
@@ -13167,7 +13225,7 @@ async function pushToSheet(){
   });
   const logosPayload = JSON.stringify({
     vendorLogos:Object.fromEntries(vendors.filter(v=>v.logo).map(v=>[v.id,v.logo])),
-    brandingLogo:branding.logo||''
+    ...vlLogosOut()
   });
   const guestPayload = JSON.stringify(compressGuests(guests));
   const epForSync = JSON.parse(JSON.stringify(eventPlanner)); // deep copy
@@ -13199,7 +13257,7 @@ async function pushToSheet(){
         valueInputOption:'RAW',
         data:[
           {range:SHEET_DATA_RANGE, values:[[mainPayload]]},
-          {range:SHEET_LOGO_RANGE, values:[[logosPayload]]},
+          ...vlLogoWrite(logosPayload),
           {range:SHEET_VROOMS_RANGE, values:[[vRoomsPayload]]},
           {range:SHEET_VCARS_RANGE,  values:[[vCarsPayload]]},
           ...guestData,
@@ -13231,7 +13289,7 @@ async function pushToSheet(){
             valueInputOption:'RAW',
             data:[
               {range:SHEET_DATA_RANGE, values:[[mainPayload]]},
-              {range:SHEET_LOGO_RANGE, values:[[logosPayload]]},
+              ...vlLogoWrite(logosPayload),
               {range:SHEET_VROOMS_RANGE, values:[[vRoomsPayload]]},
               {range:SHEET_VCARS_RANGE,  values:[[vCarsPayload]]},
               {range:'Data!C1',        values:[[part1]]},
@@ -14060,7 +14118,7 @@ document.getElementById('brandingSaveBtn').onclick = async ()=>{
   branding.blessings = blessings;
   if(familyNameVal) branding.familyName = familyNameVal;
   if(pendingLogoData !== undefined){
-    branding.logo = pendingLogoData || '';
+    branding.logo = pendingLogoData || ''; vlAppLogoMark(!!branding.logo);
   }
   try{
     await saveBranding();
@@ -20780,7 +20838,7 @@ window.mobActivate = function(){
 
   document.getElementById('mobApp').style.display = 'flex';
   window.scrollTo(0,0);
-  mobApplyBranding();
+  window.mobApplyBranding = mobApplyBranding; mobApplyBranding();
   mobUpdateDash();
   mobStartCountdown();
   mobRenderBudgetChart();
@@ -20906,7 +20964,7 @@ function mobApplyBranding(){
   if(subEl && !subEl.textContent.includes('←')) subEl.textContent = b.tagline || 'Wedding Planner';
   var logoEl = document.getElementById('mobTopLogo');
   if(logoEl){
-    if(b.logo){
+    if(b.logo && (typeof vlAppLogoOk!=='function'||vlAppLogoOk())){
       logoEl.src = b.logo;
       logoEl.style.display = 'block';
     } else {
@@ -28028,6 +28086,29 @@ html.vl-jashn #vlFreeApps{background:#FFF9EF;border-color:#DCC9B5}
     if(c.nextElementSibling!==a||c.parentNode!==a.parentNode) a.parentNode.insertBefore(c,a);
   }
   setInterval(function(){ try{ paint(); }catch(e){} },1500);
+})();
+</script>
+<style id="vl-brand-fields">html.vl-jashn .field:has(#brandTitleInput),html.vl-jashn .field:has(#brandTaglineInput),html.vl-vy .field:has(#brandTitleInput),html.vl-vy .field:has(#brandTaglineInput),html.vl-oc .field:has(#brandTitleInput),html.vl-oc .field:has(#brandTaglineInput){display:none!important}</style>
+<script id="vl-default-v">
+/* 30 Dec 2026: every app shows its own designer logo by default (Vivaah the V, Jashn, Vyavhar and Occasion theirs),
+   until the customer uploads their own logo with ✎ Edit logo & header (computer, or the ✎ on the phone header). */
+(function(){
+  function put(id){ var sv=document.getElementById(id); if(!sv||sv.getAttribute('data-v')) return; sv.setAttribute('data-v','1'); sv.setAttribute('viewBox','0 0 48 48');
+    sv.innerHTML='<defs><clipPath id="'+id+'Clip"><circle cx="24" cy="24" r="24"/></clipPath></defs><image href="/icons/icon-192x192.png" x="0" y="0" width="48" height="48" preserveAspectRatio="xMidYMid slice" clip-path="url(#'+id+'Clip)"/>'; }
+  function run(){ put('defaultLogo'); put('logoPreviewDefault'); }
+  function pen(){ try{
+    var t=document.getElementById('mobTopTitle'); if(!t||!t.parentNode) return;
+    var b=document.getElementById('mobEditBrand');
+    var can=(typeof currentRole!=='undefined')&&(currentRole==='admin'||currentRole==='owner');
+    if(!b){ b=document.createElement('button'); b.id='mobEditBrand'; b.type='button'; b.setAttribute('aria-label','Edit name and logo'); b.textContent='✎';
+      b.style.cssText='background:rgba(255,255,255,.16);border:0;border-radius:999px;color:inherit;font-size:14px;line-height:1;padding:5px 8px;margin-left:6px;cursor:pointer;vertical-align:middle';
+      b.onclick=function(e){ e.stopPropagation(); try{ openBrandingModal(); var o=document.getElementById('brandingModalOverlay'); if(o){ o.style.setProperty('display','flex','important'); o.style.zIndex='10050';
+        var mo=new MutationObserver(function(){ if(!o.classList.contains('show')){ o.style.display='none'; mo.disconnect(); } }); mo.observe(o,{attributes:true,attributeFilter:['class']}); } }catch(x){} };
+      t.parentNode.insertBefore(b,t.nextSibling); }
+    b.style.display=can?'inline-block':'none';
+  }catch(e){} }
+  setInterval(pen,1200);
+  if(document.readyState!=='loading') run(); else document.addEventListener('DOMContentLoaded',run);
 })();
 </script>
 </body>
