@@ -5262,7 +5262,7 @@ saasInit();
     </div>
     <div class="field">
       <label>With Blessings (names for WhatsApp messages)</label>
-      <textarea id="brandBlessingsInput" rows="2" style="font-size:13px;resize:vertical;" placeholder="e.g. Bunty Shah &#127800; Bubbly Shah"></textarea>
+      <textarea id="brandBlessingsInput" rows="2" style="font-size:13px;resize:vertical;" placeholder="e.g. Asha Shah &#127800; Dev Shah"></textarea>
       <div style="font-size:10px;color:#aaa;margin-top:3px;">Use &#127800; between names. Press Enter for new line.</div>
     </div>
     <div class="modal-actions">
@@ -9885,7 +9885,7 @@ document.addEventListener('DOMContentLoaded', function() {
     else { if(lb) lb.textContent='🎉'; if(h1) h1.textContent='Jashn by RMS'; }
     var h2=ov.querySelector('.setup-h2'); if(h2) h2.textContent='Set up your celebration';
     var sl=ov.querySelector('.setup-lbl'); if(sl) sl.textContent='Your details';
-    lbl('setupBrideName','YOUR NAME','e.g. Bunty');
+    lbl('setupBrideName','YOUR NAME','e.g. Asha');
     lbl('setupGroomName','FAMILY / HOST NAME','e.g. Shah Family');
     lbl('setupWeddingDate','EVENT DATE');
     lbl('setupVenue','VENUE (OPTIONAL)','e.g. Aarohi Crest, Ahmedabad');
@@ -12406,7 +12406,8 @@ function applyBranding(){
   // the family's names win over the plain product name, whichever of the two loads first
   var _cn = (window.__vlCouple && window.__vlCouple.names) || '';
   document.getElementById('brandTitle').textContent = branding.title || (_cn ? _cn : 'Vivaah Suite');
-  document.getElementById('brandTagline').textContent = branding.tagline || 'Wedding vendor budget & payment intelligence';
+  /* each app keeps its own tagline (Jashn, Vyavhar and Occasion have no tagline box) */
+  document.getElementById('brandTagline').textContent = window.VL_JASHN ? 'Family celebrations, organised' : window.VL_VY ? 'Every Vyavhar, Remembered.' : window.VL_OC ? 'Never Miss a Celebration' : (branding.tagline || 'Wedding vendor budget & payment intelligence');
   document.title = (window.VL_VY||window.VL_OC) ? (branding.title ? branding.title + ' — ' + vlAppName() : document.title) : window.VL_JASHN ? (branding.title ? branding.title + ' — Jashn by RMS' : 'Jashn by RMS — Family celebrations') : (branding.title || 'Vivaah Suite') + ' — Wedding Vendor Budget';
   const defaultLogo = document.getElementById('defaultLogo');
   const customLogo = document.getElementById('customLogo');
@@ -26521,7 +26522,7 @@ window.vlCal=(function(){
     var h='<div class="ev-card"><div class="ev-h">'+(f.i?'Edit entry':'Record shagun')+'</div>'
       +'<div class="vy-tabs">'+[['r','Received (they gave us)'],['g','Given (we gave them)']].map(function(x){ return '<button type="button" class="vy-tb'+(f.d===x[0]?' on':'')+'" data-fm="dir" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>'
       +'<div class="vy-grid"><label class="ev-f"><span>Family or person</span><input type="text" data-ff="f" data-keep="1" list="vyFamList2" value="'+esc(f.f)+'" placeholder="e.g. Patel Family"><datalist id="vyFamList2">'+opts.map(function(n){ return '<option value="'+esc(n)+'">'; }).join('')+'</datalist></label>'
-      +'<label class="ev-f"><span>'+(f.d==='r'?'Received by (optional)':'Given to, in that family (optional)')+'</span><input type="text" data-ff="w" data-keep="1" value="'+esc(f.w)+'" placeholder="e.g. Mama, Bunty"></label>'
+      +'<label class="ev-f"><span>'+(f.d==='r'?'Received by (optional)':'Given to, in that family (optional)')+'</span><input type="text" data-ff="w" data-keep="1" value="'+esc(f.w)+'" placeholder="e.g. Mama, Asha"></label>'
       +'<label class="ev-f"><span>Occasion</span><input type="text" data-ff="o" data-keep="1" list="vyOccList" value="'+esc(f.o)+'" placeholder="'+(f.d==='r'?'e.g. Vastu Pujan':'e.g. Their daughter\'s wedding')+'"><datalist id="vyOccList">'+occ.map(function(n){ return '<option value="'+esc(n)+'">'; }).join('')+'</datalist></label>'
       +'<label class="ev-f"><span>Date</span><input type="date" data-ff="dt" value="'+esc(f.dt)+'"></label></div>'
       +'<div class="vy-sub" style="margin:10px 0 4px">What was given</div>'
