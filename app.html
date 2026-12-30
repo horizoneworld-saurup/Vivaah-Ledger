@@ -12703,20 +12703,27 @@ var vlSess = (function(){
     b.onclick=function(){ refresh(true); };
     bar.appendChild(b); document.body.appendChild(bar);
   }
-  function refresh(userTap){
+  /* 30 Dec 2026: on phones Google blocks the quiet renewal without a tap. So a quiet failure no longer shows the bar:
+     the pass is renewed inside the person's next tap anywhere in the app. The bar shows only when a save really fails,
+     or when the pass has actually run out and no tap came. */
+  var needTap=false;
+  function fail(userTap, quiet){ if(userTap) return; if(quiet){ needTap=true; return; } show(); }
+  document.addEventListener('click', function(){ if(!needTap||inflight) return; needTap=false; refresh(true); }, true);
+  setInterval(function(){ if(needTap && window._vlExp && Date.now()>window._vlExp-20000 && !document.hidden) show(); }, 15000);
+  function refresh(userTap, quiet){
     if(inflight) return inflight;
     var c=mk(); if(!c){ return Promise.resolve(false); }
     inflight=new Promise(function(done){
-      var t=setTimeout(function(){ inflight=null; if(!userTap) show(); done(false); }, userTap?60000:9000);
+      var t=setTimeout(function(){ inflight=null; fail(userTap,quiet); done(false); }, userTap?60000:9000);
       c.callback=function(r){
         clearTimeout(t); inflight=null;
-        if(!r||r.error||!r.access_token){ if(!userTap) show(); done(false); return; }
-        googleAccessToken=r.access_token; hide();
+        if(!r||r.error||!r.access_token){ fail(userTap,quiet); done(false); return; }
+        googleAccessToken=r.access_token; hide(); needTap=false;
         try{ storageSet('google-token-cache', JSON.stringify({token:r.access_token, expiresAt:Date.now()+(r.expires_in||3500)*1000, email:(window.googleUserEmail||null)})); }catch(e){}
         window._vlExp=Date.now()+(r.expires_in||3500)*1000;
         done(true);
       };
-      try{ c.requestAccessToken({prompt:''}); }catch(e){ clearTimeout(t); inflight=null; if(!userTap) show(); done(false); }
+      try{ c.requestAccessToken({prompt:''}); }catch(e){ clearTimeout(t); inflight=null; fail(userTap,quiet); done(false); }
     });
     return inflight;
   }
@@ -12724,12 +12731,12 @@ var vlSess = (function(){
     try{
       if(!googleAccessToken||document.hidden) return;
       var c=await storageGet('google-token-cache'); if(!c) return;
-      var j=JSON.parse(c); if(j&&j.expiresAt&&j.expiresAt-Date.now()<6*60*1000) refresh(false);
+      var j=JSON.parse(c); if(j&&j.expiresAt&&j.expiresAt-Date.now()<6*60*1000){ window._vlExp=window._vlExp||j.expiresAt; refresh(false,true); }
     }catch(e){}
   },60000);
   document.addEventListener('visibilitychange',function(){
     if(document.hidden||!googleAccessToken) return;
-    storageGet('google-token-cache').then(function(c){ try{ var j=JSON.parse(c); if(j&&j.expiresAt&&j.expiresAt-Date.now()<6*60*1000) refresh(false); }catch(e){} });
+    storageGet('google-token-cache').then(function(c){ try{ var j=JSON.parse(c); if(j&&j.expiresAt&&j.expiresAt-Date.now()<6*60*1000){ window._vlExp=window._vlExp||j.expiresAt; refresh(false,true); } }catch(e){} });
   });
   return {refresh:refresh};
 })();
@@ -28088,6 +28095,10 @@ html.vl-jashn #vlFreeApps{background:#FFF9EF;border-color:#DCC9B5}
   setInterval(function(){ try{ paint(); }catch(e){} },1500);
 })();
 </script>
+<style id="vl-name-icons">/* 30 Dec 2026: small icon before the family name on the phone header: Vyavhar a register, Occasion a calendar */
+html.vl-vy #mobTopTitle::before,html.vl-oc #mobTopTitle::before{content:"";display:inline-block;width:1.45em;height:1.45em;background:center/contain no-repeat;margin-right:7px;vertical-align:-0.32em}
+html.vl-vy #mobTopTitle::before{background-image:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiA8ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImN2MiIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzMzNzY4QSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzFCNDI1MSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPgogPHJlY3QgeD0iMTYiIHk9IjciIHdpZHRoPSIzNyIgaGVpZ2h0PSI1MCIgcng9IjQiIGZpbGw9IiNGN0Y0RUMiIHN0cm9rZT0iI0Q4QjQ2QSIgc3Ryb2tlLXdpZHRoPSIxIi8+CiA8cGF0aCBkPSJNNTAgMTAgdjQ0IE00OCA5IHY0NiIgc3Ryb2tlPSIjRTJENkJDIiBzdHJva2Utd2lkdGg9Ii43Ii8+CiA8cmVjdCB4PSIxMyIgeT0iNiIgd2lkdGg9IjM3IiBoZWlnaHQ9IjUwIiByeD0iNCIgZmlsbD0idXJsKCNjdjIpIiBzdHJva2U9IiNEOEI0NkEiIHN0cm9rZS13aWR0aD0iMS42Ii8+CiA8cmVjdCB4PSIxMy44IiB5PSI2LjgiIHdpZHRoPSI2IiBoZWlnaHQ9IjQ4LjQiIHJ4PSIzIiBmaWxsPSIjMTc0MDUwIi8+CiA8cGF0aCBkPSJNMTkuOCA3IHY0OCIgc3Ryb2tlPSIjRDhCNDZBIiBzdHJva2Utd2lkdGg9Ii45Ii8+CiA8cmVjdCB4PSIyNCIgeT0iMTUiIHdpZHRoPSIyMSIgaGVpZ2h0PSIxMyIgcng9IjIiIGZpbGw9IiNGN0Y0RUMiIHN0cm9rZT0iI0Q4QjQ2QSIgc3Ryb2tlLXdpZHRoPSIxLjQiLz4KIDxwYXRoIGQ9Ik0yOCAyMCBoMTMgTTMwIDIzLjUgaDkiIHN0cm9rZT0iIzk2NzI0NCIgc3Ryb2tlLXdpZHRoPSIxLjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogPHBhdGggZD0iTTQ0IDYuOCBsMyAwIDAgMCBNNDUgNi44IEw0OSA2LjggTDQ5IDEyIEw0NyAxMC41IEw0NSAxMiBaIiBmaWxsPSIjRDhCNDZBIi8+CiA8ZyB0cmFuc2Zvcm09InJvdGF0ZSgtNTAgNDYgNDQpIj48cmVjdCB4PSIzNCIgeT0iNDIuMiIgd2lkdGg9IjI0IiBoZWlnaHQ9IjMuNiIgcng9IjEuOCIgZmlsbD0iI0Y3RjRFQyIgc3Ryb2tlPSIjOTY3MjQ0IiBzdHJva2Utd2lkdGg9Ii44Ii8+PHJlY3QgeD0iNTEiIHk9IjQyLjIiIHdpZHRoPSIxLjYiIGhlaWdodD0iMy42IiBmaWxsPSIjOTY3MjQ0Ii8+PHBhdGggZD0iTTM0IDQyLjIgTDI5LjUgNDQgTDM0IDQ1LjggWiIgZmlsbD0iI0Q4QjQ2QSIvPjwvZz4KPC9zdmc+Cg==)}
+html.vl-oc #mobTopTitle::before{background-image:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiA8ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImNnIiB4MT0iMCIgeDI9IjEiIHkxPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNEU4QTc2Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMkE1MDQ1Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CiA8cmVjdCB4PSI5IiB5PSIxMiIgd2lkdGg9IjQ2IiBoZWlnaHQ9IjQ1IiByeD0iNSIgZmlsbD0idXJsKCNjZykiIHN0cm9rZT0iI0Q4QjQ2QSIgc3Ryb2tlLXdpZHRoPSIxLjYiLz4KIDxyZWN0IHg9IjEzIiB5PSIyMiIgd2lkdGg9IjM4IiBoZWlnaHQ9IjMxIiByeD0iMyIgZmlsbD0iI0Y4RjZFRiIgc3Ryb2tlPSIjRDhCNDZBIiBzdHJva2Utd2lkdGg9IjEiLz4KIDxyZWN0IHg9IjE4IiB5PSI3IiB3aWR0aD0iNCIgaGVpZ2h0PSIxMCIgcng9IjIiIGZpbGw9IiNEOEI0NkEiLz48cmVjdCB4PSI0MiIgeT0iNyIgd2lkdGg9IjQiIGhlaWdodD0iMTAiIHJ4PSIyIiBmaWxsPSIjRDhCNDZBIi8+CiA8cGF0aCBkPSJNMTMgMjkgaDM4IiBzdHJva2U9IiNEOEI0NkEiIHN0cm9rZS13aWR0aD0iLjkiLz4KIDx0ZXh0IHg9IjMyIiB5PSI0Ny41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSwgc2VyaWYiIGZvbnQtc2l6ZT0iMTciIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzMTVCNTAiPjE3PC90ZXh0PgogPHBhdGggZD0iTTQ1LjUgMzEuNSBjLTEuNC0xLjYtNC0wLjQtMyAxLjYgbDMgMyAzLTMgYzEtMi0xLjYtMy4yLTMtMS42eiIgZmlsbD0iI0M5QTM1RSIvPgo8L3N2Zz4K)}</style>
 <style id="vl-brand-fields">html.vl-jashn .field:has(#brandTitleInput),html.vl-jashn .field:has(#brandTaglineInput),html.vl-vy .field:has(#brandTitleInput),html.vl-vy .field:has(#brandTaglineInput),html.vl-oc .field:has(#brandTitleInput),html.vl-oc .field:has(#brandTaglineInput){display:none!important}</style>
 <script id="vl-default-v">
 /* 30 Dec 2026: every app shows its own designer logo by default (Vivaah the V, Jashn, Vyavhar and Occasion theirs),
