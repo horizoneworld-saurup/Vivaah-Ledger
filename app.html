@@ -2792,7 +2792,7 @@ html.vl-oc .oc-d{background:#E7EFE9}
 
     <div style="text-align:center;margin-top:clamp(8px,2vh,18px);"><div style="font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:rgba(232,199,127,.8);margin-bottom:6px;">A product of</div><img data-vl="rms" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="RMS Fincore Solutions" style="height:clamp(34px,6vh,52px);width:auto;"></div>
     <div style="text-align:center;margin-top:16px;font-size:11px;color:rgba(255,255,255,0.25);">
-      Need help? WhatsApp <a href="https://wa.me/919913888611" style="color:rgba(212,162,76,0.6);text-decoration:none;">+91 99138 88611</a>
+      Need help? WhatsApp <a href="https://wa.me/919913888611" onclick="this.href='https://api.whatsapp.com/send?phone=919913888611&amp;text='+encodeURIComponent('Hi, I need help signing in to '+(window.VL_OC?'Occasion Calendar by RMS':window.VL_VY?'Vyavhar by RMS':window.VL_JASHN?'Jashn by RMS':'Vivaah Suite')+'.')" target="_blank" rel="noopener" style="color:rgba(212,162,76,0.6);text-decoration:none;">+91 99138 88611</a>
     </div>
   </div>
 </div>
@@ -2811,7 +2811,7 @@ html.vl-oc .oc-d{background:#E7EFE9}
     <button id="vlExpRenewBtn" onclick="vlPlansOpen()" style="display:inline-block;padding:14px 32px;border:none;border-radius:30px;background:linear-gradient(135deg,#D4A24C,#B5562F);color:#fff;font-size:15px;font-weight:700;letter-spacing:0.03em;cursor:pointer;">
       Choose plan and renew
     </button>
-    <div style="margin-top:14px;"><a href="https://api.whatsapp.com/send?phone=919913888611&text=Hi%2C%20I%20need%20help%20with%20my%20Vivaah%20Suite%20account" target="_blank" style="color:rgba(255,255,255,0.5);font-size:12px;text-decoration:underline;">Need help? WhatsApp us</a></div>
+    <div style="margin-top:14px;"><a id="vlExpWa" href="https://api.whatsapp.com/send?phone=919913888611&text=Hi%2C%20I%20need%20help%20with%20my%20account" target="_blank" rel="noopener" style="color:rgba(255,255,255,0.5);font-size:12px;text-decoration:underline;">Need help? WhatsApp us</a></div>
     <div style="margin-top:20px;">
       <button onclick="saasDoLogout()" style="background:transparent;border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.4);padding:8px 20px;border-radius:20px;font-size:12px;cursor:pointer;">Sign Out</button>
     </div>
@@ -2938,7 +2938,31 @@ function api(method, path, body){
   return fetch(SAAS_WORKER + path, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined })
     .then(function(r){ return r.json().catch(function(){ return { ok:false, error:'Unexpected reply from the server.' }; }); });
 }
-function waLink(text){ return 'https://api.whatsapp.com/send?phone=' + CFG.wa + '&text=' + encodeURIComponent(text); }
+/* 31 Dec 2026: every WhatsApp message to us carries the same short block, filled in from the signed-in account */
+function waName(){ try{ var c = window.__vlCouple && String(window.__vlCouple.names||'').trim(); if (c) return c; var pf = JSON.parse(localStorage.getItem('vl-signup-prefill')||'{}'); if (!pf.email || !mail() || pf.email === mail().toLowerCase()) return pf.partner && window.VL_JASHN ? pf.partner : (pf.name || ''); }catch(e){} return ''; }
+function waProdOf(sb){
+  var k = st && st.product; if (!sb) return k;
+  if (window.VL_JASHN && (!k || k === 'wedding') && sb.products){ var best = null; Object.keys(sb.products).forEach(function(x){ if (x === 'wedding' || x === 'vyavhar' || x === 'occasion') return; var v = sb.products[x]; if (!best || (v && !v.ok)) best = x; }); if (best) k = best; }
+  return k;
+}
+function waPlanOf(sb, k){
+  if (!sb) return '';
+  if (sb.reason === 'blocked') return 'account paused';
+  var p = (sb.products && k && sb.products[k]) || sb;
+  var end = p.expiryDate || p.trialEnds || p.endedOn || sb.endedOn || sb.expiryDate || sb.trialEnds;
+  if (p.ok === false || sb.ok === false && !(sb.products && sb.products[k])) return end ? 'ended on ' + fmtDate(end) : 'ended';
+  if ((p.status || sb.status) === 'trial') return p.trialEnds ? 'free trial until ' + fmtDate(p.trialEnds) : 'free trial';
+  return p.expiryDate ? 'active until ' + fmtDate(p.expiryDate) : '';
+}
+function waInfo(sbo){
+  var sb = sbo || window.__vlSub || window.__vlExpSub || null, k = waProdOf(sb);
+  var app = (k && k !== 'wedding' && k !== 'vyavhar' && k !== 'occasion' && PN[k]) ? 'Jashn by RMS (' + PN[k] + ')' : (k === 'wedding' ? (window.VL_JASHN && !(sb && sb.products && sb.products.wedding) ? 'Jashn by RMS' : 'Vivaah Suite') : k === 'vyavhar' ? 'Vyavhar by RMS' : k === 'occasion' ? 'Occasion Calendar by RMS' : CFG.product);
+  var L = ['App: ' + app], n = waName(), e = mail(), pl = waPlanOf(sb, k);
+  if (n) L.push('Name: ' + n); if (e) L.push('Email: ' + e); if (pl) L.push('Plan: ' + pl);
+  return L.join('\n');
+}
+window.vlWaInfo = waInfo;
+function waLink(text, sbo){ return 'https://api.whatsapp.com/send?phone=' + CFG.wa + '&text=' + encodeURIComponent(text + '\n\n' + waInfo(sbo)); }
 function show(html){ $('vlpBody').innerHTML = html; $('vlPlansOverlay').scrollTop = 0; }
 // the brand of the product being bought: a family event is Jashn by RMS, the wedding plan is Vivaah Suite, in either app
 function brandName(){ return (st && st.product) ? (st.product === 'occasion' ? 'Occasion Calendar by RMS' : st.product === 'vyavhar' ? 'Vyavhar by RMS' : st.product === 'wedding' ? 'Vivaah Suite' : 'Jashn by RMS') : CFG.product; }
@@ -2971,10 +2995,10 @@ function screenPick(notice){
   PLANS.forEach(function(p){
     h += '<button class="vlp-plan" onclick="vlpChoose(\'' + esc(p.id) + '\')"><div><div class="vlp-pn">' + esc(p.name) + '</div><div class="vlp-pd">Valid for ' + monthsTxt(p) + '</div></div><div class="vlp-price">' + inr(p.amount) + '<small>+ GST</small></div></button>';
   });
-  if (!fam) h += '<a class="vlp-btn2" target="_blank" rel="noopener" href="' + waLink('Hi, our wedding will have more than 1,200 adult guests. Please share a price for Vivaah Suite. Email: ' + mail()) + '">More than 1,200 adults? WhatsApp us for a price</a>';
+  if (!fam) h += '<a class="vlp-btn2" target="_blank" rel="noopener" href="' + waLink('Hi, our wedding will have more than 1,200 adult guests. Please share a price for Vivaah Suite.') + '">More than 1,200 adults? WhatsApp us for a price</a>';
   h += '<button class="vlp-btn2" onclick="vlpAll()">' + (window.VL_JASHN ? 'See prices for every event ›' : 'See all plans: wedding and family events ›') + '</button>';
-  if (fam || window.VL_JASHN) h += '<a class="vlp-btn2" target="_blank" rel="noopener" href="' + waLink('Hi, I am planning several family events this year. Please share a package price for Jashn by RMS. Email: ' + mail()) + '">Planning several events? Ask for a package price</a>';
-  h += '<a class="vlp-btn2" target="_blank" rel="noopener" href="' + waLink('Hi, I have a question about the ' + brandName() + ' plans.') + '">Questions? WhatsApp us</a>';
+  if (fam || window.VL_JASHN) h += '<a class="vlp-btn2" target="_blank" rel="noopener" href="' + waLink('Hi, I am planning several family events this year. Please share a package price for Jashn by RMS.') + '">Planning several events? Ask for a package price</a>';
+  h += '<a class="vlp-btn2" target="_blank" rel="noopener" href="' + waLink('Hi, I have a question about the plans.') + '">Questions? WhatsApp us</a>';
   show(h);
 }
 // ── All plans: wedding and every family event, with live prices ──
@@ -2997,7 +3021,7 @@ window.vlpAll = function(){
     });
     var _b = null, _bp = null; r2.products.filter(function(x){ return x.family; }).forEach(function(pr){ (pr.plans||[]).forEach(function(p){ if (p.id === 'fall' && !_b) { _b = p; _bp = pr.id; } }); });
     /* all-events package: price on request, by WhatsApp (no fixed price shown) */
-    h += '<a class="vlp-btn2" style="margin-top:14px" target="_blank" rel="noopener" href="' + waLink('Hi, I am planning several family events this year. Please share a package price for Jashn by RMS. Email: ' + mail()) + '">Planning several events? Ask us on WhatsApp for a package price</a>';
+    h += '<a class="vlp-btn2" style="margin-top:14px" target="_blank" rel="noopener" href="' + waLink('Hi, I am planning several family events this year. Please share a package price for Jashn by RMS.') + '">Planning several events? Ask us on WhatsApp for a package price</a>';
     show(h);
   };
   if (r && r.products) go(); else { show(top() + '<div class="vlp-center">Loading…</div>'); api('GET', '/plans').then(function(x){ if (x && x.ok) st.all = x; go(); }).catch(go); }
@@ -3026,7 +3050,7 @@ function screenPay(){
 }
 
 function waAfterPay(planName, amount, utr){
-  return waLink('Hi, I have paid for the ' + brandName() + ' plan: ' + planName + ' (' + inr(totalOf(amount), true) + ' incl. GST).\nPayment reference: ' + utr + '\nEmail: ' + mail() + '\nPlease activate my plan.');
+  return waLink('Hi, I have paid for the ' + brandName() + ' plan: ' + planName + ' (' + inr(totalOf(amount), true) + ' incl. GST).\nPayment reference: ' + utr + '\nPlease activate my plan.');
 }
 function screenSent(req, utr){
   show(top() + '<div class="vlp-ok">&#9989;</div><div class="vlp-h" style="text-align:center">Request sent</div>' +
@@ -3040,7 +3064,7 @@ function screenPending(r){
     '<div class="vlp-sub" style="text-align:center">We are checking your payment. You will get an email as soon as your plan is active.</div>' +
     '<div class="vlp-err" id="vlpMsg" style="text-align:center;color:#F3DDA8"></div>' +
     '<button class="vlp-btn" onclick="vlpCheck(this)">Check again</button>' +
-    '<a class="vlp-btn2 vlp-wa" target="_blank" rel="noopener" href="' + waLink('Hi, I sent a plan request for ' + brandName() + ' (' + r.planName + '). Email: ' + mail() + '. Please check.') + '">WhatsApp us</a>' +
+    '<a class="vlp-btn2 vlp-wa" target="_blank" rel="noopener" href="' + waLink('Hi, I sent a plan request for ' + brandName() + ' (' + r.planName + '). Please check.') + '">WhatsApp us</a>' +
     '<button class="vlp-btn2" onclick="vlPlansClose()">Close</button>');
 }
 function screenSession(){
@@ -3102,7 +3126,7 @@ window.vlPlansOpen = function(product, reason){
       if (ok.length) PLANS = ok.map(function(p){ return { id:p.id, name:p.name, amount:p.amount, months:p.months || ((st.product === 'vyavhar' || st.product === 'occasion') ? 12 : 3) }; }); else soon = true;
     }
   }).catch(function(){ if (st.product !== 'wedding') soon = true; }).then(function(){
-    if (soon) { show(top() + '<div class="vlp-ok">&#127881;</div><div class="vlp-h" style="text-align:center">' + esc(PN[st.product]) + '</div><div class="vlp-sub" style="text-align:center">The price for this is being finalised. Message us on WhatsApp and we will set it up for you.</div><a class="vlp-btn" target="_blank" rel="noopener" href="' + waLink('Hi, I would like to book ' + PN[st.product] + ' on ' + CFG.product + '. Email: ' + mail()) + '">WhatsApp us</a><button class="vlp-btn2" onclick="vlPlansClose()">Close</button>'); return null; }
+    if (soon) { show(top() + '<div class="vlp-ok">&#127881;</div><div class="vlp-h" style="text-align:center">' + esc(PN[st.product]) + '</div><div class="vlp-sub" style="text-align:center">The price for this is being finalised. Message us on WhatsApp and we will set it up for you.</div><a class="vlp-btn" target="_blank" rel="noopener" href="' + waLink('Hi, I would like to book ' + PN[st.product] + ' on ' + CFG.product + '.') + '">WhatsApp us</a><button class="vlp-btn2" onclick="vlPlansClose()">Close</button>'); return null; }
     return api('GET', '/plan-request');
   }).then(function(r){
     if (soon) return;
@@ -3167,11 +3191,13 @@ function nagOnce(sub){
 }
 window.vlPlansAfterAuth = function(sub){ window.__vlSub = sub || null; refreshUi(); try { nagOnce(sub); } catch(e){} };
 window.vlPlansExpired = function(sub){
+  window.__vlExpSub = sub || null;
+  try { var _wa = $('vlExpWa'); if (_wa) _wa.href = waLink(sub && sub.reason === 'blocked' ? 'Hi, my account shows as paused. Please help.' : 'Hi, my plan has ended and I need help to renew it.', sub || null); } catch(e) {}
   if (sub && ((sub.reason === 'vyavhar_only' && !window.VL_VY) || (sub.reason === 'occasion_only' && !window.VL_OC))) { try { vlBrandRoute(sub); } catch(e){} }
   var blocked = !!(sub && sub.reason === 'blocked');
   var b = $('vlExpRenewBtn'); if (b) b.style.display = blocked ? 'none' : 'inline-block';
   if (!blocked && deepLink()) { clearDeepLink(); setTimeout(function(){ window.vlPlansOpen(); }, 400); }
-  var t = $('vlExpMsg'); if (t) t.textContent = (sub && sub.reason === 'occasion_locked') ? 'Your Occasion Calendar plan ended'+(sub.endedOn?' on '+fmtDate(sub.endedOn):'')+'. Renew for ₹799 + GST a year to open your family dates again. Every date is still in your own Google Sheet in your Google Drive: nothing has been deleted.' : (window.VL_OC && !blocked) ? 'Occasion Calendar by RMS is not set up on this account yet. Choose a plan to start. Your data has not been deleted.' : (sub && sub.reason === 'vyavhar_locked') ? 'Your Vyavhar plan ended'+(sub.endedOn?' on '+fmtDate(sub.endedOn):'')+'. Renew for ₹799 + GST a year to open your register again. Every entry is still in your own Google Sheet in your Google Drive: nothing has been deleted.' : blocked ? 'Your account is paused. Please contact us on WhatsApp to continue.' : (window.VL_VY ? 'Your Vyavhar by RMS register is not set up on this account yet. Choose a plan to start. ' : 'Your ' + CFG.product + ' access has ended. Choose a plan to keep planning your wedding. ') + 'Your data has not been deleted.';
+  var t = $('vlExpMsg'); if (t) t.textContent = (sub && sub.reason === 'occasion_locked') ? 'Your Occasion Calendar plan ended'+(sub.endedOn?' on '+fmtDate(sub.endedOn):'')+'. Renew for ₹799 + GST a year to open your family dates again. Every date is still in your own Google Sheet in your Google Drive: nothing has been deleted.' : (window.VL_OC && !blocked) ? 'Occasion Calendar by RMS is not set up on this account yet. Choose a plan to start. Your data has not been deleted.' : (sub && sub.reason === 'vyavhar_locked') ? 'Your Vyavhar plan ended'+(sub.endedOn?' on '+fmtDate(sub.endedOn):'')+'. Renew for ₹799 + GST a year to open your register again. Every entry is still in your own Google Sheet in your Google Drive: nothing has been deleted.' : blocked ? 'Your account is paused. Please contact us on WhatsApp to continue.' : (window.VL_VY ? 'Your Vyavhar by RMS register is not set up on this account yet. Choose a plan to start. ' : window.VL_JASHN ? (function(){ var k = waProdOf(sub), ev = (k && PN[k] && k !== 'wedding') ? ' for ' + PN[k] : '', p = sub && sub.products && k && sub.products[k], d = (p && (p.expiryDate || p.trialEnds)) || (sub && (sub.expiryDate || sub.trialEnds)); return 'Your Jashn by RMS plan' + ev + ' ended' + (d ? ' on ' + fmtDate(d) : '') + '. Choose a plan to keep planning your celebration. '; })() : 'Your ' + CFG.product + ' access has ended. Choose a plan to keep planning your wedding. ') + 'Your data has not been deleted.';
 };
 })();
 </script>
