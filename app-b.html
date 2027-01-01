@@ -892,6 +892,7 @@ if(window.VL_OC){ (function(){
   body.role-viewer textarea { pointer-events:none; opacity:0.6; }
   /* 1 Jan 2027: the one-time sheet pick must work for every helper role, Viewers included */
   body.role-viewer #vlPickBox button, body.role-viewer #vlPickBox a { pointer-events:auto !important; opacity:1 !important; }
+  body.role-viewer .picker-dialog, body.role-viewer .picker-dialog * { pointer-events:auto !important; opacity:1 !important; }
 
   /* ---------- Lock screen ---------- */
   .lock-overlay{
@@ -12975,9 +12976,10 @@ function vlPickSheetOnce(id, helper){
           .setCallback(function(d){
             if (d.action === google.picker.Action.PICKED) {
               var got = (d.docs && d.docs[0] && d.docs[0].id) || '';
-              if (got === id) end(true); else err.textContent = 'Please choose the sheet that is shown.';
-            }
+              if (got === id) end(true); else { w.style.display = 'flex'; err.textContent = 'Please choose the sheet that is shown.'; }
+            } else if (d.action === google.picker.Action.CANCEL) { w.style.display = 'flex'; }   // closed without choosing: our message comes back
           }).build();
+        w.style.display = 'none';   /* 2 Jan 2027: our message steps aside so Google's window can be used */
         pk.setVisible(true);
       }).catch(function(){ err.textContent = 'Google could not open the window. Check the internet and try again.'; });
     };
