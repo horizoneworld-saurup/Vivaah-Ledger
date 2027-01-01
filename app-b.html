@@ -890,6 +890,8 @@ if(window.VL_OC){ (function(){
   body.role-viewer input:not(#lockRemember):not([data-lock-role]),
   body.role-viewer select,
   body.role-viewer textarea { pointer-events:none; opacity:0.6; }
+  /* 1 Jan 2027: the one-time sheet pick must work for every helper role, Viewers included */
+  body.role-viewer #vlPickBox button, body.role-viewer #vlPickBox a { pointer-events:auto !important; opacity:1 !important; }
 
   /* ---------- Lock screen ---------- */
   .lock-overlay{
